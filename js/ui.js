@@ -253,9 +253,7 @@ function linkTitle(next, p) {
     const wk = $('weekwrap'), tb = bar.offsetHeight;
     if (tb && S.tb !== tb) { S.tb = tb; home.style.setProperty('--tb', tb + 'px'); }
     const safeT = parseFloat(getComputedStyle(bar).top) || 0, hero = home.querySelector(':scope > .hero');
-    const skyEl = $('skyH'), skyH = skyEl ? skyEl.offsetHeight : 0;
-    const d0 = S.d0 = (hero ? Math.max(0, hero.offsetHeight - safeT) : 0) + skyH; // so weit scrollt der obere Streifen (und die Mondzeile) weg, bevor der Monat einklappt
-    if (skyEl) { const yb = $('yLineW').getBoundingClientRect().bottom, sr = skyEl.getBoundingClientRect(); const f = Math.max(0, Math.min(1, (sr.bottom - 12 - yb) / Math.max(1, sr.height - 12))); skyEl.style.opacity = f < 1 ? (f * f).toFixed(3) : ''; }
+    const d0 = S.d0 = (hero ? Math.max(0, hero.offsetHeight - safeT) : 0); // so weit scrollt der obere Streifen weg, bevor der Monat einklappt
     const p = Math.max(0, Math.min(1, (home.scrollTop - d0) / (S.hch || HM_CH)));
     if (p !== S.hp) {
       const was = (S.hp || 0) > 0.999; S.hp = p; wk.style.setProperty('--p', p.toFixed(4));

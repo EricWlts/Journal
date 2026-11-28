@@ -94,17 +94,6 @@ label:focus-within{outline:2px solid var(--olive);outline-offset:2px}
 .yline::after{content:'';position:absolute;top:-3px;left:var(--yp);width:1px;height:7px;background:var(--yc)}
 .ylinew{position:sticky;top:calc(var(--safe-t) + var(--tb, 80px));z-index:6;height:16px;background:var(--head);padding:8px 24px 0;box-sizing:border-box} /* Jahreslinie (PLAN 7): kupfern bis heute, mit Marke */
 .ylinew .yrmini{top:-2px;margin-top:0;z-index:3}
-/* Mond und Sonne (PLAN 7): eine leise Zeile unter der Jahreslinie; scrollt am iPhone unter die Linie weg */
-.sky{display:flex;align-items:center;gap:14px;height:34px;color:var(--mist)}
-.skyw{background:var(--head);padding:8px 24px 12px}
-.sky .moon{flex:0 0 34px;width:34px;height:34px;display:block}
-.sky .mtx{display:flex;flex-direction:column;gap:2px;min-width:0}
-.sky .mn{font-family:var(--serif);font-style:italic;font-size:18px;line-height:1.1;color:#e2e6df;white-space:nowrap}
-.sky .mx{font-size:11.5px;line-height:1.2;color:#7f8b81;font-variant-numeric:tabular-nums;white-space:nowrap}
-.sky .sun{margin-left:auto;display:flex;align-items:center;gap:14px;font-size:12px;color:#9aa59c;font-variant-numeric:tabular-nums;opacity:0;transition:opacity var(--t3) var(--ease)}
-.sky .sun.on{opacity:1}
-.sky .sun > span{display:flex;align-items:center;gap:6px}
-.sky .sun svg{width:15px;height:15px}
 .weekwrap{position:sticky;top:calc(var(--safe-t) + var(--tb, 80px) + 44px - var(--hch, 240px));z-index:5;height:calc(var(--hch, 240px) + 48px);background:var(--head);overflow-x:clip;overflow-y:visible;touch-action:pan-y;--p:0;transition:height var(--t3) var(--sheet)} /* --hch = (Zeilen − 1) × 48px: der Block ist so hoch wie der Monat Zeilen hat */
 .weekwrap::after{content:'';position:absolute;left:0;right:0;top:100%;height:28px;opacity:0;transition:opacity var(--t1) var(--ease);pointer-events:none;
   background:linear-gradient(var(--head), var(--head)) left top / 100% 14px no-repeat,
@@ -656,30 +645,17 @@ html.night{--dimtext:#8d998f;--copper:#c27a52;--card:rgba(242,243,239,.045);--ca
 @property --head{syntax:'<color>';inherits:true;initial-value:#12150f}
 @property --yc{syntax:'<color>';inherits:true;initial-value:#a35f3a}
 @property --hglow{syntax:'<color>';inherits:true;initial-value:rgba(226,176,150,.04)}
-@property --mglow{syntax:'<number>';inherits:true;initial-value:0}
-@property --lamp{syntax:'<number>';inherits:true;initial-value:0}
-html{--head:#12150f;--yc:#a35f3a;--hglow:rgba(226,176,150,.04);--mglow:0;--lamp:0;
-  transition:--head 2.4s cubic-bezier(.4,0,.2,1), --yc 2.4s cubic-bezier(.4,0,.2,1), --hglow 2.4s cubic-bezier(.4,0,.2,1), --mglow 2.4s cubic-bezier(.4,0,.2,1), --lamp 2.4s cubic-bezier(.4,0,.2,1)}
+html{--head:#12150f;--yc:#a35f3a;--hglow:rgba(226,176,150,.04);
+  transition:--head 2.4s cubic-bezier(.4,0,.2,1), --yc 2.4s cubic-bezier(.4,0,.2,1), --hglow 2.4s cubic-bezier(.4,0,.2,1)}
 html[data-light="morgen"]{--head:#151a17;--yc:#c9a58f;--hglow:rgba(226,176,150,.24)}
-html[data-light="abend"]{--head:#15130f;--yc:#c27a52;--hglow:rgba(198,124,82,.34);--lamp:.45}
-html[data-light="spaet"]{--head:#0d0f0b;--yc:#8f5c40;--hglow:rgba(198,124,82,0);--mglow:1;--lamp:1}
-html.night{--head:#0b0d0a;--yc:#c27a52;--hglow:rgba(198,124,82,0);--mglow:1;--lamp:1}
+html[data-light="abend"]{--head:#15130f;--yc:#c27a52;--hglow:rgba(198,124,82,.34)}
+html[data-light="spaet"]{--head:#0d0f0b;--yc:#8f5c40;--hglow:rgba(198,124,82,0)}
+html.night{--head:#0b0d0a;--yc:#c27a52;--hglow:rgba(198,124,82,0)}
 /* Filmkorn (statisch, 5,5 %) auf allen dunklen Kopf-Flächen; eigene Ebene hinter dem Inhalt */
-.hero,.skyw{position:relative;isolation:isolate}
-:is(.hero,.stickytitle,.ylinew,.skyw,.mwd,.weekwrap)::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;opacity:.055;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 160px 160px}
+.hero{position:relative;isolation:isolate}
+:is(.hero,.stickytitle,.ylinew,.mwd,.weekwrap)::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;opacity:.055;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 160px 160px}
 /* leiser Verlauf am unteren Rand des Kopfs (unten Farbe, bei 58 % Höhe verschwunden) */
 .hero:is(.herorest,.calhero)::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(to top, var(--hglow), transparent 58%)}
-/* Mondschein: nachts ein weicher Hof, etwa dreifacher Mondradius, sehr dezent */
-.sky{position:relative}
-.sky::before{content:'';position:absolute;left:-34px;top:-8px;width:102px;height:50px;z-index:-1;pointer-events:none;opacity:var(--mglow);background:radial-gradient(closest-side, rgba(242,243,239,.06), rgba(242,243,239,0))}
-@media (min-width:960px){ .skyw::before{display:none} }
-/* Lampenlicht auf dem Blatt: oben ein warmer Schein, unten ein Hauch dunkler; hängt am Blatt, scrollt nicht mit, liegt hinter dem Text (Hintergrundebene) */
-#entry{--et:calc(var(--safe-t) + 60px);background-repeat:no-repeat;background-size:100% 280px, 100% 100%;background-position:0 var(--et), 0 0;
-  background-image:radial-gradient(ellipse 80% 140px at 50% 140px, rgba(255,236,205,calc(var(--lamp) * .30)), rgba(255,236,205,calc(var(--lamp) * .12)) 50%, rgba(255,236,205,0)),
-    radial-gradient(ellipse 90% 30% at 50% 100%, rgba(60,40,20,calc(var(--lamp) * .10)), rgba(60,40,20,0))}
-html.night #entry{background-image:radial-gradient(ellipse 80% 140px at 50% 140px, rgba(255,236,205,calc(var(--lamp) * .06)), rgba(255,236,205,calc(var(--lamp) * .025)) 50%, rgba(255,236,205,0)),
-    radial-gradient(ellipse 90% 30% at 50% 100%, rgba(0,0,0,calc(var(--lamp) * .22)), rgba(0,0,0,0))}
-@media (min-width:960px){ #entry{--et:0px} }
 html.night .row.is-current,html.night :is(#list,.rep) .row.is-current{background:#2b322c}
 html.night .light .is-entry .dot{color:var(--night)}
 html.night :is(.btn:not(.ghost),.fxseg button[aria-checked="true"],.done span,.floatbtn,.toast){background:var(--linen);color:var(--night)}
@@ -825,9 +801,8 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
   #homeTitle .t,#homeTitle .y{display:inline-block;will-change:transform}
   #homeTitle .y{padding-right:.12em} /* kursive Ziffern nicht abschneiden */
   #home.cal-in .stickytitle #scStat{opacity:0}
-  .weekwrap,.mwd,.weekline,#todayLine,.ylinew,#skyH{display:none}
+  .weekwrap,.mwd,.weekline,#todayLine,.ylinew{display:none}
   .scinner .yline{margin:0}
-  .scinner .skyw{padding:12px 0 2px;background:none}
   #entry:not(.is-typing) .floatbtn{opacity:0;pointer-events:none}
   .floatbtn{right:42px;bottom:42px}
   .calhero{padding:40px max(24px, calc(50% - 200px)) 0}
@@ -995,15 +970,8 @@ html.night .ebody{color:#d3d9d1}
 .ebody.mt::before{content:attr(data-ph);position:absolute;left:0;right:0;top:0;pointer-events:none;font-family:var(--serif);font-style:italic;font-size:var(--al);line-height:1.1;color:var(--dimtext)}
 .ebody.mt[data-g]::before{content:attr(data-g);opacity:.55}
 .ebody.mt[data-g]::after{content:attr(data-ph);position:absolute;left:0;right:0;top:calc(var(--al) * 1.1 + var(--ag));pointer-events:none;color:var(--dimtext);opacity:.55}
-/* Schlusszeile unter dem Text */
-.eclose{margin-top:28px;font-family:var(--sans);font-size:12px;line-height:1.4;color:var(--dimtext);font-variant-numeric:tabular-nums}
-.eclose[hidden]{display:none}
-.eclose::before{content:'';display:block;width:24px;height:1px;background:var(--copper);margin-bottom:10px}
-.eclose .sb{display:inline-flex;align-items:center;gap:6px}
-.eclose .sb svg{flex:none}
 @media (min-width:960px){
   .ebody{font-size:20.5px;line-height:1.6;margin:0;--al:30px;--ag:20px}
-  .entry .eclose{grid-column:2}
   }
 @media (min-width:1500px){ .ebody{font-size:21.5px} }
 @media (min-width:1800px){ .ebody{font-size:22.5px} }
@@ -1110,9 +1078,9 @@ html.night .wrow[aria-checked="true"] .fsw::after{background:#1d221c}
   #entry.fx.pre .rep{opacity:1;transition:none}
   #entry.fx.closing .rep{opacity:1;transition:opacity .34s var(--ease) .44s}
   /* Text setzt sich per Deckkraft und 10px Setzen dazu (leicht verzögert), beim Schließen schnell weg */
-  #entry.fx :is(#eBody,#ePhotos,#eClose){transition:opacity var(--t3) var(--sheet) .12s, transform var(--t3) var(--sheet) .12s}
-  #entry.fx.pre :is(#eBody,#ePhotos,#eClose){opacity:0;transform:translateY(10px)}
-  #entry.fx.closing :is(#eBody,#ePhotos,#eClose){opacity:0;transform:translateY(6px);transition:opacity var(--t1) var(--ease), transform var(--t2) var(--sheet)}
+  #entry.fx :is(#eBody,#ePhotos){transition:opacity var(--t3) var(--sheet) .12s, transform var(--t3) var(--sheet) .12s}
+  #entry.fx.pre :is(#eBody,#ePhotos){opacity:0;transform:translateY(10px)}
+  #entry.fx.closing :is(#eBody,#ePhotos){opacity:0;transform:translateY(6px);transition:opacity var(--t1) var(--ease), transform var(--t2) var(--sheet)}
 }
 }
 
@@ -1190,42 +1158,11 @@ html.night .wrow[aria-checked="true"] .fsw::after{background:#1d221c}
 .sect .trashempty{margin:0;padding:6px 0 10px;font:italic 400 18px/1.35 var(--serif);color:var(--dimtext)}
 .sect .trashnote{margin:12px 0 0;font-size:13px;color:var(--muted)}
 
-/* Schlusszeile direkt unter dem Text: Mindesthöhe nur für das leere Blatt; Tippen unter den Text setzt die Schreibmarke ans Ende (ui.js) */
+/* Mindesthöhe nur für das leere Blatt; Tippen unter den Text setzt die Schreibmarke ans Ende (ui.js) */
 .ebody:not(.mt){min-height:0}
 .ephotos:empty{display:none}
 @media (min-width:960px){ .ebody:not(.mt){min-height:132px} } /* Mac: die Datumsspalte (über Impuls + Text) darf die Impulszeile nicht strecken */
 
-/* Phase 5 · Stille Linie
-   Haarlinie des Monats am unteren Blattrand; in Ruhe nur Linie und kupferne Marke am Tag des Eintrags.
-   Berühren: Striche für alle Tage mit Eintrag wachsen von der Marke nach außen, darüber das Datum (kursiv). Zurücknehmen: dieser Block + js/line.js. */
-.sline{position:fixed;z-index:14;height:44px;left:24px;right:94px;bottom:calc(var(--safe-b) + 29px);touch-action:none;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;
-  transition:opacity .25s var(--ease)}
-.sline::before{content:'';position:absolute;left:-24px;right:-94px;bottom:-29px;height:72px;background:linear-gradient(to top,var(--sheetbg) 45%,transparent);pointer-events:none;z-index:-1}
-.sline::after{content:'';position:absolute;left:-24px;right:-94px;bottom:-29px;height:128px;background:linear-gradient(to top,var(--sheetbg) 50%,transparent);pointer-events:none;z-index:-1;opacity:0;transition:opacity var(--t2) var(--sheet)}
-.sline.live::after{opacity:1}
-.sl-ln{position:absolute;left:0;right:0;top:50%;height:1px;background:var(--line)}
-.sl-ts{position:absolute;inset:0;pointer-events:none}
-.sl-ts .t{position:absolute;bottom:50%;width:1px;height:0;opacity:0;background:color-mix(in srgb,var(--ink) 38%,transparent);
-  transition:height var(--t2) var(--sheet), opacity var(--t2) var(--sheet)}
-.sl-ts .t.cur{height:7px;opacity:1;background:var(--copper);transition:height var(--t2) var(--sheet)}
-.sline.live .sl-ts .t{height:12px;opacity:1;transition-delay:var(--d)}
-.sline.live .sl-ts .t.cur{transition-delay:0s}
-.sl-d{position:absolute;bottom:calc(50% + 22px);left:0;transform:translateX(-50%);white-space:nowrap;font:italic 400 15px/1.2 var(--serif);color:var(--ink2);letter-spacing:.005em;
-  opacity:0;pointer-events:none;transition:opacity var(--t2) var(--sheet)}
-.sline.live .sl-d{opacity:1}
-#entry.fx:is(.pre,.closing,.far,.down) .sline{opacity:0;pointer-events:none}
-@media (max-width:959px){ #entry.is-typing .sline{opacity:0;pointer-events:none;transition:opacity .2s var(--ease)} }
-@media (min-width:960px){
-  .sline{left:auto;right:auto;bottom:6px}
-  .sline::before{left:-24px;right:-24px;bottom:-6px;height:64px}
-  .sline::after{left:-24px;right:-24px;bottom:-6px}
-}
-@media (prefers-reduced-motion:reduce){
-  .sl-ts .t,.sl-ts .t.cur,.sl-d,.sline::after{transition-duration:.12s !important}
-  .sline.live .sl-ts .t{transition-delay:0s !important}
-}
-/* Abnahme: Mac – in Ruhe keine Fläche hinter der Linie (passte abends/nachts nicht zum Lampenlicht); nur beim Berühren ein weicher Grund */
-@media (min-width:960px){ .sline::before{display:none} }
 /* Abnahme: iPhone-Layout auf breiten Fenstern (600–959px) – Satzspiegel statt 100 Zeichen pro Zeile */
-@media (min-width:600px) and (max-width:959px){ #entry .entry{padding-left:max(24px, calc((100% - 640px) / 2));padding-right:max(24px, calc((100% - 640px) / 2))} .sline{left:max(24px, calc((100% - 640px) / 2))} }
+@media (min-width:600px) and (max-width:959px){ #entry .entry{padding-left:max(24px, calc((100% - 640px) / 2));padding-right:max(24px, calc((100% - 640px) / 2))} }
 html.night .btn.ghost{box-shadow:0 0 0 1px rgba(242,243,239,.3) inset} /* Abnahme: Rahmen im Nachtmodus sichtbar */

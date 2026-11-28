@@ -307,7 +307,6 @@ function setTheme() {
 }
 window.addEventListener('resize', () => setTheme());
 applyLight(); setInterval(applyLight, 5 * 60 * 1000);
-paintSky(); locate(false); setInterval(() => { paintSky(); fetchWx(); }, 5 * 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) applyLight(); });
 function markFx() { document.querySelectorAll('.fxseg button').forEach((x) => x.setAttribute('aria-checked', x.dataset.fx === S.fx)); }
 try { S.fx = localStorage.getItem('journal.fx') || 'fade'; } catch (e) { S.fx = 'fade'; }

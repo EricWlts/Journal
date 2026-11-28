@@ -6,9 +6,8 @@ async function renderEntry(dir) {
   const e = S.cur; const d = new Date(e.created);
   $('eWd').textContent = WDLONG[d.getDay()];
   $('eDt').textContent = d.getDate() + '. ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
-  $('eDn').textContent = d.getDate(); $('eDtm').textContent = MONTHS[d.getMonth()] + (isDesktop() ? '\n' : ' ') + d.getFullYear(); // Mac: Randspalte, bewusst zwei Zeilen
+  $('eDn').textContent = d.getDate(); $('eDtm').textContent = MONTHS[d.getMonth()] + (isDesktop() ? '\n' : ' ') + d.getFullYear() + ' · ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); // Mac: Randspalte, bewusst zwei Zeilen
   syncTrash(); saveMark(null);
-  if (window.lineRender) lineRender(); // Phase 5 · Stille Linie
   setBody(fullOf(e));
   writeAids();
   const ph = $('ePhotos'); ph.innerHTML = '';
@@ -54,10 +53,10 @@ function tidyBody(b) { // erste Zeile in einen eigenen Absatz holen, sobald die 
   for (const c of b.children) c.classList.toggle('bl', !c.textContent.replace(/[​\s]/g, '') && !c.querySelector('img'));
 }
 
-/* ---------- Beim Schreiben: Tagesimpuls, Begrüßung, Ort & Wetter, Heute vor einem Jahr ---------- */
-const WS = (() => { const d = { greet: true, imp: true, meta: true, mem: true }; try { return Object.assign(d, JSON.parse(localStorage.getItem('journal.write') || '{}')); } catch (e) { return d; } })();
+/* ---------- Beim Schreiben: Tagesimpuls, Begrüßung, Heute vor einem Jahr ---------- */
+const WS = (() => { const d = { greet: true, imp: true, mem: true }; try { return Object.assign(d, JSON.parse(localStorage.getItem('journal.write') || '{}')); } catch (e) { return d; } })();
 function markW() { document.querySelectorAll('.wrow[data-k]').forEach((r) => r.setAttribute('aria-checked', WS[r.dataset.k] ? 'true' : 'false')); }
-function toggleW(k) { WS[k] = !WS[k]; try { localStorage.setItem('journal.write', JSON.stringify(WS)); } catch (e) {} markW(); if (k === 'greet') writeAids(); if (k === 'meta') { SKY.sig = ''; paintSky(); if (WS.meta) locate(true); } }
+function toggleW(k) { WS[k] = !WS[k]; try { localStorage.setItem('journal.write', JSON.stringify(WS)); } catch (e) {} markW(); if (k === 'greet') writeAids(); }
 let IMP = null;
 function loadImp() { if (IMP || loadImp.p) return; loadImp.p = fetch('impulse.json').then((r) => r.json()).then((j) => { if (Array.isArray(j) && j.length) { IMP = j; writeAids(); } }).catch(() => { loadImp.p = null; }); }
 const AID = { e: null, i: -1, mem: false }; // das neue Blatt, für das Impuls und Erinnerung gelten; i < 0 = Impuls des Tages
@@ -69,12 +68,6 @@ function acceptGreet() { // Vorschlag übernehmen: die Anrede wird echte erste Z
   setBody(g + '\n'); b.focus({ preventScroll: true });
   const r = document.createRange(), l = b.lastChild; r.setStart(l, 0); r.collapse(true); const s = getSelection(); s.removeAllRanges(); s.addRange(r);
   onEdit(); return true;
-}
-function closeHTML(e) { // Schlusszeile: Uhrzeit · Ort, Wetter · Sonne
-  const d = new Date(e.created), p = [pad(d.getHours()) + ':' + pad(d.getMinutes())];
-  if (e.wx) p.push(esc(e.wx));
-  if (e.sun) { const m = /^(\S+)\s+[–-]\s+(\S+)$/.exec(e.sun); p.push('<span class="sb">' + SUNI + (m ? '↑ ' + esc(m[1]) + ' ↓ ' + esc(m[2]) : esc(e.sun)) + '</span>'); }
-  return p.join(' · ');
 }
 const impIdx = () => AID.i >= 0 ? AID.i : (doyOf(S.cur.date) - 1) % IMP.length;
 function paintImp() { // Wörter bauen sich gestaffelt auf, danach zieht sich die Haarlinie neu auf
@@ -112,7 +105,6 @@ function impNext() { // anderer Impuls: Wörter verschwimmen raus, die neuen bau
   impNext.t = setTimeout(paintImp, 300 + ws.length * 18);
 }
 function yearAgo(k) { const d = parseKey(k); const y = new Date(d.getFullYear() - 1, d.getMonth(), d.getDate()); if (y.getMonth() !== d.getMonth()) return null; const L = S.byDate.get(keyOf(y)); return L && L.length ? L[L.length - 1] : null; }
-const SUNI = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M3 18h18M7 14a5 5 0 0 1 10 0"/></svg>';
 /* Haptik iPhone (iOS 18+, Regel 4): ein versteckter Schalter <input switch> gibt beim Umschalten ein leises Tippen. Scheitert leise. */
 function haptic() { try { if (isDesktop() || !matchMedia('(pointer:coarse)').matches) return; const l = $('hapL'); if (!l) return; const prev = document.activeElement; l.click(); const i = l.querySelector('input'); i.blur(); if (prev && prev !== document.body && prev !== i && prev.focus) prev.focus({ preventScroll: true }); } catch (e) {} } // Fokus nie behalten
 $('hapL').addEventListener('click', (e) => e.stopPropagation());

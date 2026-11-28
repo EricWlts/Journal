@@ -2,9 +2,8 @@
 'use strict';
 function writeAids() {
   const e = S.cur; if (!e) return;
-  if (AID.e !== e && !e.id && !hasContent(e)) { AID.e = e; AID.i = -1; AID.mem = false; $('eImp').dataset.for = ''; if (WS.meta) { if (SKY.lat == null) locate(true); else { fetchWx(); setTimeout(fillMeta, 0); } } } // neues, leeres Blatt
+  if (AID.e !== e && !e.id && !hasContent(e)) { AID.e = e; AID.i = -1; AID.mem = false; $('eImp').dataset.for = ''; } // neues, leeres Blatt
   const fresh = AID.e === e, empty = !hasContent(e);
-  const cl = $('eClose'), ch = empty ? '' : closeHTML(e); cl.hidden = empty; if (cl.innerHTML !== ch) cl.innerHTML = ch;
   const box = $('eImp'), want = fresh && WS.imp;
   if (want && !IMP) loadImp();
   box.hidden = !(want && IMP); if (!empty && !box.hidden && !box.classList.contains('wr')) fitImpSmall(box); box.classList.toggle('wr', !empty);

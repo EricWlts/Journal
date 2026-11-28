@@ -19,18 +19,11 @@ export default (test, h) => {
     ok(JSON.stringify(a) === JSON.stringify(b) && JSON.stringify(b) === JSON.stringify(c), 'Position springt: ' + JSON.stringify([a, b, c]));
   });
 
-  test('Brief: Schlusszeile mit Uhrzeit, Kopf ohne Uhrzeit', async ({ page, device }) => {
+  test('Brief: keine Schlusszeile, Kopf „November 2026 · 21:40“, Blatt ohne Ort/Wetter', async ({ page, device }) => {
     await newEntryViaUI(page, device);
-    ok(await page.evaluate(() => document.getElementById('eClose').hidden), 'Schlusszeile auf leerem Blatt sichtbar');
     await page.keyboard.type('Hallo'); await page.waitForTimeout(500);
-    const r = await page.evaluate(() => { const c = document.getElementById('eClose'); return { hid: c.hidden, t: c.textContent.trim(), exp: (() => { const d = new Date(S.cur.created); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); })(), head: document.getElementById('eDtm').textContent + '|' + document.getElementById('eDt').textContent, meta: !!document.getElementById('eMeta') || !!document.getElementById('eMetaP'), fs: getComputedStyle(c).fontSize, bef: getComputedStyle(c, '::before').width + ' ' + getComputedStyle(c, '::before').height };
-      });
-    ok(!r.hid && r.t.startsWith(r.exp), 'Schlusszeile: ' + JSON.stringify(r)); ok(!/\d\d:\d\d/.test(r.head), 'Kopf mit Uhrzeit: ' + r.head); ok(!r.meta, 'eMeta noch da');
-    ok(r.fs === '12px' && r.bef === '24px 1px', 'Stil: ' + r.fs + ' ' + r.bef);
-    const f = await page.evaluate(() => { S.cur.wx = 'Leer · 4° Nebel'; S.cur.sun = '8:12 – 16:21'; writeAids(); return document.getElementById('eClose').textContent.trim(); });
-    ok(/ · Leer · 4° Nebel · ↑ 8:12 ↓ 16:21$/.test(f), 'Zusammensetzung: ' + f);
-    const g = await page.evaluate(() => { S.cur.wx = ''; writeAids(); return document.getElementById('eClose').textContent.trim(); });
-    ok(/^\d\d:\d\d · ↑ 8:12 ↓ 16:21$/.test(g), 'ohne Wetter: ' + g);
+    const r = await page.evaluate(() => ({ close: !!document.querySelector('.eclose, [id^=eClo]'), head: document.getElementById('eDtm').textContent + '|' + document.getElementById('eDt').textContent, meta: !!document.getElementById('eMeta') || !!document.getElementById('eMetaP') }));
+    ok(!r.close, 'Schlusszeile noch da'); ok(/^\S+\s\d{4} · \d\d:\d\d\|/.test(r.head), 'Kopf ohne Uhrzeit: ' + r.head); ok(!r.meta, 'eMeta noch da');
   });
 
   const at = async (page, hour) => { await page.evaluate((h) => { const D = Date, off = new D().setHours(h, 5, 0, 0) - D.now(); window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + off); } static now() { return D.now() + off; } }; }, hour); };
