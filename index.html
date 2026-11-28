@@ -5,17 +5,36 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Journal</title>
 <meta name="theme-color" content="#24211d">
-<script>/* Licht schon vor dem ersten Bild setzen – sonst blendet der Hintergrund beim Öffnen sichtbar nach.
-  lightStage(date): Stufe nach echten Sonnenzeiten (journal.sunday = {d,r,s} in Minuten, nur wenn d = heute), sonst nach Uhrzeit; applyLight (nav.js) nutzt dieselbe Regel */
-window.lightStage = function (d) {
-  var h = d.getHours(), m = h * 60 + d.getMinutes();
-  try { var j = JSON.parse(localStorage.getItem('journal.sunday') || 'null'), k = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-    if (j && j.d === k && typeof j.r === 'number' && typeof j.s === 'number' && j.r < j.s)
-      return m >= j.r - 60 && m < j.r + 180 ? 'tag' : m >= j.r + 180 && m < j.s - 90 ? 'tag' : m >= j.s - 90 && m < j.s + 120 ? 'abend' : 'spaet'; } catch (e) {}
-  return h >= 5 && h < 10 ? 'tag' : h >= 17 && h < 21 ? 'abend' : (h >= 21 || h < 5) ? 'spaet' : 'tag';
+<script>/* M · Licht folgt der Sonne – schon vor dem ersten Bild (sonst blendet der Hintergrund beim Öffnen sichtbar nach).
+  Sonnenauf- und -untergang rechnet die App selbst (Sonnenstands-Gleichung, keine Netzanfrage). Ort: einmal freigegebener Standort (journal.loc, 1 Nachkommastelle, nur lokal),
+  sonst Näherung aus der Zeitzone. Stufen: Tag [Aufgang−45, Untergang−60) · Dämmerung [U−60, U+45) · Abend [U+45, U+90) · sonst Spät. applyLight (nav.js) nutzt dieselbe Regel. */
+window.sunPlace = function () {
+  try { var p = JSON.parse(localStorage.getItem('journal.loc') || 'null'); if (p && isFinite(p.lat) && isFinite(p.lon)) return { lat: +p.lat, lon: +p.lon, own: true }; } catch (e) {}
+  var T = { 'Europe/Berlin': [51, 10], 'Europe/Busingen': [51, 10], 'Europe/Vienna': [48, 16], 'Europe/Zurich': [47, 8], 'Europe/Amsterdam': [52, 5], 'Europe/Brussels': [51, 4], 'Europe/Luxembourg': [50, 6],
+    'Europe/Paris': [47, 2], 'Europe/London': [53, -2], 'Europe/Dublin': [53, -8], 'Europe/Madrid': [40, -4], 'Europe/Lisbon': [39, -8], 'Atlantic/Madeira': [33, -17], 'Atlantic/Canary': [28, -16],
+    'Europe/Rome': [42, 12], 'Europe/Copenhagen': [56, 10], 'Europe/Stockholm': [60, 15], 'Europe/Oslo': [60, 10], 'Europe/Helsinki': [61, 25], 'Europe/Warsaw': [52, 19], 'Europe/Prague': [50, 15],
+    'Europe/Budapest': [47, 19], 'Europe/Athens': [38, 23], 'Europe/Istanbul': [41, 29], 'America/New_York': [40, -75], 'America/Chicago': [41, -88], 'America/Denver': [40, -105], 'America/Los_Angeles': [37, -120] }, tz = '';
+  try { tz = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) {}
+  if (T[tz]) return { lat: T[tz][0], lon: T[tz][1] };
+  var y = new Date().getFullYear(), std = Math.max(new Date(y, 0, 1).getTimezoneOffset(), new Date(y, 6, 1).getTimezoneOffset());
+  return { lat: 48, lon: -std / 4 }; /* Normalzeit-Versatz → Längengrad (15° je Stunde) */
 };
-try { var L = localStorage.getItem('journal.light') || 'auto', R = document.documentElement;
-  R.dataset.light = L === 'auto' ? window.lightStage(new Date()) : 'tag';
+window.sunTimes = function (d, lat, lon) { /* {r, s} in Minuten seit Mitternacht (Gerätezeit) für den Kalendertag von d; null bei Polartag/-nacht */
+  var R = Math.PI / 180, mid = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(), J = (mid + 432e5) / 864e5 + 2440587.5;
+  var n = Math.round(J - 2451545.0009 + lon / 360), Js = n - lon / 360, M = (357.5291 + 0.98560028 * Js) % 360;
+  var C = 1.9148 * Math.sin(M * R) + 0.02 * Math.sin(2 * M * R) + 0.0003 * Math.sin(3 * M * R), L = (M + C + 282.9372) % 360;
+  var Jt = 2451545 + Js + 0.0053 * Math.sin(M * R) - 0.0069 * Math.sin(2 * L * R), sd = Math.sin(L * R) * Math.sin(23.4397 * R), cd = Math.cos(Math.asin(sd));
+  var cw = (Math.sin(-0.833 * R) - Math.sin(lat * R) * sd) / (Math.cos(lat * R) * cd); if (cw < -1 || cw > 1) return null;
+  var w = Math.acos(cw) / R / 360, t = function (j) { return ((j - 2440587.5) * 864e5 - mid) / 6e4; };
+  return { r: t(Jt - w), s: t(Jt + w) };
+};
+window.lightStage = function (d) {
+  var m = d.getHours() * 60 + d.getMinutes(), p = window.sunPlace(), t = window.sunTimes(d, p.lat, p.lon);
+  if (!t) { var h = d.getHours(); return h >= 7 && h < 16 ? 'tag' : h === 16 ? 'daemmerung' : h === 17 ? 'abend' : 'spaet'; }
+  return m >= t.r - 45 && m < t.s - 60 ? 'tag' : m >= t.s - 60 && m < t.s + 45 ? 'daemmerung' : m >= t.s + 45 && m < t.s + 90 ? 'abend' : 'spaet';
+};
+try { var L = localStorage.getItem('journal.light') || 'auto', R = document.documentElement, ST = ['tag', 'daemmerung', 'abend', 'spaet'];
+  R.dataset.light = L === 'auto' ? window.lightStage(new Date()) : ST.indexOf(L) >= 0 ? L : 'tag';
   if (L === 'nacht') R.classList.add('night'); } catch (e) {}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">

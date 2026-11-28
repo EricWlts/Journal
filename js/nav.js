@@ -214,6 +214,7 @@ document.addEventListener('click', (ev) => {
     if (b.closest('#caltrack') && S.cal.sel !== k) selectCalDay(k); else deskFade(() => openDay(k), (S.byDate.get(k) || [{}])[0].id || 'draft' + k);
   }
   else if (a === 'setlight') { S.light = b.dataset.light; try { localStorage.setItem('journal.light', S.light); } catch (e) {} applyLight(); }
+  else if (a === 'setloc') toggleLocation();
   else if (a === 'impnext') impNext();
   else if (a === 'memtoggle') { AID.mem = !AID.mem; writeAids(); }
   else if (a === 'wset') toggleW(b.dataset.k);
@@ -313,13 +314,27 @@ async function undoDelete(e) { // 5 s nach dem Löschen: zurück an seinen Platz
   for (const r of document.querySelectorAll('.row[data-id="' + CSS.escape(e.id) + '"]')) r.animate([{ opacity: 0, transform: 'translate3d(0,-8px,0) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: t3, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
 }
 try { S.light = localStorage.getItem('journal.light') || 'auto'; } catch (e) { S.light = 'auto'; }
-/* Licht: Tageszeit (Papier verändert sich ganz leicht), Hell oder Nacht */
+if (S.light === 'hell') S.light = 'tag'; /* alte Wahl „Hell“ = Stufe Tag */
+const LIGHTS = ['auto', 'tag', 'daemmerung', 'abend', 'spaet', 'nacht']; if (!LIGHTS.includes(S.light)) S.light = 'auto';
+/* M · Licht: Automatisch (Standard) folgt der Sonne (Regel in lightStage im <head> von index.html), sonst eine feste Stufe oder Nacht (nur von Hand). Wechsel 2,4 s per CSS. */
 function applyLight() {
   const html = document.documentElement, night = S.light === 'nacht';
   html.classList.toggle('night', night);
-  html.dataset.light = S.light === 'auto' ? window.lightStage(new Date()) : 'tag'; /* Regel samt Sonnenzeiten steht im Skript im <head> von index.html */
+  const st = S.light === 'auto' ? window.lightStage(new Date()) : night ? 'tag' : S.light;
+  if (html.dataset.light !== st) html.dataset.light = st;
   setTheme();
   document.querySelectorAll('[data-act=setlight]').forEach((x) => x.setAttribute('aria-checked', x.dataset.light === S.light));
+  const lb = $('locBtn'); if (lb) { const own = window.sunPlace().own; lb.setAttribute('aria-checked', !!own); }
+}
+/* „Genauer nach meinem Standort“: einmal fragen, auf eine Nachkommastelle runden, nur lokal speichern; nochmal tippen = vergessen. Sonst fragt die App nirgends nach dem Standort. */
+function toggleLocation() {
+  if (window.sunPlace().own) { try { localStorage.removeItem('journal.loc'); } catch (e) {} applyLight(); return; }
+  if (!navigator.geolocation) { toast('Standort ist hier nicht verfügbar.'); return; }
+  navigator.geolocation.getCurrentPosition((p) => {
+    const r = (x) => Math.round(x * 10) / 10;
+    try { localStorage.setItem('journal.loc', JSON.stringify({ lat: r(p.coords.latitude), lon: r(p.coords.longitude) })); } catch (e) {}
+    applyLight();
+  }, () => toast('Ohne Standort rechnet die App mit deiner Zeitzone.'), { maximumAge: 864e5, timeout: 15000, enableHighAccuracy: false });
 }
 /* Farbe der Titelleiste (Mac: Safari-Web-App) bzw. Statusleiste (iPhone): am Mac im Papierton, damit Leiste und App eine Fläche sind;
    beim Schreiben in der Mitte dunkel wie der Hintergrund; am iPhone im Ton des dunklen Kopfs */
@@ -332,7 +347,7 @@ function setTheme() {
   if (tc.content !== c) tc.content = c;
 }
 window.addEventListener('resize', () => setTheme());
-applyLight(); setInterval(applyLight, 5 * 60 * 1000);
+applyLight(); setInterval(applyLight, 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) applyLight(); });
 function markFx() { document.querySelectorAll('.fxseg button').forEach((x) => x.setAttribute('aria-checked', x.dataset.fx === S.fx)); }
 try { S.fx = localStorage.getItem('journal.fx') || 'fade'; } catch (e) { S.fx = 'fade'; }

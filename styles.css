@@ -2,7 +2,7 @@
 :root{
   /* L · Warmes Papier: Grundwerte = Stufe „Tag“; je Stufe überschrieben unten (html[data-light]) */
   --paper:#e6dece; --sheetbg:#f8f3e9; --ink:#2a2622; --dimtext:#746a5d; --line:#ddd2bf; --head:#24211d;
-  --inkL:#2a2622; --dimL:#61594e; /* Liste/Karten am iPhone: dunkler nachgezogen für ≥ 9:1 bzw. ≥ 4,5:1 */
+  --inkL:#2a2622; --dimL:#61594e; /* Liste/Karten/Fläche: dunkler nachgezogen für ≥ 9:1 bzw. ≥ 4,5:1 */
   --stone:var(--line); --ink2:color-mix(in srgb, var(--ink) 80%, var(--dimtext)); --muted:var(--dimtext); --olive:var(--dimtext); --empty:var(--line);
   --night:#24211d; --linen:#f4efe5; --mist:#c9bfb1; --dim:#978b7c; --nline:#4a423a;
   --serif:'Instrument Serif', Georgia, 'Times New Roman', serif;
@@ -672,7 +672,7 @@ html[data-light="tag"]{--sheetbg:#f8f3e9;--paper:#e6dece;--ink:#2a2622;--dimtext
 html[data-light="daemmerung"]{--sheetbg:#f1e9d9;--paper:#dcd1bd;--ink:#2a2622;--dimtext:#6f6456;--line:#d5c9b3;--inkL:#282421;--dimL:#5b5247}
 html[data-light="abend"]{--sheetbg:#eadfcb;--paper:#d3c7b1;--ink:#2b2520;--dimtext:#6a5e50;--line:#cdbfa6;--inkL:#211c18;--dimL:#554b40}
 html[data-light="spaet"]{--sheetbg:#e2d5bd;--paper:#c9bca4;--ink:#241f1a;--dimtext:#5f5345;--line:#c3b498;--inkL:#13110e;--dimL:#4e4439}
-@media (max-width:959px){html:not(.night) .view:not(#entry),html:not(.night) .rep{--ink:var(--inkL);--dimtext:var(--dimL);--muted:var(--dimL);--olive:var(--dimL);--ink2:color-mix(in srgb, var(--inkL) 80%, var(--dimL))}}
+html:not(.night) .view:not(#entry),html:not(.night) .rep{--ink:var(--inkL);--dimtext:var(--dimL);--muted:var(--dimL);--olive:var(--dimL);--ink2:color-mix(in srgb, var(--inkL) 80%, var(--dimL))} /* Liste, Fläche, Einstellungen: dunkler nachgezogen für ≥ 9:1 / ≥ 4,5:1 */
 .app,.view,#entry,#home,.list{transition-property:background-color;transition-duration:2.4s;transition-timing-function:cubic-bezier(.4,0,.2,1)}
 /* Nacht: dieselbe Palette, umgekehrt – der dunkle Kopf bleibt der dunkelste Ton */
 html.night{--dimtext:#a09482;--copper:#c27a52;--card:rgba(244,239,229,.045);--cardh:rgba(244,239,229,.075);--cardp:rgba(244,239,229,.1);--paper:#171411;--sheetbg:#1e1a16;--ink:#ebe3d6;--line:#322c25;--night:#0d0b09;--mist:#b3a898;--dim:#8a7f71;--nline:#3e372f}
