@@ -39,7 +39,7 @@ try { var L = localStorage.getItem('journal.light') || 'auto', R = document.docu
       <div class="topbar">
         <div class="tabs sctabs" role="tablist"><button class="tab" role="tab" id="scWeek" data-act="sidemode" data-mode="week">Woche</button><button class="tab" role="tab" id="scMonth" data-act="sidemode" data-mode="month">Monat</button><button class="tab" role="tab" id="scYear" data-act="sidemode" data-mode="year">Jahr</button></div>
         <button class="iconbtn newbtn" data-act="today" aria-label="Neuer Eintrag (⌘N)" data-tip="Neuer Eintrag · ⌘N"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button>
-        <button class="iconbtn setbtn" data-act="settings" aria-label="Einstellungen" data-tip="Einstellungen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/></svg><i class="kn k1"></i><i class="kn k2"></i></button>
+        <button class="iconbtn setbtn" data-act="settings" aria-label="Einstellungen" data-tip="Einstellungen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/></svg><i class="kn k1"></i><i class="kn k2"></i><i class="syncdot" id="syncDot" aria-hidden="true"></i></button>
         <label class="dsearch"><span class="sr">Suchbegriff</span><input id="dq" type="search" enterkeyhint="search" placeholder="Wonach suchst du?" autocomplete="off" spellcheck="false" tabindex="-1"></label>
         <button class="iconbtn searchbtn" data-act="search" id="searchBtn" aria-label="Suchen" data-tip="Suchen · ⌘F"><svg class="i-mag" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><svg class="i-x" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
       </div>
@@ -99,7 +99,7 @@ try { var L = localStorage.getItem('journal.light') || 'auto', R = document.docu
   <section class="view is-off" id="entry" aria-label="Eintrag">
     <div class="entry" id="entryInner">
       <div class="enav">
-        <div class="edate"><span class="wd" id="eWd"></span><span class="dn" id="eDn" aria-hidden="true"></span><span class="dt" id="eDt"></span><span class="dtm" id="eDtm" aria-hidden="true"></span><span class="savedot" id="saveDot" aria-hidden="true"></span></div>
+        <div class="edate"><span class="wd" id="eWd"></span><span class="dn" id="eDn" aria-hidden="true"></span><span class="dt" id="eDt"></span><span class="dtm" id="eDtm" aria-hidden="true"></span><span class="savedot" id="saveDot" aria-hidden="true"></span><span class="savedtxt" id="savedTxt" aria-live="polite"></span></div>
         <div class="eact"><button class="trash" data-act="trashcur" id="trashBtn" aria-label="Eintrag löschen"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 6.5h15M9.5 6.5V4.75h5V6.5M6.5 6.5l.85 12.2a1.5 1.5 0 0 0 1.5 1.4h6.3a1.5 1.5 0 0 0 1.5-1.4l.85-12.2M10 10.5v6M14 10.5v6"/></svg></button>
         <button class="done" data-act="done" id="doneBtn" aria-label="Fertig"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4 4 9-9.5"/></svg></span></button></div>
       </div>
@@ -138,6 +138,7 @@ try { var L = localStorage.getItem('journal.light') || 'auto', R = document.docu
       <div class="sect">
         <h2>Abgleich</h2>
         <p>iPhone und MacBook gleichen ihre Einträge über ein privates GitHub-Repository ab, das nur dir gehört. Neue Einträge erscheinen automatisch auf dem anderen Gerät.</p>
+        <p class="note syncwarn" id="syncWarn" role="status" hidden></p>
         <label class="field"><span>Repository</span><input id="syncRepo" placeholder="EricWlts/journal-daten" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
         <label class="field"><span>Zugangsschlüssel</span><input id="syncToken" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
         <div class="btns"><button class="btn" data-act="syncsave">Verbinden</button><button class="btn ghost" data-act="syncnow">Jetzt abgleichen</button></div>

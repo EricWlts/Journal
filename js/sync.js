@@ -11,6 +11,21 @@ function sniffType(u) {
   if (u[4] === 0x66 && u[5] === 0x74 && u[6] === 0x79 && u[7] === 0x70) return 'image/heic';
   return 'image/jpeg';
 }
+const sinceText = (t) => { // „Seit gestern 21:40“
+  const d = new Date(t), hm = pad(d.getHours()) + ':' + pad(d.getMinutes()), n = Math.round((parseKey(keyOf(new Date())) - parseKey(keyOf(d))) / 864e5);
+  return n <= 0 ? 'Seit heute ' + hm : n === 1 ? 'Seit gestern ' + hm : n < 7 ? 'Seit ' + WDLONG[d.getDay()] + ' ' + hm : 'Seit ' + d.getDate() + '. ' + MONTHS[d.getMonth()];
+};
+/* leises Zeichen am Regler-Symbol + klarer Satz in Einstellungen › Abgleich */
+function syncHint() {
+  const h = Sync.health(), dot = $('syncDot'), btn = dot && dot.closest('.setbtn'), w = $('syncWarn');
+  if (dot) { dot.classList.toggle('on', !!h); dot.dataset.kind = h ? h.kind : ''; }
+  if (btn) btn.setAttribute('aria-label', h ? 'Einstellungen – ' + h.text : 'Einstellungen');
+  if (w) { w.hidden = !h; w.textContent = h ? h.text : ''; }
+}
+function flashSecured() { // 2 s leise „Gesichert“ neben dem Speicherpunkt
+  const t = $('savedTxt'); if (!t || S.stack[S.stack.length - 1] !== 'entry') return;
+  t.textContent = 'Gesichert'; t.classList.add('on'); clearTimeout(flashSecured.t); flashSecured.t = setTimeout(() => t.classList.remove('on'), 2000);
+}
 const Sync = {
   cfg: null, meta: { shas: {}, deletes: [], last: null, head: null, init: false }, busy: false, again: false, timer: null, remote: new Map(), uploading: new Set(),
   load() {
@@ -37,6 +52,24 @@ const Sync = {
     });
     if (!r.ok) { const err = new Error('GitHub ' + r.status); err.status = r.status; try { err.detail = (await r.json()).message; } catch (e) {} throw err; }
     return r.status === 204 ? null : r.json();
+  },
+  kindOf(e) { return !navigator.onLine || e instanceof TypeError ? 'offline' : e.status === 401 ? '401' : e.status === 403 ? '403' : e.status === 404 ? '404' : 'other'; },
+  // Zustand für das leise Zeichen: null = alles gut, sonst { kind, text }
+  health() {
+    if (!this.on()) return null;
+    const m = this.meta, last = m.last ? Date.parse(m.last) : 0, old = !!last && Date.now() - last > 864e5;
+    const kind = m.err ? m.err.kind : old ? (navigator.onLine ? 'old' : 'offline') : null;
+    if (!kind) return null;
+    const since = last ? sinceText(last) + ' nicht abgeglichen.' : 'Noch nicht abgeglichen.';
+    const text = {
+      offline: since + ' Kein Netz – sobald du wieder online bist, gleicht die App von selbst ab.',
+      '401': 'Der Zugangsschlüssel ist abgelaufen. Erstelle auf GitHub einen neuen und füge ihn unten ein.',
+      '403': 'Der Zugangsschlüssel hat keinen Zugriff auf das Repository. Prüfe auf GitHub, ob „Contents: Read and write“ gesetzt ist.',
+      '404': 'Das Repository wurde nicht gefunden. Prüfe unten die Schreibweise (Konto/Name).',
+      other: since + ' Die App versucht es von selbst noch einmal.',
+      old: since + ' Tippe unten auf „Jetzt abgleichen“.'
+    }[kind];
+    return { kind, text };
   },
   errorText(e) {
     if (!navigator.onLine) return 'Offline – der Abgleich läuft, sobald wieder Internet da ist.';
@@ -73,10 +106,10 @@ const Sync = {
     this.busy = true;
     try {
       await this.cycle(verbose);
-      this.meta.last = new Date().toISOString(); this.saveMeta();
+      this.meta.last = new Date().toISOString(); this.meta.err = null; this.saveMeta();
       this.status('Abgeglichen · ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' · ' + S.entries.length + ' Einträge');
-    } catch (e) { console.error(e); this.status(this.errorText(e)); if (verbose) toast('Abgleich fehlgeschlagen'); }
-    finally { this.busy = false; this.uploading = new Set(); if (this.again) { this.again = false; this.soon(400); } }
+    } catch (e) { console.error(e); this.meta.err = { kind: this.kindOf(e), at: new Date().toISOString() }; this.saveMeta(); this.status(this.errorText(e)); if (verbose) toast('Abgleich fehlgeschlagen'); }
+    finally { this.busy = false; this.uploading = new Set(); syncHint(); if (this.again) { this.again = false; this.soon(400); } }
   },
   async cycle(verbose) {
     let h = await this.ensureRepo();
@@ -117,6 +150,7 @@ const Sync = {
   },
   async push(h) {
     const dirty = this.all().filter((e) => e._dirty);
+    const fresh = dirty.filter((e) => !e.deleted && !this.meta.shas['entries/' + e.id + '.json'] && !this.remote.has('entries/' + e.id + '.json')); // erster Upload dieses Eintrags
     const dels = this.meta.deletes.filter((id) => this.remote.has('entries/' + id + '.json') && !dirty.some((e) => e.id === id));
     const stamp = (e) => e.modified + '|' + (e.deleted || '');
     const snap = new Map(dirty.map((e) => [e.id, stamp(e)]));
@@ -146,6 +180,7 @@ const Sync = {
     for (const id of dels) delete this.meta.shas['entries/' + id + '.json'];
     this.meta.deletes = this.meta.deletes.filter((id) => !dels.includes(id));
     this.meta.head = commit.sha; this.uploading = new Set(); this.prune(); this.saveMeta();
+    if (S.cur && fresh.some((e) => e.id === S.cur.id)) flashSecured();
   },
   async fetchPhoto(pid) {
     if (!this.on()) return null;

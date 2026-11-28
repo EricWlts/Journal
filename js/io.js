@@ -178,6 +178,7 @@ $('fileBackup').addEventListener('change', async (ev) => {
   } catch (err) { note.textContent = 'Das hat nicht geklappt: ' + (err.message || err); }
 });
 async function renderAbout() {
+  syncHint();
   let persisted = false; try { persisted = navigator.storage && await navigator.storage.persisted(); } catch (e) {}
   $('about').textContent = S.entries.length + ' Einträge auf diesem Gerät. ' + (Sync.on() ? 'Der Abgleich ist eingerichtet.' : (persisted ? 'Der Speicher ist dauerhaft geschützt.' : 'Mach ab und zu eine Sicherung, bis der Abgleich eingerichtet ist.'));
   if (Sync.on()) { $('syncRepo').value = Sync.cfg.repo; $('syncToken').placeholder = 'Gespeichert – nur zum Ändern neu eingeben'; }

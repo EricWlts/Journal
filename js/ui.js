@@ -91,6 +91,12 @@
 $('confirm').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeConfirm(); closeRow(); } });
 $('home').addEventListener('scroll', () => { if (S.openRow) closeRow(); }, { passive: true });
 function focusEnd(el) { el.focus({ preventScroll: true }); const r = document.createRange(); let n = el; while (n.lastChild && n.lastChild.nodeType === 1 && !/^(BR|IMG)$/.test(n.lastChild.nodeName)) n = n.lastChild; r.selectNodeContents(n); r.collapse(false); if (n.lastChild && n.lastChild.nodeName === 'BR') { r.setStart(n, n.childNodes.length - 1); r.collapse(true); } const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+function caretEnd() { // Mac: ein geöffneter Eintrag steht mit der Schreibmarke am Textende bereit (iPhone erst beim Antippen)
+  if (!isDesktop() || S.dsearch || S.stack[S.stack.length - 1] !== 'entry') return; focusEnd($('eBody'));
+}
+{ let ptr = 0; const b = $('eBody'); // Fokus ohne Zeigen/Tippen (Tab, Programm): Schreibmarke ans Ende, falls sie am Anfang des Textes stünde
+  b.addEventListener('pointerdown', () => { ptr = Date.now(); }, true);
+  b.addEventListener('focus', () => { if (Date.now() - ptr < 600) return; Promise.resolve().then(() => { const s = getSelection(); if (document.activeElement !== b || !s.rangeCount || !s.isCollapsed || !b.textContent) return; const r = s.getRangeAt(0).cloneRange(); r.setStart(b, 0); if (r.toString() === '') focusEnd(b); }); }); }
 $('eBody').addEventListener('input', onEdit);
 $('eBody').addEventListener('paste', (e) => { // nur reiner Text
   e.preventDefault(); const txt = (e.clipboardData || window.clipboardData).getData('text/plain'); document.execCommand('insertText', false, txt);
@@ -464,3 +470,44 @@ $('entry').addEventListener('click', (ev) => {
   const r = b.getBoundingClientRect(); if (ev.clientY < r.bottom || ev.clientX < r.left - 40 || ev.clientX > r.right + 40) return;
   if (document.activeElement !== b) focusEnd(b);
 });
+
+/* ---------- Drücken gibt nach ----------
+   Karten .98, Kalendertage und kleine Symbole .92, alle übrigen Knöpfe .96; 0,16 s (--t1) hin und zurück.
+   Die einzelne Eigenschaft `scale` (per Web Animations) stört kein bestehendes transform/transition und läuft auf iPhone wie Mac über Pointer-Ereignisse (kein :active-Umweg).
+   Wer die Ausgangsfläche einer Karte misst (sfOpen, holdPeek), ruft vorher pressClear(el) auf. */
+const pressClear = (el) => { if (el && el.getAnimations) el.getAnimations().forEach((a) => { if (a.press) a.cancel(); }); };
+(function press() {
+  let cur = null, x0 = 0, y0 = 0;
+  const t1 = () => (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--t1')) * 1000) || 160;
+  const EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)';
+  function pick(el) {
+    if (!el || !el.closest || el.closest('.rep,.lp-pv,.rail,#hapL')) return null;
+    const day = el.closest('.wday,.cell,.mday'); if (day) { const d = day.querySelector('.dot'); return d ? [d, .92] : null; }
+    const row = el.closest('.row,.otd,.yz'); if (row) return row.matches('.row.is-open,.row.swiping,.row.lp-press') ? null : [row, .98];
+    const b = el.closest('button,[data-act],.btn'); if (!b || b.disabled || b.matches('.newbtn,#hapL')) return null;
+    if (b.matches('.iconbtn,.trash,.done,.calbtn,.totop,.back,.roundbtn')) return [b, .92];
+    if (b.matches('.trow,.tr,.sect [data-act="wset"]')) return [b, .98];
+    return [b, .96];
+  }
+  function down(e) {
+    if (e.button > 0) return; release();
+    const p = pick(e.target); if (!p) return;
+    const [el, k] = p; x0 = e.clientX; y0 = e.clientY; pressClear(el);
+    const a = el.animate([{ scale: '1' }, { scale: String(k) }], { duration: t1(), easing: EASE, fill: 'forwards' }); a.press = true;
+    cur = { el, a };
+  }
+  function release() {
+    if (!cur) return; const { el, a } = cur; cur = null;
+    const from = getComputedStyle(el).scale; a.cancel();
+    if (!el.isConnected || from === 'none') return;
+    const b = el.animate([{ scale: from }, { scale: '1' }], { duration: t1(), easing: EASE }); b.press = true;
+  }
+  document.addEventListener('pointerdown', down, { passive: true, capture: true });
+  document.addEventListener('pointermove', (e) => { if (cur && Math.hypot(e.clientX - x0, e.clientY - y0) > 8) release(); }, { passive: true, capture: true }); // Wischen oder Scrollen: sofort loslassen
+  for (const t of ['pointerup', 'pointercancel', 'dragstart', 'contextmenu']) document.addEventListener(t, release, { passive: true, capture: true });
+  window.addEventListener('blur', release);
+  window.pressDeeper = (el, k) => { // Gedrückt halten: die Karte gibt noch etwas weiter nach
+    if (!cur || cur.el !== el) return; const from = getComputedStyle(el).scale; cur.a.cancel();
+    cur.a = el.animate([{ scale: from === 'none' ? '1' : from }, { scale: String(k) }], { duration: t1(), easing: EASE, fill: 'forwards' }); cur.a.press = true;
+  };
+})();

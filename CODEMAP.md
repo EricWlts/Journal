@@ -103,3 +103,11 @@ Stand: 2026-11-28. Zeilen per grep -n ermittelt, Stichproben mit sed geprüft. S
 - `sfClose` – nav.js:129 – bringt das Blatt zurück zur Karte oder schiebt es nach unten
 - `haptic` – entry.js:109 – kurzer Tipp-Impuls über das versteckte Switch-Element (iPhone)
 - `go` / `back` – nav.js:28 / nav.js:35 – Stack-Navigation zwischen Ansichten
+
+## G · Verlässlichkeit im Alltag (28.11.2026)
+- Abgleich sichtbar: `Sync.meta.err {kind,at}` + `meta.last`; `Sync.health()`/`kindOf` (sync.js), `syncHint()` setzt `#syncDot` (am Regler-Symbol) und `#syncWarn` (Einstellungen › Abgleich); Tipp auf den Regler scrollt dorthin (nav.js, Aktion `settings`). `flashSecured()` zeigt 2 s `#savedTxt` „Gesichert“ nach erstem Upload des offenen Eintrags.
+- Tagesgrenze 4 Uhr: `DAY_SHIFT`, `dayKeyOf`, `today()` (core.js); `draftFor` (save.js) = echte `created`, `date` nach Grenze; `renderEntry` zeigt Tag nach `date`, Uhrzeit nach `created`; `updateYearLine` (home.js) rechnet mit Verschiebung.
+- Rückgängig: `toast(msg, {act, fn, ms})` (core.js), `undoDelete` (nav.js), `restoreEntry` nimmt vorgemerkte Löschung zurück.
+- Schreibmarke: `caretEnd` + Fokus-Listener auf `#eBody` (ui.js).
+- Drücken: Block `press` am Ende von ui.js (Web Animations auf `scale`), `pressClear(el)` vor jedem Messen von Karten (sfOpen, holdPeek), `pressDeeper` für Gedrückt halten (.96).
+- Tests: `tests/t-alltag.mjs`.

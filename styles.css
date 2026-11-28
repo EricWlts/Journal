@@ -206,7 +206,7 @@ html.night .yline .ym{background:rgba(242,243,239,.38)}
 .mday.out.srow{opacity:calc(.32 + .68 * var(--p))}
 .weekwrap.col .mday:not(.srow){pointer-events:none}
 .mday .dot{transition:transform var(--t1) var(--ease)}
-.mday:active .dot{transform:scale(.9)}
+
 #weektrack .dot,#weektrack .is-sel .dot{box-shadow:none}
 #weektrack .dot::before{content:'';position:absolute;inset:-3px;border-radius:50%;box-shadow:0 0 0 1px var(--linen);opacity:0;transform:scale(.86);
   transition:opacity var(--t1) var(--ease), transform var(--t3) var(--sheet);pointer-events:none} /* Ring = eigene Ebene: nur opacity/scale, kein Schatten-Übergang */
@@ -225,7 +225,7 @@ html.night .yline .ym{background:rgba(242,243,239,.38)}
 .herofoot{display:flex;justify-content:space-between;align-items:center;height:40px;font-size:13px;gap:16px}
 .herofoot .linkbtn{height:auto;padding:14px 0;align-items:baseline}
 .calbtn{width:44px;height:44px;margin-right:-10px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--linen);transition:transform var(--t1) var(--ease), opacity var(--t1) var(--ease)}
-.calbtn:active{transform:scale(.9);opacity:.6}
+.calbtn:active{opacity:.6}
 .herofoot .linkbtn svg{align-self:center}
 @keyframes softin{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 .soft-in{animation:softin var(--t3) var(--ease)}
@@ -235,7 +235,7 @@ html.night .yline .ym{background:rgba(242,243,239,.38)}
   background:var(--night);color:var(--linen);display:flex;align-items:center;justify-content:center;
   box-shadow:0 16px 32px -14px rgba(8,10,8,.6), 0 2px 6px rgba(8,10,8,.12), inset 0 0 0 1px rgba(242,243,239,.07);
   transition:transform var(--t1) var(--ease), translate var(--t2) var(--sheet)}
-.floatbtn:active{transform:scale(.92)}
+
 .floatbtn.afar{transform:translateY(calc(100% + 40px));opacity:0;pointer-events:none;transition:transform var(--t2) var(--sheet), opacity var(--t2) var(--ease)}
 .floatbtn svg{position:absolute;transition:opacity var(--t1) var(--ease), transform var(--t2) var(--sheet)}
 .floatbtn svg{position:static}
@@ -351,7 +351,7 @@ html.night .scrub i{color:#6f7a71}
   .schome:hover .ar{color:var(--linen)}
   .schome.dir-l:hover .ar-l{transform:translateX(-2px)} .schome.dir-r:hover .ar-r{transform:translateX(2px)}
 }
-.schome:active{transform:translate3d(0,-50%,0) scale(.96);background:rgba(242,243,239,.15)}
+.schome:active{background:rgba(242,243,239,.15)}
 .seg{position:relative;display:flex;gap:22px;font-size:14px}
 .seg button{height:44px;color:var(--mist);transition:color var(--t2) var(--ease)}
 .seg button[aria-selected="true"]{color:var(--linen);font-weight:600}
@@ -428,7 +428,7 @@ html.night .scrub i{color:#6f7a71}
 .todaypulse{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 1px var(--linen);pointer-events:none}
 /* Wischen mit dem Trackpad: nur die Tage folgen dem Finger, Kopfzeilen bleiben stehen */
 #sctrack .dragging :is(.wday .dot,.mgrid .dot,.yd,.yz){transform:translate3d(var(--dx,0px),0,0);opacity:var(--do,1);transition:none}
-#sidecal .wday:active .dot,#sidecal .cell:active .dot{transform:scale(.9);transition-duration:var(--t3),var(--t1),var(--t2),var(--t2)}
+
 .sidecal .ygrid{gap:3px}
 .sidecal .yrow{height:21px}
 .sidecal .yrow:hover{background:rgba(242,243,239,.06)}
@@ -461,7 +461,7 @@ html.night .scrub i{color:#6f7a71}
   background:linear-gradient(to bottom, rgba(238,236,230,0) 0%, var(--paper) 40%);pointer-events:none}
 .fab{pointer-events:auto;display:flex;align-items:center;gap:10px;height:52px;padding:0 28px;border-radius:4px;background:var(--night);color:var(--linen);
   font-size:15px;font-weight:500;box-shadow:0 30px 50px -30px rgba(8,10,8,.55);transition:transform var(--t1) var(--ease)}
-.fab:active{transform:scale(.97)}
+
 .row{transition:background-color var(--t1) var(--ease)}
 /* Einträge als ruhige Karten (iPhone + Mac); gewählter/eben geöffneter Eintrag als dunkle Fläche wie der Kopf */
 .list{padding-left:12px;padding-right:12px;padding-top:10px}
@@ -522,7 +522,7 @@ html:not(.night) :is(#list,.rep) .row.is-current{background:#3a3e3b} /* gefüllt
   .confirm.show .cpanel{transform:translate3d(-50%,50%,0);opacity:1}}
 .row:active{background:var(--stone)}
 .wday .dot,.cell .dot{transition:transform var(--t1) var(--ease)}
-.wday:active .dot,.cell:active .dot{transform:scale(.9)}
+
 .iconbtn,.linkbtn,.tab,.back{transition:opacity var(--t1) var(--ease)}
 .iconbtn:active,.linkbtn:active,.tab:active,.back:active{opacity:.55}
 .yrow{border-radius:2px;transition:background-color var(--t1) var(--ease)}
@@ -542,7 +542,7 @@ html:not(.night) :is(#list,.rep) .row.is-current{background:#3a3e3b} /* gefüllt
 .calhero .pnav{margin-left:-3px}
 .roundbtn{width:44px;height:44px;display:flex;align-items:center;justify-content:center}
 .roundbtn span{width:38px;height:38px;border-radius:50%;background:var(--linen);color:var(--night);display:flex;align-items:center;justify-content:center;transition:transform var(--t1) var(--ease)}
-.roundbtn:active span{transform:scale(.92)}
+
 .dark .tab{color:var(--mist)}
 .dark .tab[aria-selected="true"]{color:var(--linen)}
 .dark .stats{border-top-color:var(--nline);border-bottom:0}
@@ -610,7 +610,7 @@ html:not(.night) :is(#list,.rep) .row.is-current{background:#3a3e3b} /* gefüllt
 .trash{display:flex;align-items:center;justify-content:center;color:var(--muted);opacity:0;transform:scale(.7);pointer-events:none;
   transition:opacity var(--t1) var(--ease), transform var(--t2) var(--sheet), color var(--t1) var(--ease)}
 #entry.has-id:not(.is-typing) .trash{opacity:1;transform:none;pointer-events:auto}
-.trash:active{color:#9b4434;transform:scale(.9)}
+.trash:active{color:#9b4434}
 @media (hover:hover) and (pointer:fine){.trash:hover{color:#9b4434}}
 .ctxmenu{position:fixed;z-index:80;min-width:180px;padding:6px;background:var(--sheetbg);border-radius:10px;box-shadow:0 0 0 1px var(--line), 0 24px 40px -20px rgba(8,10,8,.45);
   opacity:0;transform:scale(.96);transform-origin:0 0;transition:opacity var(--t1) var(--ease), transform var(--t1) var(--sheet)}
@@ -622,7 +622,7 @@ html:not(.night) :is(#list,.rep) .row.is-current{background:#3a3e3b} /* gefüllt
   transition:opacity var(--t1) var(--ease), transform var(--t2) var(--sheet)}
 #entry.is-typing .done{opacity:1;transform:none;pointer-events:auto}
 .done span{width:36px;height:36px;border-radius:50%;background:var(--night);color:var(--linen);display:flex;align-items:center;justify-content:center;transition:transform var(--t1) var(--ease)}
-.done:active span{transform:scale(.9)}
+
 .eline{height:1px;background:var(--line);margin-top:16px}
 .ebody{margin-top:18px;font-size:18px;line-height:1.7;white-space:pre-wrap;overflow-wrap:break-word;outline:none;min-height:30vh;caret-color:var(--copper)}
 @media (max-width:959px){
@@ -1182,7 +1182,6 @@ html.night .wrow[aria-checked="true"] .fsw::after{background:#1d221c}
 @media (max-width:959px){
   #list .row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
     transition:background-color var(--t2) var(--ease), color var(--t2) var(--ease), transform var(--t2) var(--ease)}
-  #list .row.lp-press{transform:scale(.965);transition:background-color var(--t2) var(--ease), color var(--t2) var(--ease), transform var(--t3) var(--ease)}
   .lp-dim{position:fixed;inset:0;z-index:55;background:rgba(14,17,13,.46);touch-action:none;transition:opacity var(--t3) var(--sheet)} /* dunkle Ebene mit Deckkraft statt Hintergrund-Weichzeichner */
   html.night .lp-dim{background:rgba(4,6,4,.58)}
   .lp-dim.off{opacity:0}
@@ -1221,7 +1220,6 @@ html.night .wrow[aria-checked="true"] .fsw::after{background:#1d221c}
   html.night .lp-mi.danger{color:#d98a77}
 }
 @media (max-width:959px) and (prefers-reduced-motion:reduce){
-  #list .row.lp-press{transform:none}
   .lp-dim{transition:opacity var(--t1) var(--ease)}
   .lp-pv.rm{opacity:0;transition:opacity var(--t1) var(--ease)} .lp-pv.rm.in{opacity:1}
   .lp-menu,.lp-menu.off{transition:opacity var(--t1) var(--ease);transform:none}
@@ -1266,3 +1264,18 @@ html.night .wrow[aria-checked="true"] .fsw::after{background:#1d221c}
 /* Abnahme: iPhone-Layout auf breiten Fenstern (600–959px) – Satzspiegel statt 100 Zeichen pro Zeile */
 @media (min-width:600px) and (max-width:959px){ #entry .entry{padding-left:max(24px, calc((100% - 640px) / 2));padding-right:max(24px, calc((100% - 640px) / 2))} }
 html.night .btn.ghost{box-shadow:0 0 0 1px rgba(242,243,239,.3) inset} /* Abnahme: Rahmen im Nachtmodus sichtbar */
+
+/* ---------- Verlässlichkeit im Alltag (G) ---------- */
+/* leises Zeichen am Regler-Symbol: Abgleich ist länger her oder hat nicht geklappt */
+.setbtn .syncdot{position:absolute;top:9px;right:8px;width:6px;height:6px;border-radius:50%;background:#c27a52;opacity:0;pointer-events:none;transition:opacity var(--t3) var(--ease)}
+.setbtn .syncdot.on{opacity:.95}
+.note.syncwarn{margin:0 0 14px;color:var(--ink2);font-style:italic;font-family:'Newsreader',Georgia,serif;font-size:16px}
+/* „Gesichert“ neben dem Speicherpunkt */
+.savedtxt{grid-column:3;grid-row:1;justify-self:start;align-self:center;margin-left:23px;font-size:11px;font-weight:500;letter-spacing:.04em;color:var(--dimtext);white-space:nowrap;opacity:0;pointer-events:none;transition:opacity var(--t3) var(--ease)}
+.savedtxt.on{opacity:1}
+@media (min-width:960px){.entry .savedtxt{position:absolute;right:84px;top:37px;margin:0}}
+/* Hinweis mit Knopf (Rückgängig) */
+.toast.act{pointer-events:auto;padding-right:8px}
+.toast .toastbtn{margin-left:10px;padding:6px 10px;border-radius:8px;font:inherit;font-weight:600;color:inherit;background:transparent;text-decoration:underline;text-underline-offset:3px;text-decoration-thickness:1px}
+/* Drücken gibt nach: scale wird per Skript (ui.js, press) gesetzt, damit keine bestehende transition/transform stört */
+:root{-webkit-tap-highlight-color:transparent}

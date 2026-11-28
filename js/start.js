@@ -7,9 +7,10 @@
   const t = today(); S.cal.y = S.side.y = t.getFullYear(); S.cal.m = S.side.m = t.getMonth();
   renderHome();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { renderWeek(); renderSide(); });
-  Sync.load(); purgeTrash().catch(() => {}); Sync.soon(400);
+  Sync.load(); syncHint(); purgeTrash().catch(() => {}); Sync.soon(400);
   setInterval(() => { if (!document.hidden) Sync.run(); }, 30000);
-  window.addEventListener('online', () => Sync.soon(300));
+  window.addEventListener('online', () => { Sync.soon(300); syncHint(); }); window.addEventListener('offline', syncHint);
+  setInterval(syncHint, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) syncHint(); });
   if (isDesktop()) { S.stack = ['home', 'entry']; openEntry((S.byDate.get(keyOf(t)) || [])[0] || draftFor(keyOf(t))); }
   applyStack();
   matchMedia('(min-width: 960px)').addEventListener('change', () => {
@@ -27,6 +28,6 @@
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {}); });
   }
-  let lastDay = keyOf(today()); setInterval(() => { const k = keyOf(today()); if (k !== lastDay) { lastDay = k; renderHome(); updateYearLine(); } }, 60000);
+  let lastDay = keyOf(today()); setInterval(() => { const k = keyOf(today()); if (k !== lastDay) { lastDay = k; S.homeDirty = true; renderHome(); updateYearLine(); } }, 60000); // today() wechselt um 4 Uhr
   updateYearLine(); setInterval(updateYearLine, 5 * 60 * 1000);
 })();

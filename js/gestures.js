@@ -256,6 +256,7 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
     menu.style.top = g.mtop + 'px'; menu.style.left = g.mleft + 'px'; menu.style.width = g.mw + 'px'; menu.classList.remove('off'); LP.dim.classList.remove('off');
   }
   function peek(row) {
+    pressClear(row);
     const id = row.dataset.id, e = S.entries.find((x) => x.id === id); if (!e || !row.isConnected) { cancelPress(); return; }
     LP.ph = 'open'; LP.id = id; LP.row = row; LP.hold = true; LP.until = 0; clearTimeout(LP.tp);
     build(e, row); const pv = LP.pv, g = geo();
@@ -293,7 +294,7 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
     const p = ev.touches[0]; if (p.clientX < 32) return;
     const row = ev.target.closest && ev.target.closest('#list .row'); if (!row || S.openRow || $('confirm').classList.contains('show')) return;
     LP.ph = 'press'; LP.row = row; LP.x = p.clientX; LP.y = p.clientY;
-    LP.tp = setTimeout(() => { if (LP.ph === 'press') row.classList.add('lp-press'); }, 120);
+    LP.tp = setTimeout(() => { if (LP.ph === 'press') { row.classList.add('lp-press'); if (window.pressDeeper) pressDeeper(row, .96); } }, 120);
     LP.tm = setTimeout(() => peek(row), 480);
   }, { passive: true });
   app.addEventListener('touchmove', (ev) => {

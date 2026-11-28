@@ -12,10 +12,17 @@ const WD = ['MO','DI','MI','DO','FR','SA','SO'];
 const WDLONG = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
 const mondayIdx = (d) => (d.getDay() + 6) % 7;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const today = () => { const d = new Date(); d.setHours(0,0,0,0); return d; };
+/* Tagesgrenze 4 Uhr: zwischen 0:00 und 3:59 zählt noch der Vortag (Eintrag-`date`, „Heute“, Zählwerk); `created` und Uhrzeiten bleiben echt */
+const DAY_SHIFT = 4 * 36e5;
+const dayKeyOf = (d) => keyOf(new Date(+d - DAY_SHIFT));
+const today = () => parseKey(dayKeyOf(new Date()));
 const isDesktop = () => window.matchMedia('(min-width: 960px)').matches;
 const typing = () => { const a = document.activeElement; return a && !a.closest('#hapL') && (a.isContentEditable || a.tagName === 'INPUT' || a.tagName === 'TEXTAREA'); };
-function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show'), 2600); }
+function toast(msg, opt) { // opt: { act: 'Rückgängig', fn, ms } – Knopf im Hinweis (z. B. Löschen rückgängig)
+  const t = $('toast'); t.textContent = msg; t.classList.add('show'); t.classList.toggle('act', !!(opt && opt.act));
+  if (opt && opt.act) { const b = document.createElement('button'); b.type = 'button'; b.className = 'toastbtn'; b.textContent = opt.act; b.addEventListener('click', () => { clearTimeout(toast._t); t.classList.remove('show', 'act'); opt.fn(); }); t.appendChild(b); }
+  clearTimeout(toast._t); toast._t = setTimeout(() => t.classList.remove('show', 'act'), (opt && opt.ms) || 2600);
+}
 
 /* ---------- storage (IndexedDB) ---------- */
 const DB = {
@@ -59,7 +66,7 @@ const S = {
   weekOff: 0,
   hm: null                // iPhone-Startseite: { y, m, sel } – gezeigter Monat und gewählter Tag (siehe renderHomeMonth)
 };
-{ const t0 = new Date(); S.hm = { y: t0.getFullYear(), m: t0.getMonth(), sel: t0.getFullYear() + '-' + String(t0.getMonth() + 1).padStart(2, '0') + '-' + String(t0.getDate()).padStart(2, '0') }; }
+{ const t0 = today(); S.hm = { y: t0.getFullYear(), m: t0.getMonth(), sel: keyOf(t0) }; }
 function reindex() {
   S.entries.sort((a, b) => (a.created < b.created ? 1 : a.created > b.created ? -1 : 0));
   S.byDate = new Map();

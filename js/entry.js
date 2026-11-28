@@ -3,10 +3,10 @@
 /* ---------- rendering: entry ---------- */
 const photoURLs = new Map();
 async function renderEntry(dir) {
-  const e = S.cur; const d = new Date(e.created);
+  const e = S.cur; const c = new Date(e.created), d = e.date ? parseKey(e.date) : c; // Tag nach `date` (4-Uhr-Grenze), Uhrzeit echt
   $('eWd').textContent = WDLONG[d.getDay()];
   $('eDt').textContent = d.getDate() + '. ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
-  $('eDn').textContent = d.getDate(); $('eDtm').textContent = MONTHS[d.getMonth()] + (isDesktop() ? '\n' : ' ') + d.getFullYear() + ' · ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); // Mac: Randspalte, bewusst zwei Zeilen
+  $('eDn').textContent = d.getDate(); $('eDtm').textContent = MONTHS[d.getMonth()] + (isDesktop() ? '\n' : ' ') + d.getFullYear() + ' · ' + pad(c.getHours()) + ':' + pad(c.getMinutes()); // Mac: Randspalte, bewusst zwei Zeilen
   syncTrash(); saveMark(null);
   setBody(fullOf(e));
   writeAids();

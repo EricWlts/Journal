@@ -21,8 +21,9 @@ function writeAids() {
 const writeAidsSoon = writeAids;
 
 function draftFor(k) {
-  const now = new Date(); const d = parseKey(k);
-  if (k !== keyOf(now)) d.setHours(20, 0, 0, 0); else d.setHours(now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds()); // sekundengenau: mehrere Einträge am Tag bleiben richtig sortiert
+  const now = new Date(); let d;
+  if (k === dayKeyOf(now)) d = now; // heute (nach 4-Uhr-Grenze): created = echte Zeit, sekundengenau – mehrere Einträge am Tag bleiben richtig sortiert
+  else { d = parseKey(k); d.setHours(20, 0, 0, 0); }
   return { id: null, date: k, created: d.toISOString(), title: '', text: '', photos: [], source: 'app' };
 }
 let saveTimer = null;
@@ -109,6 +110,7 @@ async function trashEmpty(e) { // leer verlassen: zuletzt gespeicherten Inhalt z
 }
 async function restoreEntry(e) { // aus dem Papierkorb zurück in die Liste
   delete e.deleted; e.modified = new Date().toISOString(); e._dirty = true;
+  { const i = Sync.meta.deletes.indexOf(e.id); if (i >= 0) { Sync.meta.deletes.splice(i, 1); Sync.saveMeta(); } } // vorgemerkte Löschung für den Abgleich zurücknehmen
   S.trash = S.trash.filter((x) => x !== e); if (!S.entries.includes(e)) S.entries.push(e); reindex();
   S.homeDirty = true;
   try { const sig = sigOf(e); await DB.put('entries', e); e._savedSig = sig; } catch (err) { console.error(err); }
@@ -134,7 +136,7 @@ function openDay(k) {
   S.navList = null;
   const list = S.byDate.get(k);
   go('entry');
-  openEntry(list && list.length ? list[0] : draftFor(k));
+  openEntry(list && list.length ? list[0] : draftFor(k)); caretEnd();
 }
 function newEntry() { // Plus / ⌘N: immer ein neues, leeres Blatt für heute – mehrere Einträge am Tag sind erlaubt
   const k = keyOf(today()), top = S.stack[S.stack.length - 1];

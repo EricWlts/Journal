@@ -197,7 +197,7 @@ function monthPanelHTML(st) {
 /* Jahreslinie: Kupfer „bis heute“ (--yp) und heller Abschnitt für den gezeigten Monat (.ym, nur transform: --mx = Beginn, --ms = Länge, je in Monaten à 31 Tagen; --yd = Tage des Jahres) */
 const yDays = (y) => ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 366 : 365);
 function updateYearLine() {
-  const now = new Date(), y = now.getFullYear(), y0 = new Date(y, 0, 1), days = yDays(y);
+  const now = new Date(Date.now() - DAY_SHIFT), y = now.getFullYear(), y0 = new Date(y, 0, 1), days = yDays(y); // Tag wechselt um 4 Uhr
   const doy = Math.floor((now - y0) / 864e5) + 1, yp = ((now - y0) / 864e5 / days * 100).toFixed(2) + '%';
   document.querySelectorAll('.yline').forEach((l) => { l.style.setProperty('--yp', yp); l.title = 'Tag ' + doy + ' von ' + days; });
 }

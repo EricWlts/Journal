@@ -111,6 +111,7 @@ function sfSettle() { SF.running = false; if (SF.row) { SF.row.style.visibility 
 function sfOpen(row, id) { // true, wenn die Karte zum Blatt wächst
   if (!sfMotion()) return false;
   const e = S.entries.find((x) => x.id === id); if (!e) return false;
+  pressClear(row); // Drück-Skalierung weg, sonst stimmt das Ausgangsrechteck nicht
   const ent = $('entry'), sf = $('sf'), app = $('app'), H = app.clientHeight, r = row.getBoundingClientRect();
   if (r.bottom < 60 || r.top > H - 20 || !r.width) return false;
   SF.on = true; SF.running = true; SF.closing = false; clearTimeout(SF.t);
@@ -191,7 +192,7 @@ document.addEventListener('click', (ev) => {
   const a = b.dataset.act;
   if (a === 'search') { deskSearch(!S.dsearch); }
   else if (a === 'qchip') { $('dq').value = b.dataset.w; S.qKeep = false; dqRun(); $('dq').blur(); }
-  else if (a === 'settings') { if (back.busy && S.stack[S.stack.length - 1] === 'settings') { clearTimeout(back.lt); back.busy = false; $('settings').classList.remove('leaving'); } /* Regel 2: mitten im Schließen wieder auf */ else if (S.stack[S.stack.length - 1] === 'settings') back(); else { const r = b.getBoundingClientRect(), v = $('settings'); v.style.setProperty('--ox', Math.round(r.left + r.width / 2) + 'px'); v.style.setProperty('--oy', Math.round(r.top + r.height / 2) + 'px'); renderAbout(); renderTrash(); go('settings'); } } // zweiter Klick schließt
+  else if (a === 'settings') { if (back.busy && S.stack[S.stack.length - 1] === 'settings') { clearTimeout(back.lt); back.busy = false; $('settings').classList.remove('leaving'); } /* Regel 2: mitten im Schließen wieder auf */ else if (S.stack[S.stack.length - 1] === 'settings') back(); else { const r = b.getBoundingClientRect(), v = $('settings'); v.style.setProperty('--ox', Math.round(r.left + r.width / 2) + 'px'); v.style.setProperty('--oy', Math.round(r.top + r.height / 2) + 'px'); renderAbout(); renderTrash(); go('settings'); if (Sync.health()) setTimeout(() => { const w = $('syncWarn'), st = $('settings'); if (w && !w.hidden) st.scrollTop = Math.max(0, st.scrollTop + w.getBoundingClientRect().top - st.getBoundingClientRect().top - 120); }, 0); } } // zweiter Klick schließt; mit Hinweis zum Abschnitt Abgleich scrollen
   else if (a === 'calendar') yrToggle(); // iPhone: Jahresübersicht im Kopf (die eigene Kalender-Ansicht ist am iPhone nicht mehr erreichbar)
   else if (a === 'calmode') { if (S.cal.mode !== b.dataset.mode) { const zo = b.dataset.mode === 'year'; S.cal.sel = null; morphSwap($('caltrack'), zo, () => { S.cal.mode = b.dataset.mode; renderCalendar(); }); softIn($('calTitle'), $('calStats')); } }
   else if (a === 'pickmonth') { morphSwap($('caltrack'), false, () => { S.cal.mode = 'month'; S.cal.m = +b.dataset.m; S.cal.y = +b.dataset.y; renderCalendar(); }); softIn($('calTitle'), $('calStats')); }
@@ -229,7 +230,7 @@ document.addEventListener('click', (ev) => {
   else if (a === 'open') {
     S.navList = (S.dsearch && b.closest('#list') && S.deskHits) ? S.deskHits : null; const id = b.dataset.id;
         if (!isDesktop() && b.matches('#list .row')) { if (SF.on) sfEnd(); if (sfOpen(b, id)) return; }
-    deskFade(() => openEntryById(id), id);
+    deskFade(() => { openEntryById(id); caretEnd(); }, id);
   }
   else if (a === 'today') newEntry();
   else if (a === 'entryback') {
@@ -293,7 +294,15 @@ async function deleteEntry(id) {
   }
   if (S.navList) S.navList = S.navList.filter((x) => x !== e);
   renderHome(); if (S.stack.includes('calendar')) renderCalendar();
-  toast('In den Papierkorb gelegt');
+  toast('Gelöscht · ', { act: 'Rückgängig', ms: 5000, fn: () => undoDelete(e) });
+}
+async function undoDelete(e) { // 5 s nach dem Löschen: zurück an seinen Platz, Karte faltet sich wieder auf
+  if (!S.trash.includes(e)) return;
+  await restoreEntry(e); haptic();
+  renderHome(); if (S.stack.includes('calendar')) renderCalendar();
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const t3 = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--t3')) * 1000) || 550;
+  for (const r of document.querySelectorAll('.row[data-id="' + CSS.escape(e.id) + '"]')) r.animate([{ opacity: 0, transform: 'translate3d(0,-8px,0) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: t3, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
 }
 try { S.light = localStorage.getItem('journal.light') || 'auto'; } catch (e) { S.light = 'auto'; }
 /* Licht: Tageszeit (Papier verändert sich ganz leicht), Hell oder Nacht */

@@ -30,7 +30,7 @@ export default (test, h) => {
     await page.waitForFunction(() => S.trash.some((e) => e.id === 'etrash1' && e.deleted), null, { timeout: 5000 });
     ok(await page.evaluate(() => !S.entries.some((e) => e.id === 'etrash1') && !document.querySelector('#list .row[data-id="etrash1"]')), 'noch in der Liste');
     ok((await dbAll(page)).find((e) => e.id === 'etrash1').deleted, 'Löschmarke nicht in IndexedDB');
-    await page.waitForFunction(() => /Papierkorb gelegt/.test(document.getElementById('toast').textContent), null, { timeout: 3000 });
+    await page.waitForFunction(() => /Gelöscht/.test(document.getElementById('toast').textContent), null, { timeout: 3000 });
     await page.evaluate(() => { renderTrash(); });
     ok(await page.evaluate(() => document.getElementById('trashList').textContent.includes('Zum Löschen')), 'nicht im Papierkorb-Abschnitt');
     await page.evaluate(() => document.querySelector('[data-act=untrash][data-id=etrash1]').click());
