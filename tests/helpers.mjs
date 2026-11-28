@@ -1,4 +1,4 @@
-import { chromium } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import { chromium, webkit } from '/opt/npm-tools/node_modules/playwright/index.mjs';
 import { createMock } from './mock-github.mjs';
 
 export const DEVICES = {
@@ -8,12 +8,24 @@ export const DEVICES = {
 };
 export const SYNC_CFG = '{"repo":"test/journal-daten","token":"test-dummy","branch":"main"}';
 let browser;
-export async function launch() { browser = await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] }); }
+// BROWSER=webkit -> WebKit (Playwright-Build, ohne executablePath); Standard: Chrome
+export const BROWSER = (process.env.BROWSER || 'chrome').toLowerCase();
+export const hasCDP = BROWSER !== 'webkit'; // CDP (Input.dispatchTouchEvent, Drosselung, Tracing) gibt es nur in Chromium
+export async function launch() {
+  try {
+    browser = BROWSER === 'webkit' ? await webkit.launch({ headless: true }) : await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] });
+  } catch (e) {
+    if (BROWSER === 'webkit' && /Executable doesn't exist|playwright install|ENOENT/i.test(e.message)) { console.error('WebKit ist nicht installiert – `npx playwright install webkit` ausführen'); process.exit(2); }
+    console.error('Browser konnte nicht starten: ' + e.message.split('\n')[0]); process.exit(2);
+  }
+}
 export async function shutdown() { if (browser) await browser.close(); }
 
 // Frischer Kontext + Seite; opts: sync (bool) -> Abgleich mit Mock aktiv
 export async function open(device, url, opts = {}) {
-  const ctx = await browser.newContext({ ...DEVICES[device], locale: 'de-DE', timezoneId: 'Europe/Berlin', reducedMotion: opts.motion ? 'no-preference' : 'reduce', serviceWorkers: 'block' });
+  const ctx = await browser.newContext({ ...DEVICES[device], ...(opts.dsf ? { deviceScaleFactor: opts.dsf } : {}), locale: 'de-DE', timezoneId: 'Europe/Berlin', reducedMotion: opts.motion ? 'no-preference' : 'reduce', serviceWorkers: 'block' });
+  if (opts.fixedTime) await ctx.clock.setFixedTime(opts.fixedTime); // feste Uhr (Timer laufen weiter)
+  if (opts.light) await ctx.addInitScript((l) => { try { localStorage.setItem('journal.light', l); } catch (e) {} }, opts.light);
   const mock = createMock(); const external = [];
   await ctx.route(/^https?:\/\/(?!127\.0\.0\.1)/, async (route) => {
     const u = route.request().url(); const host = new URL(u).host; external.push(u);
@@ -63,3 +75,5 @@ export async function newEntryViaUI(page, device) {
 }
 export async function typeEntry(page) { await page.keyboard.type('Titelzeile'); await page.keyboard.press('Enter'); await page.keyboard.type('Zweite Zeile Text'); }
 export async function waitSaved(page, n = 1) { await page.waitForFunction(() => 1); const t = Date.now(); for (;;) { const a = await dbAll(page); if (a.length >= n) return a; if (Date.now() - t > 3000) return a; await page.waitForTimeout(100); } }
+// schlichter Kontext ohne App (z. B. für Bildvergleiche im Browser)
+export const newPlainContext = () => browser.newContext();

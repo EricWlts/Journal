@@ -91,7 +91,7 @@ export default (test, h) => {
     const t = Date.now(); let f;
     while (Date.now() - t < 9000) { await page.evaluate(() => Sync.run()); f = mock.files().get('entries/eundo1.json'); if (f && !JSON.parse(f).deleted) break; await page.waitForTimeout(300); }
     ok(f && !JSON.parse(f).deleted, 'remote gelöscht oder noch mit Löschmarke');
-  }, ['iPhone', 'Mac'], null, { sync: true });
+  }, ['iPhone', 'Mac'], null, { sync: true, core: true });
 
   test('Alltag: Hinweis „Gelöscht“ verschwindet nach 5 s', async ({ page }) => {
     await seed(page, [{ id: 'eundo2', date: day(1), title: 'Weg', text: 'x' }]);
@@ -151,5 +151,5 @@ export default (test, h) => {
     await probe(device === 'iPhone' ? '#home .mday .dot, #home .wday .dot' : '#sidecal .wday .dot', 0.92);
     await probe('#home .setbtn', 0.92);
     await probe(device === 'iPhone' ? '#homePlus' : '#home .sctabs .tab', 0.96);
-  });
+  }, ['iPhone', 'Mac'], null, { cdp: ['iPhone'], core: false });
 };

@@ -45,7 +45,7 @@ export default (test, h) => {
     let s = await st(page); ok(!s.open && s.hp === 1 && s.h === 48, 'nicht eingeklappt: ' + JSON.stringify(s));
     await swipe(page, 200, 300, 800, 14); await page.waitForTimeout(500); await swipe(page, 200, 300, 800, 14); await page.waitForTimeout(500);
     s = await st(page); ok(s.hp === 1 && !s.open && s.st <= 1, 'Monat fuhr beim Hochziehen aus: ' + JSON.stringify(s));
-  }, ['iPhone'], null, M);
+  }, ['iPhone'], null, { ...M, cdp: true });
 
   test('Woche zuerst: weit unten ausfahren, Liste springt nicht, Scrollen faltet und gibt frei', async ({ page }) => {
     await seed(page, many()); await page.waitForTimeout(400);
@@ -57,7 +57,7 @@ export default (test, h) => {
     await swipe(page, 200, 700, 300, 14); await page.waitForTimeout(900);
     s = await st(page); ok(!s.open && s.hp === 1, 'nicht gefaltet: ' + JSON.stringify(s));
     const top = await page.evaluate(() => document.getElementById('home').scrollTop); ok(top > 0, 'Listenposition verloren');
-  }, ['iPhone'], null, M);
+  }, ['iPhone'], null, { ...M, cdp: true });
 
   test('Woche zuerst: Kalendersymbol öffnet das Jahr, „An diesem Tag“ darunter, erneut schließt', async ({ page }) => {
     await page.waitForTimeout(500); await page.locator('#home .calbtn').tap(); await page.waitForTimeout(1300);

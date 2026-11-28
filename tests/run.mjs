@@ -1,7 +1,8 @@
 import { startServer } from './server.mjs';
 import { launch, shutdown, open, openNew, dbAll, seed, visibleEntries, newEntryViaUI, typeEntry, waitSaved } from './helpers.mjs';
 
-const filter = (process.argv[2] || '').toLowerCase();
+const args = process.argv.slice(2), core = args.includes('--core');
+const filter = (args.find((a) => !a.startsWith('--')) || '').toLowerCase();
 const tests = [];
 // known: Text, falls bekannt rot (Test läuft, Ergebnis zählt nicht für den Exit-Code)
 const test = (name, fn, devices = ['iPhone', 'Mac'], known, opts = {}) => tests.push({ name, fn, devices, known, opts });
@@ -12,12 +13,12 @@ test('öffnen', async ({ page, errors }) => {
   await page.waitForTimeout(500);
   ok(await page.locator('#home').isVisible(), '#home nicht sichtbar');
   ok(!errors.length, 'Konsolenfehler: ' + errors.join(' | '));
-});
+}, ['iPhone', 'Mac'], null, { core: true });
 
 test('neuer Eintrag', async ({ page, device }) => {
   await openNew(page, device);
   ok(await page.locator('#entry').isVisible(), '#entry nicht sichtbar');
-});
+}, ['iPhone', 'Mac'], null, { core: true });
 
 test('neuer Eintrag: Feld sofort fokussiert', async ({ page, device }) => {
   await openNew(page, device); await page.waitForTimeout(500);
@@ -31,7 +32,7 @@ test('tippen + speichern', async ({ page, device }) => {
   const e = a[0];
   ok(e.title === 'Titelzeile' && e.text === 'Zweite Zeile Text', `Inhalt falsch: ${JSON.stringify(e.title)} / ${JSON.stringify(e.text)}`);
   for (const f of ['id', 'date', 'created', 'modified', 'title', 'text']) ok(e[f] !== undefined && e[f] !== '', 'Feld fehlt: ' + f);
-});
+}, ['iPhone', 'Mac'], null, { core: true });
 
 test('schließen', async ({ page, device }) => {
   await newEntryViaUI(page, device); await typeEntry(page);
@@ -42,7 +43,7 @@ test('schließen', async ({ page, device }) => {
     await page.waitForFunction(() => S.stack[S.stack.length - 1] === 'home', null, { timeout: 4000 });
   } else await page.locator('#home').waitFor();
   await page.waitForFunction((id) => !!document.querySelector('#list .row[data-id="' + id + '"]'), e.id, { timeout: 4000 });
-});
+}, ['iPhone', 'Mac'], null, { core: true });
 
 test('löschen', async ({ page, device }) => {
   await newEntryViaUI(page, device); await typeEntry(page);
@@ -56,7 +57,7 @@ test('löschen', async ({ page, device }) => {
   await page.waitForFunction((id) => !S.entries.some((x) => x.id === id && !x.deleted), e.id, { timeout: 5000 });
   await page.waitForFunction((id) => !document.querySelector('#list .row[data-id="' + id + '"]'), e.id, { timeout: 5000 });
   ok((await visibleEntries(page)).length === 0, 'Eintrag noch in S.entries');
-});
+}, ['iPhone', 'Mac'], null, { core: true });
 
 test('Suche', async ({ page, device }) => {
   const d = new Date(); const k = (n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() - n).toLocaleDateString('sv-SE');
@@ -66,7 +67,7 @@ test('Suche', async ({ page, device }) => {
   await page.keyboard.type('Deich');
   await page.waitForFunction(() => document.querySelectorAll('#list .row').length === 1, null, { timeout: 4000 });
   ok(await page.locator('#list .row').getAttribute('data-id') === 'eseed1', 'falsche Trefferkarte');
-});
+}, ['iPhone', 'Mac'], null, { core: true });
 
 test('Monat wechseln', async ({ page, device }) => {
   const title = () => page.evaluate(() => document.getElementById('homeTitle').textContent.replace(/\s+/g, ' ').trim());
@@ -90,7 +91,7 @@ test('Nachtmodus', async ({ page, device }) => {
   const auto = page.locator('button[data-act=setlight][data-light=auto]');
   await (device === 'iPhone' ? auto.tap() : auto.click());
   await page.waitForFunction(() => localStorage.getItem('journal.light') === 'auto', null, { timeout: 3000 });
-});
+}, ['iPhone', 'Mac'], null, { core: true });
 
 test('Abgleich', async ({ page, device, mock }) => {
   await newEntryViaUI(page, device); await typeEntry(page);
@@ -109,12 +110,15 @@ import { readdirSync } from 'node:fs';
 import * as H from './helpers.mjs';
 for (const f of readdirSync(new URL('.', import.meta.url)).filter((f) => /^t-.*\.mjs$/.test(f)).sort()) (await import('./' + f)).default(test, { ...H, ok, isTop });
 
-const srv = await startServer(); await launch();
-let pass = 0, fail = 0, known = 0, total = 0; const t0 = Date.now();
+const srv = await startServer(); await launch(); // bei fehlendem Browser: Meldung + Exit 2
+let pass = 0, fail = 0, known = 0, total = 0, skipped = 0; const t0 = Date.now();
 for (const t of tests) {
   if (filter && !t.name.toLowerCase().includes(filter)) continue;
+  if (core && !t.opts.core) continue;
   for (const device of t.devices) {
     total++; const s = Date.now(); let err;
+    const needsCdp = t.opts.cdp === true || (Array.isArray(t.opts.cdp) && t.opts.cdp.includes(device));
+    if (needsCdp && !H.hasCDP) { skipped++; console.log(`- ${device} · ${t.name} übersprungen (CDP)`); continue; }
     const env = await open(device, srv.url, { sync: t.name === 'Abgleich' || !!t.opts.sync, motion: !!t.opts.motion });
     try { await t.fn({ ...env, device }); } catch (e) { err = e.message.split('\n')[0]; }
     await env.ctx.close();
@@ -125,5 +129,5 @@ for (const t of tests) {
   }
 }
 await shutdown(); srv.close();
-console.log(`\n${pass}/${total} grün${fail ? ', ' + fail + ' rot' : ''}${known ? ', ' + known + ' bekannt rot' : ''} · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
+console.log(`\n${pass}/${total} grün${fail ? ', ' + fail + ' rot' : ''}${known ? ', ' + known + ' bekannt rot' : ''}${skipped ? ', ' + skipped + ' übersprungen (CDP)' : ''} · ${((Date.now() - t0) / 1000).toFixed(1)} s`);
 process.exit(fail ? 1 : 0);

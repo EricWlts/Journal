@@ -42,7 +42,7 @@ export default (test, h) => {
     }
     ok(checked >= 5, 'zu wenige Positionen geprüft: ' + checked);
     ok(!errors.length, 'Konsolenfehler: ' + errors.join(' | '));
-  }, ['iPhone'], null, M);
+  }, ['iPhone'], null, { ...M, cdp: true });
 
   test('Kopf: Ring bleibt beim Ein- und Ausfahren per Titel-Tipp vollständig sichtbar', async ({ page }) => {
     await h.seed(page, days(40, 3, [new Date().getFullYear(), new Date().getMonth(), new Date().getDate()])); await page.waitForTimeout(400);
@@ -67,7 +67,7 @@ export default (test, h) => {
       for (const t of r) { seen++; ok(t.right + 4 <= t.clipR && t.left >= t.clipL, 'Jahreszahl ' + t.y + ' beschnitten bei ' + y + ': ' + JSON.stringify(t)); }
     }
     ok(seen > 40, 'zu wenige Titel geprüft: ' + seen); ok(!errors.length, 'Konsolenfehler: ' + errors.join(' | '));
-  }, ['iPhone'], null, M);
+  }, ['iPhone'], null, { ...M, cdp: true });
 
   test('Kopf: Liste hat 16px-Rundung oben, Kopf und Liste ohne Lücke und ohne durchscheinenden Text', async ({ page, errors }) => {
     await h.seed(page, days(60, 2, [new Date().getFullYear(), new Date().getMonth(), new Date().getDate()])); await page.waitForTimeout(400); await hideRail(page); await pin(page, 'tag'); // Lichtstufe fest (sonst hängt der Vergleich mit dem Kopfton von der Uhrzeit ab: Morgen/Abend haben den Verlauf --hg)
