@@ -32,7 +32,7 @@ label:focus-within{outline:2px solid var(--olive);outline-offset:2px}
   transition:transform .55s var(--sheet), visibility 0s linear 0s}
 .view.dragging{will-change:transform}
 .view::after{content:'';position:fixed;inset:0;background:#080a08;opacity:0;pointer-events:none;transition:opacity .55s var(--sheet);z-index:20}
-.view.is-under::after{opacity:var(--dim,.12)}
+.view.is-under::after{--dm:inherit;opacity:var(--dm,.12)}
 .view.dragging::after{transition:none}
 .view.is-top{transform:none;visibility:visible;z-index:3;box-shadow:-1px 0 0 rgba(8,10,8,.12), -10px 0 24px -14px rgba(8,10,8,.3)}
 .view.is-under{transform:translateX(-28%);visibility:visible;z-index:2}
@@ -48,6 +48,9 @@ label:focus-within{outline:2px solid var(--olive);outline-offset:2px}
 .title .t{font-size:64px;line-height:64px;letter-spacing:-.015em}
 .title .y{font-size:44px;line-height:1;font-style:italic;color:var(--mist)}
 .kicker{font-size:12px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--olive)}
+/* Regler-Symbol: die zwei Knöpfe sind HTML (Kompositor), nicht SVG-circle – SVG-Transformationen lösen je Bild ein Layout aus */
+.setbtn{position:relative} .setbtn .kn{position:absolute;left:50%;top:50%;width:4.58px;height:4.58px;margin:-2.29px 0 0 -2.29px;box-sizing:border-box;border:1.25px solid currentColor;border-radius:50%;pointer-events:none}
+.setbtn .k1{transform:translate3d(3.33px,-4.17px,0)} .setbtn .k2{transform:translate3d(-3.33px,4.17px,0)}
 .iconbtn{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%}
 .count{font-family:var(--serif);font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
 .count .of{color:var(--mist)}
@@ -108,7 +111,7 @@ html.night .yline .ym{background:rgba(242,243,239,.38)}
 #weekwrap::before{bottom:auto;height:48px} #weekwrap.yr::before{bottom:0;height:auto}
 .weekwrap.mopen > .wkext{box-shadow:0 14px 18px -14px rgba(0,0,0,.35)}
 .weekwrap.col .weektrack{pointer-events:none} .weekwrap.col .mday.srow{pointer-events:auto}
-#home > .herorest,#home > .list{transform:translate3d(0,var(--pt,0px),0)}
+#home > .herorest,#home > .list{--pt:inherit;transform:translate3d(0,var(--pt,0px),0)}
 #home.ylock > .herorest,#home.ylock > .list{transition:transform var(--t3) var(--sheet)}
 .weekwrap.mfade .weektrack{animation:mfade .16s var(--ease)} @keyframes mfade{from{opacity:0}to{opacity:1}}
 .otdy{display:none;padding:6px 24px 22px;background:var(--paper)} #home.yr .otdy{display:block;animation:softin .28s var(--ease) .25s backwards} .otdy .otd{margin-top:8px}
@@ -242,7 +245,7 @@ html.night .yline .ym{background:rgba(242,243,239,.38)}
   #entry.is-off{transform:translate3d(0,100%,0);transition:transform .55s var(--sheet), visibility 0s linear .55s}
   #entry .entry{padding-top:8px}
   #entry .enav{top:var(--vvtop, 0px)}
-  .view.is-under.under-sheet{transform:translate3d(0,10px,0) scale(.94);border-radius:14px;transform-origin:50% 0;--dim:.28}
+  .view.is-under.under-sheet{transform:translate3d(0,10px,0) scale(.94);border-radius:14px;transform-origin:50% 0;--dm:.28}
   #home > .herorest{padding-bottom:28px}
   #home > .list{position:relative;z-index:1;margin-top:-20px;border-radius:16px 16px 0 0}
   .stickytitle .title .y{padding-right:.12em} /* kursive Ziffern: der Überhang der 7 gehört zur Box, auch rechts nie beschnitten */
@@ -662,6 +665,11 @@ html.night{--dimtext:#8d998f;--copper:#c27a52;--card:rgba(242,243,239,.045);--ca
 
 /* Phase 4 · Licht: die vier Stufen färben auch den dunklen Kopf, die Jahreslinie, einen leisen Verlauf am Fuß des Kopfs, den Mondschein und das Lampenlicht auf dem Blatt.
    Alles hängt an fünf Variablen auf html (registriert, damit sie in 2,4 s weich übergehen); die Stufe setzt das Skript im <head> schon vor dem ersten Bild. */
+/* Bewegungsgrößen der Startseite gelten nur für ihre Verbraucher (nicht vererbt): ein Wert pro Bild kostet so nur die Verbraucher (--p: Kopf, --pt: Liste), nicht jeden Knoten darunter (Jahresebene, Karten) */
+@property --p{syntax:'<number>';inherits:false;initial-value:1}
+@property --pt{syntax:'<length>';inherits:false;initial-value:0px}
+.wkext,.weektrack,.mpanel,.mday,.ptr svg,.ptr-arc,.weekwrap::after{--p:inherit} .ptr{--p:0}
+@property --dm{syntax:'<number>';inherits:false;initial-value:.12} /* Abdunkeln der Ansicht darunter: nicht vererbt, sonst rechnet jede Karte der Ansicht beim Öffnen eines Blatts ihren Stil neu */
 @property --head{syntax:'<color>';inherits:true;initial-value:#12150f}
 @property --yc{syntax:'<color>';inherits:true;initial-value:#a35f3a}
 @property --hg{syntax:'<color>';inherits:true;initial-value:rgba(226,170,150,0)}
@@ -791,9 +799,9 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
   @keyframes softrise{from{opacity:0;transform:translate3d(0,6px,0)}to{opacity:1;transform:none}}
   #entry.switching .entry > *{animation:softrise .55s cubic-bezier(0.25, 0.8, 0.25, 1) both}
   #entry.switching .entry > :nth-child(2){animation-delay:.04s} #entry.switching .entry > :nth-child(3){animation-delay:.08s} #entry.switching .entry > :nth-child(4){animation-delay:.12s}
-  .setbtn circle{transition:transform .55s var(--sheet)}
-  #home.set-open .setbtn circle:first-of-type{transform:translateX(-8px)}
-  #home.set-open .setbtn circle:last-of-type{transform:translateX(8px)}
+  .setbtn .kn{transition:transform .55s var(--sheet)}
+  #home.set-open .setbtn .k1{transform:translate3d(-3.33px,-4.17px,0)}
+  #home.set-open .setbtn .k2{transform:translate3d(3.33px,4.17px,0)}
   .hero{padding-top:12px}
   .herofoot{display:none}
   #entry .floatbtn{display:none}
@@ -1076,7 +1084,7 @@ html.night .wrow[aria-checked="true"] .fsw::after{background:#1d221c}
   #entry{border-radius:16px 16px 0 0}
   #entry.is-top{box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 -1px 0 rgba(8,10,8,.05), 0 -18px 40px -24px rgba(8,10,8,.5)}
   html.night #entry.is-top{box-shadow:inset 0 1px 0 rgba(242,243,239,.06), 0 -1px 0 rgba(8,10,8,.05), 0 -18px 40px -24px rgba(8,10,8,.5)}
-  .view.is-under.under-sheet{--dim:.4;border-radius:16px}
+  .view.is-under.under-sheet{--dm:.4;border-radius:16px}
   .enav::after{content:'';position:absolute;left:24px;right:24px;bottom:0;height:1px;background:var(--line);transform-origin:0 50%;transition:transform var(--t3) var(--sheet) .16s, opacity var(--t2) var(--ease) .16s}
   .rep .row{margin:0 !important;width:100%;height:100%;background:transparent !important;transition:none;content-visibility:visible;pointer-events:none}
   .rep{position:absolute;left:0;top:0;z-index:2;pointer-events:none}

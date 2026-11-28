@@ -26,7 +26,7 @@
       topEl.style.transform = 'translate3d(' + x + 'px,0,0)';
       const p = Math.max(0, Math.min(1, x / W));
       underEl.style.transform = 'translate3d(' + (-28 + 28 * p) + '%,0,0)';
-      underEl.style.setProperty('--dim', String(0.12 * (1 - p)));
+      underEl.style.setProperty('--dm', String(0.12 * (1 - p)));
     } else if (mode === 'track' && track.id === 'weektrack') { // wie am Mac: nur die Tage folgen gedämpft dem Finger
       const p = track.children[1]; p.classList.add('dragging');
       const x = dx * 0.38; // gedämpft ×0,38
@@ -43,7 +43,7 @@
       topEl.style.setProperty('--r', Math.max(14, Math.min(18, 14 + Math.max(0, y) * 0.05)).toFixed(1) + 'px');
       // dahinter: Startseite leicht verkleinert und abgedunkelt, wächst mit dem Ziehen zurück
       underEl.style.transform = 'translate3d(0,' + (10 * (1 - p)).toFixed(1) + 'px,0) scale(' + (0.94 + 0.06 * p).toFixed(4) + ')';
-      underEl.style.setProperty('--dim', String((0.3 * (1 - p)).toFixed(3)));
+      underEl.style.setProperty('--dm', String((0.3 * (1 - p)).toFixed(3)));
     } else if (mode === 'entry') {
       const blocked = (dx < 0 && !canNext) || (dx > 0 && !canPrev);
       const x = blocked ? rubber(dx, 40) : dx * 0.55;
@@ -106,7 +106,7 @@
       const ms = commit ? restMs(W - dx, vx) : restMs(dx, vx);
       topEl.classList.remove('dragging'); underEl.classList.remove('dragging'); void topEl.offsetWidth;
       topEl.style.transition = underEl.style.transition = 'transform ' + Math.round(ms) + 'ms var(--sheet), visibility 0s linear ' + Math.round(ms) + 'ms';
-      underEl.style.removeProperty('--dim');
+      underEl.style.removeProperty('--dm');
       const t = topEl, u = underEl;
       if (commit) { back(); } else { t.style.transform = ''; u.style.transform = ''; }
       setTimeout(() => { t.style.transition = ''; u.style.transition = ''; }, ms + 20);
@@ -115,14 +115,14 @@
     } else if (m === 'pull') {
       topEl.classList.remove('dragging'); void topEl.offsetWidth;
       const t = topEl, u = underEl;
-      const clean = () => { t.classList.remove('sheeting'); t.style.removeProperty('--r'); u.classList.remove('dragging', 'sheet-under'); u.style.removeProperty('--dim'); };
+      const clean = () => { t.classList.remove('sheeting'); t.style.removeProperty('--r'); u.classList.remove('dragging', 'sheet-under'); u.style.removeProperty('--dm'); };
       if (projY > H * 0.35 && vy > -0.2) {
         const ms = Math.round(restMs(H - dy, vy) + 40);
         t.style.transition = 'transform ' + ms + 'ms cubic-bezier(0.2, 0.8, 0.2, 1)';
         t.style.transform = 'translate3d(0,100%,0)';
         u.classList.remove('dragging'); void u.offsetWidth;
         u.style.transition = 'transform ' + ms + 'ms cubic-bezier(0.2, 0.8, 0.2, 1), border-radius ' + ms + 'ms cubic-bezier(0.2, 0.8, 0.2, 1)';
-        u.style.transform = 'translate3d(0,0,0) scale(1)'; u.style.borderRadius = '0px'; u.style.setProperty('--dim', '0');
+        u.style.transform = 'translate3d(0,0,0) scale(1)'; u.style.borderRadius = '0px'; u.style.setProperty('--dm', '0');
         setTimeout(() => {
           t.style.transition = 'none'; u.style.transition = 'none'; clean(); u.style.borderRadius = ''; back();
           requestAnimationFrame(() => { t.style.transition = ''; u.style.transition = ''; });
@@ -131,7 +131,7 @@
         const ms = 380;
         t.style.transition = 'transform ' + ms + 'ms var(--sheet)'; t.style.transform = ''; t.style.setProperty('--r', '0px');
         u.classList.remove('dragging'); void u.offsetWidth;
-        u.style.transition = 'transform ' + ms + 'ms var(--sheet)'; u.style.transform = 'translate3d(0,10px,0) scale(.94)'; u.style.setProperty('--dim', '.28');
+        u.style.transition = 'transform ' + ms + 'ms var(--sheet)'; u.style.transform = 'translate3d(0,10px,0) scale(.94)'; u.style.setProperty('--dm', '.28');
         setTimeout(() => { u.style.transition = 'none'; u.style.transform = ''; clean(); void u.offsetWidth; t.style.transition = ''; u.style.transition = ''; }, ms);
       }
     } else if (m === 'track') {

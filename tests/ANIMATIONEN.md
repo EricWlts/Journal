@@ -11,7 +11,7 @@ Zeilen gelten für styles.css (css) bzw. js/ (js); gleichartige Zeilen sind zusa
 | css:768-772 | .view / .is-off / .is-under (Mac) | Ansichtswechsel | t3 / t2 | transform, opacity | umgestellt (.7 → t3, Opacity .42 → t2) |
 | css:779-791 | #settings .page > * (Mac, Einstellungen auf/zu), #entry.returning/.retin | Einstellungen öffnen, schließen, Rückkehr | t2 + t3, Staffel ≤ .31 s | opacity, transform | umgestellt: @keyframes rise/sink → Transitions, jederzeit umkehrbar; js/nav.js back() setzt .returning → .retin |
 | css:1215-1217 | #settings(.is-off/.is-top) (iPhone, wächst aus Regler) | Einstellungen | .28 / t3 | transform, opacity, border-radius | ok (Transition, kehrt um) |
-| css:793 | .setbtn circle | Einstellungen offen | t3 | transform | ok |
+| css:52-53, 802-804 | .setbtn .kn (Regler-Knöpfe) | Einstellungen offen | t3 | transform | umgestellt: waren SVG-circle (SVG-Transformation = Layout je Bild), jetzt HTML-Elemente auf dem Kompositor |
 | css:96-98 | .yline .ym | Monatswechsel / Scroll-Kopplung | t4 (vorgegeben), t2 | transform, opacity | ok; will-change nur bei .ymL |
 | css:103-104, 180-182 | .weekwrap (Höhe Woche/Monat/Jahr) | Monat/Jahr | t3 | height | stehen: ein Kopfblock, Liste hält per transform (--pt); Umbau würde Sticky-Kopf neu aufbauen (Monat läuft per rAF auf --p/transform) |
 | css:112 | #home.ylock > .herorest, .list | Jahr betreten/verlassen | .9 → t3 | transform | umgestellt (Dauer) |
@@ -71,3 +71,5 @@ Zeilen gelten für styles.css (css) bzw. js/ (js); gleichartige Zeilen sind zusa
 | js/nav.js:36-47 | back() Mac Einstellungen | Schließen | 300, Rückkehr .retin 800 | Klassen | umgestellt (s. o.) |
 
 Stehen gelassen, kurz: Kopfblock-Höhe (iPhone), Mac-Seitenleiste-Höhe, Tagesimpuls, Zeilen-Löschen, Haarlinien/Winzlinge (.todayline, .segi, .rail-t), Heute-Kapsel (.scp-h), Inhalts-@keyframes (softin, chipin, inl/inr, softrise, inkpop), Mac-Schreibmodus.
+
+Hinweis Messung: tests/perf.mjs / tests/PERF.md. Bewegungsgrößen --p, --pt, --dm sind per @property nicht vererbt (styles.css), sonst rechnet jeder Knoten darunter bei jedem Wert neu.

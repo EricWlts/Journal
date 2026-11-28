@@ -104,7 +104,7 @@ function sfReset() { // sofort in den Ruhezustand (z. B. wenn der Eintrag anders
   const ent = $('entry'); if (!SF.on && !ent.classList.contains('fx')) return;
   clearTimeout(SF.t); sfClear(ent); ent.classList.add('rst'); setTimeout(() => ent.classList.remove('rst'), 700);
   if (SF.row) { SF.row.style.visibility = ''; SF.row = null; }
-  const u = $(S.stack[S.stack.length - 2] || 'home'); if (u) { u.classList.remove('dragging'); u.style.removeProperty('--dim'); }
+  const u = $(S.stack[S.stack.length - 2] || 'home'); if (u) { u.classList.remove('dragging'); u.style.removeProperty('--dm'); }
   SF.on = SF.running = SF.closing = SF.drag = false;
 }
 function sfSettle() { SF.running = false; if (SF.row) { SF.row.style.visibility = ''; SF.row = null; } if (!SF.closing) sfEnd(); }
@@ -135,7 +135,7 @@ function sfClose() { // Zurück-Knopf oder Runterziehen: zur Karte des Eintrags,
   const settled = !ent.classList.contains('fx'), under = $(S.stack[S.stack.length - 2]);
   app.classList.add('sfx', 'card'); ent.classList.remove('rst');
   if (settled) sfCl(['fx', 'nt']);
-  under.style.removeProperty('--dim');
+  under.style.removeProperty('--dm');
   const tf = ent.style.transform; // Zieh-Versatz: applyStack löscht ihn, hier festhalten
   back();
   if (tf) { ent.style.transform = tf; sf.style.transform = tf; }
@@ -175,13 +175,13 @@ function sfDragFrame(ent, under, dy) {
   const tf = 'translate3d(0,' + (d * 0.62).toFixed(1) + 'px,0) scale(' + (1 - k * 0.1).toFixed(4) + ')';
   ent.style.transform = tf; $('sf').style.transform = tf; ent.classList.toggle('far', d > 20);
   under.style.transform = 'translate3d(0,' + (10 * (1 - k)).toFixed(1) + 'px,0) scale(' + (0.94 + 0.06 * k).toFixed(4) + ')';
-  under.style.setProperty('--dim', (0.4 * (1 - k)).toFixed(3));
+  under.style.setProperty('--dm', (0.4 * (1 - k)).toFixed(3));
 }
 function sfDragEnd(ent, under, commit) {
   SF.drag = false;
   if (commit) { sfClose(); return; }
   sfCl(null, ['drag', 'far']); under.classList.remove('dragging');
-  ent.style.transform = ''; $('sf').style.transform = ''; under.style.transform = ''; under.style.removeProperty('--dim');
+  ent.style.transform = ''; $('sf').style.transform = ''; under.style.transform = ''; under.style.removeProperty('--dm');
   clearTimeout(SF.t); SF.t = setTimeout(sfEnd, 650);
 }
 
