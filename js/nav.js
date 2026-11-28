@@ -60,7 +60,8 @@ function back() {
    beim Schließen läuft alles mit derselben Kurve zurück zur Karte. Bleibt keine Karte im Bild, gleitet das Blatt nach unten. */
 const SF = { on: false, running: false, closing: false, drag: false, row: null, t: 0, at: 0 };
 const sfMotion = () => !isDesktop() && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-const SF_PROPS = ['top', 'left', 'right', 'bottom', 'borderRadius', 'backgroundColor', 'boxShadow', 'transform'];
+// Blatt (#entry, trägt den Inhalt) und Fläche (#sf, nur transform/opacity) bekommen immer dieselben Zustandsklassen
+function sfCl(add, rem) { for (const el of [$('entry'), $('sf')]) { if (rem) el.classList.remove(...rem); if (add) el.classList.add(...add); } }
 function sfRel(el, root) { let x = 0, y = 0, n = el; while (n && n !== root) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; } return { x, y }; }
 function sfBg(card) { // deckende Farbe der Karte (Kartenton über dem Papier)
   const num = (v) => (v.match(/[\d.]+/g) || []).map(Number);
@@ -75,62 +76,69 @@ function sfRep(ent, card) { // exakte Kopie der Karte im Blatt
   const c = card.cloneNode(true); for (const a of ['data-act', 'data-id', 'data-date', 'style']) c.removeAttribute(a);
   c.classList.remove('swiping', 'is-open', 'snap', 'is-current'); c.tabIndex = -1; rep.appendChild(c); ent.appendChild(rep); return rep;
 }
-function sfPrep(ent, card) { // Zielwert für die Tageszahl (Karte ⇄ Blatt) als CSS-Variable
-  const dn = $('eDn'), px = (el) => parseFloat(getComputedStyle(el).fontSize);
-  const n = card.querySelector('.n');
-  const fn = sfRel(dn, ent), cn = sfRel(n.offsetParent ? n : card.querySelector('.d'), card);
-  ent.style.setProperty('--ntf', 'translate(' + (cn.x - fn.x) + 'px,' + (cn.y - fn.y) + 'px) scale(' + (px(n) / px(dn)) + ')');
+function sfGeo(ent, card, fr) { // Kartenlage (fr in App-Koordinaten) als CSS-Variablen: Fläche (Kopf, Mitte, Fuß), Kartenkopie, Tageszahl
+  const sf = $('sf'), W = $('app').clientWidth, top = ent.offsetTop, Hs = ent.offsetHeight, cT = fr.top - top;
+  const set = (el, o) => { for (const k in o) el.style.setProperty(k, o[k]); };
+  set(sf, { '--gx': fr.left.toFixed(2) + 'px', '--gs': (fr.width / W).toFixed(5), '--ty': cT.toFixed(2) + 'px', '--my': Math.max(0.001, (fr.height - 32) / (Hs - 16)).toFixed(5),
+    '--by': (cT + fr.height - 16 - Hs).toFixed(2) + 'px', '--sfc': sfBg(card), '--sfr': getComputedStyle(card).borderTopLeftRadius });
+  const dn = $('eDn'), px = (el) => parseFloat(getComputedStyle(el).fontSize), n = card.querySelector('.n') || card.querySelector('.d') || card;
+  const fn = sfRel(dn, ent), cn = sfRel(n, card);
+  set(ent, { '--rx': fr.left.toFixed(2) + 'px', '--ry': cT.toFixed(2) + 'px',
+    '--ntf': 'translate(' + (fr.left + cn.x - fn.x).toFixed(2) + 'px,' + (cT + cn.y - fn.y).toFixed(2) + 'px) scale(' + ((px(n) / px(dn)) || 1).toFixed(4) + ')' });
 }
 function sfClear(ent) {
-  ent.classList.remove('fx', 'nt', 'pre', 'closing', 'down', 'drag', 'far');
-  for (const p of SF_PROPS) ent.style[p] = '';
-  for (const v of ['--fw', '--ntf']) ent.style.removeProperty(v);
+  const sf = $('sf'); sfCl(null, ['fx', 'nt', 'pre', 'closing', 'down', 'drag', 'far', 'rst']);
+  ent.style.transform = ''; sf.style.cssText = '';
+  for (const v of ['--rx', '--ry', '--ntf']) ent.style.removeProperty(v);
   const rep = ent.querySelector('.rep'); if (rep) rep.remove();
 }
-function sfEnd() { // Ende der Bewegung: alles im selben Bild zurücksetzen – die echte Karte ist wieder da, ohne Übergang
+function sfNoTr(ent, fn) { ent.style.transition = 'none'; fn(); void ent.offsetWidth; ent.style.transition = ''; } // Rückkehr zum Ruhezustand ohne Übergang
+function sfEnd() { // Ende der Bewegung (idempotent, auch als Zeitgeber-Netz): alles im selben Bild zurücksetzen – die echte Karte ist wieder da
   const ent = $('entry'); clearTimeout(SF.t);
-  ent.style.transition = 'none'; sfClear(ent);
+  sfNoTr(ent, () => sfClear(ent));
   if (SF.row) { SF.row.style.visibility = ''; SF.row = null; }
-  void ent.offsetWidth; ent.style.transition = '';
   SF.on = SF.running = SF.closing = SF.drag = false;
 }
 function sfReset() { // sofort in den Ruhezustand (z. B. wenn der Eintrag anders geschlossen wird); das Blatt gleitet dann wie früher nach unten
-  if (!SF.on && !$('entry').classList.contains('fx')) return;
-  const ent = $('entry'); clearTimeout(SF.t);
-  sfClear(ent); if (SF.row) { SF.row.style.visibility = ''; SF.row = null; }
-  const u = $(S.stack[S.stack.length - 2] || 'home'); if (u) { u.classList.remove('dragging'); u.style.removeProperty('filter'); }
+  const ent = $('entry'); if (!SF.on && !ent.classList.contains('fx')) return;
+  clearTimeout(SF.t); sfClear(ent); ent.classList.add('rst'); setTimeout(() => ent.classList.remove('rst'), 700);
+  if (SF.row) { SF.row.style.visibility = ''; SF.row = null; }
+  const u = $(S.stack[S.stack.length - 2] || 'home'); if (u) { u.classList.remove('dragging'); u.style.removeProperty('--dim'); }
   SF.on = SF.running = SF.closing = SF.drag = false;
 }
-function sfSettle() { SF.running = false; if (SF.row) { SF.row.style.visibility = ''; SF.row = null; } if (!SF.closing && SF.on) sfEnd(); }
+function sfSettle() { SF.running = false; if (SF.row) { SF.row.style.visibility = ''; SF.row = null; } if (!SF.closing) sfEnd(); }
 function sfOpen(row, id) { // true, wenn die Karte zum Blatt wächst
   if (!sfMotion()) return false;
   const e = S.entries.find((x) => x.id === id); if (!e) return false;
-  const ent = $('entry'), app = $('app'), W = app.clientWidth, H = app.clientHeight, r = row.getBoundingClientRect();
+  const ent = $('entry'), sf = $('sf'), app = $('app'), H = app.clientHeight, r = row.getBoundingClientRect();
   if (r.bottom < 60 || r.top > H - 20 || !r.width) return false;
   SF.on = true; SF.running = true; SF.closing = false; clearTimeout(SF.t);
-  ent.style.setProperty('--fw', W + 'px'); ent.classList.add('fx', 'nt'); app.classList.add('sfx', 'card');
-  go('entry'); openEntry(e);
-  sfRep(ent, row); sfPrep(ent, row);
-  Object.assign(ent.style, { top: r.top + 'px', left: r.left + 'px', right: (W - r.right) + 'px', bottom: (H - r.bottom) + 'px', borderRadius: getComputedStyle(row).borderTopLeftRadius, backgroundColor: sfBg(row), boxShadow: 'none' });
-  ent.classList.add('pre'); row.style.visibility = 'hidden'; SF.row = row;
-  void ent.offsetWidth; // Karte steht – ab hier läuft die Bewegung
-  ent.classList.remove('nt', 'pre'); for (const p of SF_PROPS) ent.style[p] = '';
+  SF.t = setTimeout(sfSettle, 1400); // Netz schon vor der Vorbereitung: bleibt etwas hängen, endet es hier
+  try {
+    ent.classList.remove('rst'); sfCl(['fx', 'nt']); app.classList.add('sfx', 'card');
+    go('entry'); openEntry(e);
+    sfRep(ent, row); sfGeo(ent, row, { left: r.left, top: r.top, width: r.width, height: r.height });
+    sfCl(['pre']); row.style.visibility = 'hidden'; SF.row = row;
+    void ent.offsetWidth; void sf.offsetWidth; // Karte steht – ab hier läuft die Bewegung
+    sfCl(null, ['nt', 'pre']);
+  } catch (err) { console.warn(err); sfEnd(); if (S.stack[S.stack.length - 1] !== 'entry') { go('entry'); openEntry(e); } return true; }
   SF.t = setTimeout(sfSettle, 880);
   return true;
 }
 function sfClose() { // Zurück-Knopf oder Runterziehen: zur Karte des Eintrags, sonst nach unten
-  const ent = $('entry'), app = $('app'), W = app.clientWidth, H = app.clientHeight, e = S.cur;
+  const ent = $('entry'), sf = $('sf'), app = $('app'), H = app.clientHeight, e = S.cur;
   if (SF.closing || isDesktop() || S.stack[S.stack.length - 1] !== 'entry') return;
   if (typing()) document.activeElement.blur();
   if (!sfMotion()) { back(); return; }
-  SF.closing = true; SF.on = true; SF.running = false; clearTimeout(SF.t);
+  SF.closing = true; SF.on = true; SF.running = false; clearTimeout(SF.t); SF.t = setTimeout(sfEnd, 1400); // Netz
   const settled = !ent.classList.contains('fx'), under = $(S.stack[S.stack.length - 2]);
-  app.classList.add('sfx', 'card');
-  if (settled) { ent.style.setProperty('--fw', W + 'px'); ent.classList.add('fx', 'nt'); }
-  under.style.removeProperty('filter');
+  app.classList.add('sfx', 'card'); ent.classList.remove('rst');
+  if (settled) sfCl(['fx', 'nt']);
+  under.style.removeProperty('--dim');
   const tf = ent.style.transform; // Zieh-Versatz: applyStack löscht ihn, hier festhalten
   back();
-  if (tf) { ent.style.transform = tf; void ent.offsetWidth; }
+  if (tf) { ent.style.transform = tf; sf.style.transform = tf; }
+  if (settled || tf) { void ent.offsetWidth; void sf.offsetWidth; }
   if (SF.row) { SF.row.style.visibility = ''; SF.row = null; }
   const view = $(S.stack[S.stack.length - 1]);
   let card = e && e.id ? view.querySelector('#list .row[data-id="' + CSS.escape(e.id) + '"]') : null, fr = null;
@@ -138,41 +146,41 @@ function sfClose() { // Zurück-Knopf oder Runterziehen: zur Karte des Eintrags,
     const p = sfRel(card, view); fr = { left: p.x, top: p.y - view.scrollTop, width: card.offsetWidth, height: card.offsetHeight };
     if (!(fr.top + fr.height > 120 && fr.top < H - 24 && fr.width > 0)) card = null;
   }
-  if (!card) { ent.classList.remove('nt', 'drag', 'far'); ent.classList.add('down'); app.classList.remove('card'); ent.style.transform = ''; SF.t = setTimeout(sfEnd, 600); return; }
-  sfRep(ent, card); sfPrep(ent, card);
-  const bg = sfBg(card), rad = getComputedStyle(card).borderTopLeftRadius; card.style.visibility = 'hidden'; SF.row = card;
-  if (settled) void ent.offsetWidth;
-  ent.classList.remove('nt', 'drag', 'far'); ent.classList.add('closing');
-  Object.assign(ent.style, { top: fr.top + 'px', left: fr.left + 'px', right: (W - fr.left - fr.width) + 'px', bottom: (H - fr.top - fr.height) + 'px', borderRadius: rad, backgroundColor: bg, boxShadow: 'none', transform: '' });
+  if (!card) { sfCl(['down'], ['nt', 'drag', 'far']); app.classList.remove('card'); ent.style.transform = ''; sf.style.transform = ''; SF.t = setTimeout(sfEnd, 600); return; }
+  try { sfRep(ent, card); sfGeo(ent, card, fr); } catch (err) { console.warn(err); sfCl(['down'], ['nt', 'drag', 'far']); ent.style.transform = ''; sf.style.transform = ''; SF.t = setTimeout(sfEnd, 600); return; }
+  card.style.visibility = 'hidden'; SF.row = card;
+  if (settled) { void ent.offsetWidth; void sf.offsetWidth; }
+  sfCl(['closing'], ['nt', 'drag', 'far']);
+  ent.style.transform = ''; sf.style.transform = '';
   SF.t = setTimeout(sfEnd, 860);
 }
-function sfReopen() { // mitten im Schließen wieder getippt: das Blatt kehrt von der aktuellen Stelle um
+function sfReopen() { // mitten im Schließen wieder getippt: das Blatt kehrt von der aktuellen Stelle um (Übergänge laufen von dort weiter)
   const ent = $('entry'); if (!SF.closing) return;
   clearTimeout(SF.t); SF.closing = false; SF.running = true;
   S.stack.push('entry'); applyStack();
-  ent.classList.remove('closing', 'down'); for (const p of SF_PROPS) ent.style[p] = '';
+  sfCl(null, ['closing', 'down']); ent.style.transform = ''; $('sf').style.transform = '';
   SF.t = setTimeout(sfSettle, 880);
 }
 $('entry').addEventListener('mousedown', (ev) => { if (SF.closing) ev.preventDefault(); }, true); // kein Fokus (Tastatur), wenn das Blatt nur umkehren soll
 $('entry').addEventListener('click', (ev) => { if (SF.closing) { ev.preventDefault(); ev.stopPropagation(); sfReopen(); } }, true);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (SF.on || $('entry').classList.contains('fx')) && !SF.drag) { if (SF.closing) sfEnd(); else sfSettle(); } }); // Zeitgeber ruhten im Hintergrund
 function sfDragStart(ent, under) { // Runterziehen: Blatt folgt dem Finger, Startseite kommt nach vorn
   if (SF.closing || SF.running || !sfMotion()) return false;
   SF.drag = true; SF.on = true; $('app').classList.add('sfx', 'card');
-  ent.style.setProperty('--fw', $('app').clientWidth + 'px'); ent.classList.add('fx', 'drag');
-  under.classList.add('dragging'); return true;
+  sfCl(['fx', 'drag']); under.classList.add('dragging'); return true;
 }
 function sfDragFrame(ent, under, dy) {
   const d = Math.max(0, dy), k = Math.min(1, d / 300);
-  ent.style.transform = 'translate3d(0,' + (d * 0.62).toFixed(1) + 'px,0) scale(' + (1 - k * 0.1).toFixed(4) + ')';
-  ent.style.borderRadius = (16 + 10 * k).toFixed(1) + 'px'; ent.classList.toggle('far', d > 20);
+  const tf = 'translate3d(0,' + (d * 0.62).toFixed(1) + 'px,0) scale(' + (1 - k * 0.1).toFixed(4) + ')';
+  ent.style.transform = tf; $('sf').style.transform = tf; ent.classList.toggle('far', d > 20);
   under.style.transform = 'translate3d(0,' + (10 * (1 - k)).toFixed(1) + 'px,0) scale(' + (0.94 + 0.06 * k).toFixed(4) + ')';
-  under.style.filter = 'brightness(' + (0.6 + 0.4 * k).toFixed(3) + ') saturate(' + (0.85 + 0.15 * k).toFixed(3) + ')';
+  under.style.setProperty('--dim', (0.4 * (1 - k)).toFixed(3));
 }
 function sfDragEnd(ent, under, commit) {
   SF.drag = false;
   if (commit) { sfClose(); return; }
-  ent.classList.remove('drag', 'far'); under.classList.remove('dragging');
-  ent.style.transform = ''; ent.style.borderRadius = ''; under.style.transform = ''; under.style.filter = '';
+  sfCl(null, ['drag', 'far']); under.classList.remove('dragging');
+  ent.style.transform = ''; $('sf').style.transform = ''; under.style.transform = ''; under.style.removeProperty('--dim');
   clearTimeout(SF.t); SF.t = setTimeout(sfEnd, 900);
 }
 

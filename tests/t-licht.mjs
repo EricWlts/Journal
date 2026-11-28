@@ -31,7 +31,7 @@ export default (test, h) => {
     await stage(page, 'tag');
     const r = await page.evaluate((dev) => { const q = (s) => document.querySelector(s), g = (el, p) => getComputedStyle(el, '::before');
       const els = dev === 'iPhone' ? ['#home > .hero', '#stickyTitle', '#yLineW'] : ['#home > .hero', '#stickyTitle', '.hero.herorest'];
-      return { grain: els.map((s) => { const c = g(q(s)); return [s, c.opacity, c.pointerEvents, c.animationName, /data:image\/svg/.test(c.backgroundImage), c.position]; }) }; }, device);
+      return { grain: els.map((s) => { const c = g(q(s)); return [s, c.opacity, c.pointerEvents, c.animationName, /icons\/grain\.png/.test(c.backgroundImage), c.position]; }) }; }, device);
     for (const x of r.grain) ok(x[1] === '0.055' && x[2] === 'none' && x[3] === 'none' && x[4] && x[5] === 'absolute', 'Korn ' + JSON.stringify(x));
   });
 

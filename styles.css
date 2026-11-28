@@ -38,6 +38,7 @@ label:focus-within{outline:2px solid var(--olive);outline-offset:2px}
 .view.is-under{transform:translateX(-28%);visibility:visible;z-index:2}
 .view.is-off{transform:translateX(100%);visibility:hidden;z-index:1;transition:transform .44s var(--sheet), visibility 0s linear .44s}
 #home{box-shadow:none}
+.sf{display:none}
 .view.dragging{transition:none}
 .view.sheeting{border-radius:var(--r,0px) var(--r,0px) 0 0;box-shadow:0 -1px 0 rgba(8,10,8,.06), 0 -18px 40px -24px rgba(8,10,8,.55)}
 .view.sheet-under{border-radius:14px;transform-origin:50% 0}
@@ -670,7 +671,7 @@ html[data-light="spaet"]{--head:#0d0f0b;--yc:#8f5c40;--hglow:rgba(198,124,82,0)}
 html.night{--head:#0b0d0a;--yc:#c27a52;--hglow:rgba(198,124,82,0)}
 /* Filmkorn (statisch, 5,5 %) auf allen dunklen Kopf-Flächen; eigene Ebene hinter dem Inhalt */
 .hero{position:relative;isolation:isolate}
-:is(.hero,.stickytitle,.ylinew,.mwd,.weekwrap,.wkext)::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;opacity:.055;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 160px 160px}
+:is(.hero,.stickytitle,.ylinew,.mwd,.weekwrap,.wkext)::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;opacity:.055;background:url(icons/grain.png) 0 0 / 128px 128px repeat}
 /* leiser Verlauf am unteren Rand des Kopfs (unten Farbe, bei 58 % Höhe verschwunden) */
 .hero:is(.herorest,.calhero)::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(to top, var(--hglow), transparent 58%)}
 html.night .row.is-current,html.night :is(#list,.rep) .row.is-current{background:#2b322c}
@@ -1057,25 +1058,57 @@ html.night .wrow[aria-checked="true"] .fsw::after{background:#1d221c}
   #entry{border-radius:16px 16px 0 0}
   #entry.is-top{box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 -1px 0 rgba(8,10,8,.05), 0 -18px 40px -24px rgba(8,10,8,.5)}
   html.night #entry.is-top{box-shadow:inset 0 1px 0 rgba(242,243,239,.06), 0 -1px 0 rgba(8,10,8,.05), 0 -18px 40px -24px rgba(8,10,8,.5)}
-  .view.is-under.under-sheet{filter:brightness(.6) saturate(.85);--dim:0;border-radius:16px}
+  .view.is-under.under-sheet{--dim:.4;border-radius:16px}
   .enav::after{content:'';position:absolute;left:24px;right:24px;bottom:0;height:1px;background:var(--line);transform-origin:0 50%;transition:transform var(--t4) var(--sheet) .3s, opacity var(--t2) var(--ease) .3s}
   .rep .row{margin:0 !important;width:100%;height:100%;background:transparent !important;transition:none;content-visibility:visible;pointer-events:none}
   .rep{position:absolute;left:0;top:0;z-index:2;pointer-events:none}
   #entry:not(.fx) .rep{display:none}
+  .sf{display:none}
 }
 @media (max-width:959px) and (prefers-reduced-motion:no-preference){
   /* Rückfall ohne Karte (Plus, Kalendertag): Blatt gleitet von unten herein */
   #entry.is-top:not(.fx){transition:transform var(--t3) var(--sheet), background-color 2.4s cubic-bezier(.4,0,.2,1)}
-  .app.sfx :is(#home,#calendar,#settings):is(.is-top,.is-under):not(.dragging){transition:transform var(--t3) var(--sheet), border-radius var(--t3) var(--sheet), filter var(--t3) var(--sheet), background-color 2.4s cubic-bezier(.4,0,.2,1), visibility 0s}
-  .app.sfx.card :is(#home,#calendar,#settings):is(.is-top,.is-under):not(.dragging){transition-duration:var(--t4),var(--t4),var(--t4),2.4s,0s}
-  /* Blatt in Bewegung (.fx): Geometrie läuft von Karte zu Blatt, .pre = Karte, .closing = zurück zur Karte */
-  #entry.fx{z-index:4;transform:none;visibility:visible;overflow:hidden;
-    transition:top var(--t4) var(--sheet), left var(--t4) var(--sheet), right var(--t4) var(--sheet), bottom var(--t4) var(--sheet), border-radius var(--t4) var(--sheet), background-color var(--t4) var(--ease), box-shadow var(--t4) var(--sheet), transform var(--t3) var(--sheet)}
-  #entry.fx.closing{transition:top var(--t4) var(--sheet), left var(--t4) var(--sheet), right var(--t4) var(--sheet), bottom var(--t4) var(--sheet), border-radius var(--t4) var(--sheet), background-color var(--t4) var(--ease), box-shadow var(--t4) var(--sheet), transform var(--t4) var(--sheet)}
+  /* Zurücktreten der Ansicht darunter: nur transform und Deckkraft der dunklen Ebene (::after) – kein filter, keine Rundungs-Animation */
+  .app.sfx :is(#home,#calendar,#settings):is(.is-top,.is-under):not(.dragging){transition:transform var(--t3) var(--sheet), background-color 2.4s cubic-bezier(.4,0,.2,1), visibility 0s}
+  .app.sfx.card :is(#home,#calendar,#settings):is(.is-top,.is-under):not(.dragging){transition-duration:var(--t4),2.4s,0s}
+  .app.sfx .view::after{transition:opacity var(--t3) var(--sheet)}
+  .app.sfx.card .view::after{transition-duration:var(--t4)}
+  .app.sfx .view.dragging::after{transition:none}
+  /* Karte wird Blatt (FLIP): #sf ist die Fläche (nur transform/opacity), #entry liegt mit dem Inhalt unskaliert darüber.
+     Fläche = Kopfstück + Mittelteil + Fußstück: nur der Mittelteil wird gestreckt, die Rundungen behalten ihre Form (Kartenton blendet per Deckkraft zum Papier). */
+  .sf{display:none;position:absolute;left:0;right:0;bottom:0;top:calc(var(--safe-t) + 10px);z-index:4;pointer-events:none;transform-origin:50% 0}
+  .sf.fx{display:block;transition:transform var(--t3) var(--sheet)}
+  .sf.fx.closing{transition:transform var(--t4) var(--sheet)}
+  .sf.fx.drag{transition:none}
+  .sf.fx.down{transform:translate3d(0,100%,0);transition:transform var(--t3) var(--sheet)}
+  .sf :is(.g,.t,.m,.b,.sh){position:absolute;display:block}
+  .sf .g{inset:0;transform-origin:0 0}
+  .sf :is(.t,.m,.b){left:0;right:0;background:var(--sheetbg);transform-origin:0 0;will-change:transform}
+  .sf :is(.t,.m,.b)::before{content:'';position:absolute;inset:0;background:var(--sfc,#efeee9);opacity:0;will-change:opacity}
+  .sf .t{top:0;height:17px;border-radius:16px 16px 0 0} .sf .t::before{border-radius:var(--sfr,10px) var(--sfr,10px) 0 0}
+  .sf .m{top:16px;bottom:0}
+  .sf .b{top:calc(100% - 1px);height:17px;border-radius:0 0 16px 16px} .sf .b::before{border-radius:0 0 var(--sfr,10px) var(--sfr,10px)}
+  .sf .sh{inset:0;z-index:1;border-radius:16px 16px 0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 -1px 0 rgba(8,10,8,.05), 0 -18px 40px -24px rgba(8,10,8,.5);will-change:opacity}
+  html.night .sf .sh{box-shadow:inset 0 1px 0 rgba(242,243,239,.06), 0 -1px 0 rgba(8,10,8,.05), 0 -18px 40px -24px rgba(8,10,8,.5)}
+  .sf.fx :is(.g,.t,.m,.b){transition:transform var(--t4) var(--sheet)}
+  .sf.fx :is(.t,.m,.b)::before{transition:opacity var(--t4) var(--ease)}
+  .sf.fx .sh{transition:opacity var(--t4) var(--sheet)}
+  .sf.fx:is(.pre,.closing,.down) .sh{opacity:0}
+  .sf.fx:is(.pre,.closing) .g{transform:translate3d(var(--gx,0px),0,0) scaleX(var(--gs,1))}
+  .sf.fx:is(.pre,.closing) .t{transform:translate3d(0,var(--ty,0px),0)}
+  .sf.fx:is(.pre,.closing) .m{transform:translate3d(0,var(--ty,0px),0) scaleY(var(--my,1))}
+  .sf.fx:is(.pre,.closing) .b{transform:translate3d(0,var(--by,0px),0)}
+  .sf.fx:is(.pre,.closing) :is(.t,.m,.b)::before{opacity:1}
+  .sf.fx.nt,.sf.fx.nt *,.sf.fx.nt *::before{transition:none !important}
+  .sf.fx.drag :is(.g,.t,.m,.b,.sh){transition:none}
+  /* Blatt in Bewegung (.fx): Hintergrund und Schatten gehören der Fläche, .pre = Karte, .closing = zurück zur Karte */
+  #entry.fx{z-index:4;transform:none;visibility:visible;overflow:hidden;transform-origin:50% 0;background:transparent;box-shadow:none !important;
+    transition:transform var(--t3) var(--sheet)}
+  #entry.fx.closing{transition:transform var(--t4) var(--sheet)}
   #entry.fx.nt,#entry.fx.nt *{transition:none !important}
-  #entry.fx.drag{transition:none;transform-origin:50% 0}
+  #entry.fx.drag{transition:none}
   #entry.fx.down{transform:translate3d(0,100%,0);transition:transform var(--t3) var(--sheet)}
-  #entry.fx #entryInner{width:var(--fw)}
+  #entry.rst{transition:transform .5s var(--sheet), visibility 0s linear .5s, background-color 0s !important}
   #entry.fx .enav{background:transparent}
   #entry.fx .enav::after,#entry.fx.pre .enav::after{transition:transform var(--t4) var(--sheet) .3s, opacity var(--t2) var(--ease) .3s}
   #entry.fx:is(.pre,.closing) .enav::after{transform:scaleX(0);opacity:0;transition:transform var(--t2) var(--sheet), opacity var(--t1) var(--ease)}
@@ -1087,13 +1120,14 @@ html.night .wrow[aria-checked="true"] .fsw::after{background:#1d221c}
   /* Datum und Mülleimer blenden verzögert ein, beim Zurück schnell aus */
   #entry.fx :is(.edate .wd,.edate .dtm,.eact){transition:opacity var(--t3) var(--ease) .35s}
   #entry.fx:is(.pre,.closing) :is(.edate .wd,.edate .dtm,.eact){opacity:0;transition:opacity .2s var(--ease)}
-  /* Zurück-Knopf: bleibt am Platz, verschwindet dort */
-  #entry.fx #entryBtn{transition:opacity var(--t3) var(--ease) .3s, transform var(--t3) var(--sheet) .3s, filter var(--t3) var(--ease) .3s}
-  #entry.fx:is(.pre,.closing,.far,.down) #entryBtn{opacity:0;transform:scale(.86);filter:blur(4px);pointer-events:none;transition:opacity .22s var(--ease), transform var(--t2) cubic-bezier(.4,0,1,1), filter .22s var(--ease)}
-  /* exakte Kopie der Karte */
-  .rep{opacity:0;transition:opacity .22s var(--ease)}
+  /* Zurück-Knopf: bleibt am Platz, verschwindet dort (ohne Weichzeichner) */
+  #entry.fx #entryBtn{transition:opacity var(--t3) var(--ease) .3s, transform var(--t3) var(--sheet) .3s}
+  #entry.fx:is(.pre,.closing,.far,.down) #entryBtn{opacity:0;transform:scale(.86);pointer-events:none;transition:opacity .22s var(--ease), transform var(--t2) cubic-bezier(.4,0,1,1)}
+  /* exakte Kopie der Karte: bleibt unskaliert, wandert mit der Fläche und blendet aus */
+  .rep{opacity:0;will-change:transform,opacity;transition:opacity .22s var(--ease), transform var(--t4) var(--sheet)}
+  #entry.fx:is(.pre,.closing) .rep{transform:translate3d(var(--rx,0px),var(--ry,0px),0)}
   #entry.fx.pre .rep{opacity:1;transition:none}
-  #entry.fx.closing .rep{opacity:1;transition:opacity .34s var(--ease) .44s}
+  #entry.fx.closing .rep{opacity:1;transition:opacity .34s var(--ease) .44s, transform var(--t4) var(--sheet)}
   /* Text setzt sich per Deckkraft und 10px Setzen dazu (leicht verzögert), beim Schließen schnell weg */
   #entry.fx :is(#eBody,#ePhotos){transition:opacity var(--t3) var(--sheet) .12s, transform var(--t3) var(--sheet) .12s}
   #entry.fx.pre :is(#eBody,#ePhotos){opacity:0;transform:translateY(10px)}
@@ -1146,6 +1180,10 @@ html.night .wrow[aria-checked="true"] .fsw::after{background:#1d221c}
   .lp-dim{transition:opacity var(--t1) var(--ease)}
   .lp-pv.rm{opacity:0;transition:opacity var(--t1) var(--ease)} .lp-pv.rm.in{opacity:1}
   .lp-menu,.lp-menu.off{transition:opacity var(--t1) var(--ease);transform:none}
+  /* Eintrag: nur kurze Überblendung, kein Gleiten */
+  #entry.is-off{transform:none;opacity:0}
+  #entry.is-top{opacity:1}
+  .app.sfx .view.is-under.under-sheet{transform:none}
 }
 
 .hap{position:fixed;left:-60px;top:0;width:1px;height:1px;overflow:hidden;opacity:0;pointer-events:none}

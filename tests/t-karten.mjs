@@ -51,4 +51,39 @@ export default (test, h) => {
     await page.waitForTimeout(1000);
     ok(await page.evaluate(() => getComputedStyle(document.getElementById('eBody')).transform === 'none' && !document.getElementById('entry').classList.contains('fx')), 'Ende nicht ruhig');
   }, ['iPhone'], null, { motion: true });
+
+  test('iPhone: Bewegung nur transform/opacity – kein filter, keine inline top/left/width/height, #sf trägt die Fläche', async ({ page }) => {
+    await seed(page, E); await page.waitForTimeout(300);
+    const probe = () => page.evaluate(() => { const e = document.getElementById('entry'), h = document.getElementById('home'), sf = document.getElementById('sf'), a = document.getElementById('app');
+      const bad = ['top', 'left', 'width', 'height', 'right', 'bottom', 'border-radius', 'background-color', 'box-shadow'].filter((p) => e.style.getPropertyValue(p) !== '');
+      const fil = [e, h, sf, ...sf.querySelectorAll('*'), a].map((el) => getComputedStyle(el).filter).filter((f) => f !== 'none');
+      return { bad, fil, fx: e.classList.contains('fx'), sfShown: getComputedStyle(sf).display !== 'none', dim: +getComputedStyle(h, '::after').opacity, hf: h.style.filter }; });
+    await page.locator('#list .row[data-id="k1"]').tap(); await page.waitForTimeout(250);
+    let r = await probe(); ok(r.fx && r.sfShown && !r.bad.length && !r.fil.length && !r.hf, 'öffnen: ' + JSON.stringify(r));
+    await page.waitForTimeout(1200);
+    r = await probe(); ok(!r.fx && !r.sfShown, 'Ruhe nach dem Öffnen: ' + JSON.stringify(r));
+    await page.evaluate(() => document.querySelector('[data-act="entryback"]').click()); await page.waitForTimeout(250);
+    r = await probe(); ok(r.fx && !r.bad.length && !r.fil.length, 'schließen: ' + JSON.stringify(r));
+    await page.waitForTimeout(1200); await page.locator('#list .row[data-id="k2"]').tap(); await page.waitForTimeout(1200);
+    // Runterziehen: Blatt und Startseite ohne filter, dunkle Ebene statt brightness
+    await page.evaluate(() => { const f = (x, y, t) => document.getElementById('entry').dispatchEvent(new TouchEvent(t, { bubbles: true, cancelable: true, touches: t === 'touchend' ? [] : [new Touch({ identifier: 1, target: document.getElementById('entry'), clientX: x, clientY: y })], changedTouches: [new Touch({ identifier: 1, target: document.getElementById('entry'), clientX: x, clientY: y })] }));
+      window.__pull = (y, t) => f(200, y, t); });
+    await page.evaluate(() => { __pull(200, 'touchstart'); __pull(230, 'touchmove'); __pull(300, 'touchmove'); }); await page.waitForTimeout(120);
+    r = await probe(); ok(r.fx && !r.bad.length && !r.fil.length && !r.hf && r.dim > 0.05, 'ziehen: ' + JSON.stringify(r));
+    await page.evaluate(() => __pull(300, 'touchend')); await page.waitForTimeout(1500);
+  }, ['iPhone'], null, { motion: true });
+
+  test('iPhone: 20× schnell öffnen/schließen/umkehren in Zufallsabständen – danach ist das Blatt gefüllt', async ({ page }) => {
+    await seed(page, E); await page.waitForTimeout(300);
+    let x = +(process.env.SEED || 12345); const rnd = () => (x = (x * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
+    const step = () => page.evaluate(() => { const top = S.stack[S.stack.length - 1];
+      if (SF.closing) document.getElementById('entry').click();
+      else if (top === 'home') document.querySelector('#list .row[data-id="k1"]').click();
+      else document.querySelector('[data-act="entryback"]').click(); });
+    for (let i = 0; i < 20; i++) { await step(); await page.waitForTimeout([0, 30, 90, 160, 260, 420][Math.floor(rnd() * 6)]); }
+    await page.evaluate(() => { if (SF.closing) document.getElementById('entry').click(); else if (S.stack[S.stack.length - 1] === 'home') document.querySelector('#list .row[data-id="k1"]').click(); });
+    await page.waitForTimeout(1800);
+    const r = await page.evaluate(() => { const b = document.getElementById('eBody'), e = document.getElementById('entry'); return { top: S.stack[S.stack.length - 1], o: +getComputedStyle(b).opacity, t: b.textContent.length, cls: e.className, sf: document.getElementById('sf').className, tr: getComputedStyle(b).transform, vis: getComputedStyle(e).visibility, row: [...document.querySelectorAll('#list .row')].filter((r) => r.style.visibility).length }; });
+    ok(r.top === 'entry' && r.o === 1 && r.t > 10 && !/\b(fx|pre|nt|closing|down)\b/.test(r.cls) && r.vis === 'visible' && r.tr === 'none' && !r.row, 'leer/hängt: ' + JSON.stringify(r));
+  }, ['iPhone'], null, { motion: true });
 };
