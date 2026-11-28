@@ -172,7 +172,7 @@ function hmNext(dir, col, st) {
   let y = st.y, m = st.m + dir; if (m < 0) { m = 11; y--; } else if (m > 11) { m = 0; y++; }
   const t = today(); return { y, m, sel: y === t.getFullYear() && m === t.getMonth() ? keyOf(t) : null };
 }
-const hmCollapsed = () => (S.hp || 0) > 0.5;
+const hmCollapsed = () => (S.hp == null ? 1 : S.hp) > 0.5;
 function hmAway(col) { // „Heute“-Kapsel: nur wenn man woanders ist
   const st = S.hm, t = today(); if (st.y !== t.getFullYear() || st.m !== t.getMonth()) return true;
   return !!(col && st.sel && hmRowOf(st.y, st.m, st.sel) !== hmRowOf(st.y, st.m, keyOf(t)));
@@ -201,11 +201,7 @@ function renderHomeMonth() { // Monat als Startseite: drei Felder (vorher · jet
   $('weektrack').innerHTML = monthPanelHTML(hmNext(-1, col)) + monthPanelHTML(hm) + monthPanelHTML(hmNext(1, col));
   resetTrack($('weektrack'));
   const hch = (hmRows(hm.y, hm.m) - 1) * 48;
-  if (S.hch !== hch) { // Höhe passt sich den Zeilen an: aufgeklappt gleitet sie (--sheet), eingeklappt bleibt die Liste durch Nachführen der Scrollposition stehen
-    const wk = $('weekwrap'), old = S.hch, home = $('home'); S.hch = hch;
-    if (old != null && (S.hp || 0) > 0.5) { wk.style.transition = 'none'; wk.style.setProperty('--hch', hch + 'px'); home.scrollTop += hch - old; void wk.offsetHeight; wk.style.transition = ''; }
-    else wk.style.setProperty('--hch', hch + 'px');
-  }
+  if (S.hch !== hch) { S.hch = hch; $('weekwrap').style.setProperty('--hch', hch + 'px'); } // nur der offene Monat braucht die Höhe (gleitet per --sheet); in der Woche bleibt alles stehen
   if (S.yr) { yrPhoneLayer(); const mp = $('weektrack').children[1], g = yearGeo('p', $('weekwrap').clientWidth || innerWidth); zInit([mp], () => { zoomVars(mp, hm.m, g, S.yl === 'overview'); mp.classList.add('zmo', 'zhide'); }); }
   else yrIdle();
 }

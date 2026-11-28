@@ -90,6 +90,8 @@ function yrEnter() {
   const wk = $('weekwrap'), home = $('home'), mid = !!S.yrT; clearTimeout(S.yrT); S.yrT = 0;
   if (!S.yr) yrPhoneLayer(); // Ebene ist im Leerlauf schon vorbereitet (yrIdle); hier nur nachziehen, wenn sich etwas geändert hat
   S.yr = true; hmStats();
+  if (!S.mOpen && S.monthOpenNow) { S.monthOpenNow(); home.classList.add('ylock'); home.style.setProperty('--pt', '0px'); } // aus der Woche: Monatsgeometrie steht sofort, die Liste gleitet mit der Jahreshöhe
+  renderOnThisDay('otdY', true);
   const lay = $('yearlay'), mp = $('weektrack').children[1], g = yearGeo('p', wk.clientWidth || innerWidth), ov = S.yl === 'overview';
   if (mid) { yearPrep(lay, S.hm.m); zoomVars(mp, S.hm.m, g, ov); mp.classList.add('zmo'); }
   else zInit([lay, mp], () => { lay.classList.add('pre'); yearPrep(lay, S.hm.m); zoomVars(mp, S.hm.m, g, ov); mp.classList.add('zmo'); mp.classList.remove('zhide'); });
@@ -110,11 +112,11 @@ function yrLeave(m) {
   S.yrT = setTimeout(() => { S.yrT = 0; wk.classList.remove('yrt'); home.classList.remove('ylock'); yrIdle(); }, 1250); // Scrollen bleibt bis zum Ende der Animation gesperrt
 }
 function yrIdle() { clearTimeout(yrIdle.t); if (isDesktop()) return; yrIdle.t = setTimeout(() => { if (!S.yr && !S.yrT) yrPhoneLayer(); }, 700); } // Ebene vorab bauen: der erste Frame nach dem Tipp kommt sofort
-function yrToggle() { // Titel getippt: Monat → Jahr, im Jahr zurück in den Monat; eingeklappt erst nach oben
+function yrToggle() { // Kalendersymbol: Woche/Monat → Jahr, im Jahr zurück (iPhone); die Jahresebene braucht den Listenanfang
   if (isDesktop()) return; const home = $('home');
   if (S.yr) { yrLeave(S.hm.m); return; }
   if (trackBusy || S.toTodayWk) return;
-  if (home.scrollTop > 2) { home.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+  if (home.scrollTop > 2) { home.scrollTo({ top: 0, behavior: 'smooth' }); const t0 = performance.now(); (function w() { if (S.yr) return; if (home.scrollTop <= 1 || performance.now() - t0 > 900) yrEnter(); else requestAnimationFrame(w); })(); return; }
   yrEnter();
 }
 function yrPill() { // Heute-Kapsel im Jahr (ohne Pfeil-Paar): nur in einem anderen Jahr
@@ -189,8 +191,8 @@ function renderCalendar() {
 }
 function dayLabel(k) { const d = parseKey(k); return WDLONG[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()]; }
 const GO = '<span class="go">Öffnen<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>';
-function renderOnThisDay() {
-  const k = S.cal.mode === 'month' ? S.cal.sel : null;
+function renderOnThisDay(id, plain) { // id/plain: iPhone-Startseite zeigt es unter der Jahresübersicht (immer „An diesem Tag“, keine Tagesvorschau)
+  const k = !plain && S.cal.mode === 'month' ? S.cal.sel : null;
   if (k) { // Vorschau des angetippten Tages: noch einmal tippen öffnet ihn
     const list = S.byDate.get(k) || [], e = list[0], past = parseKey(k) <= today();
     $('otd').innerHTML = '<button class="otd is-prev" data-act="day" data-key="' + k + '"><span class="kicker"><span>' + dayLabel(k) + (list.length > 1 ? ' · ' + list.length + ' Einträge' : '') + '</span>' + GO + '</span>' +
@@ -200,7 +202,7 @@ function renderOnThisDay() {
   }
   const t = today(); const md = keyOf(t).slice(5);
   const past = S.entries.filter((e) => e.date.slice(5) === md && e.date < keyOf(t));
-  const box = $('otd');
+  const box = $(id || 'otd');
   if (!past.length) { box.innerHTML = '<div class="otd"><span class="kicker">An diesem Tag</span><span class="none">Hier erscheint, was du an diesem Tag in früheren Jahren geschrieben hast.</span></div>'; return; }
   const e = past[0];
   box.innerHTML = '<button class="otd" data-act="open" data-id="' + esc(e.id) + '"><span class="kicker">An diesem Tag · ' + e.date.slice(0, 4) + '</span><span class="ti">' + esc(titleOf(e)) + '</span><span class="ex">' + esc(excerptOf(e)) + '</span></button>';

@@ -249,24 +249,26 @@ function linkTitle(next, p) {
       if (S.listTitle) setTitleNow(label); else { linkTitle(null, 0); animTitle(label, S.titleDir || 0, S.titleVert); }
       S.titleDir = 0; S.titleVert = false; return;
     }
-    // Monatsblock: --p (0 offen … 1 eingeklappt) kommt direkt aus der Scrollposition, damit die Zeilen 1:1 dem Finger folgen
+    // Monatsblock: --p (0 Monat offen … 1 Woche) kommt aus dem Zustand S.mOpen (siehe monthSnap): im Leerlauf 1 (Woche), beim Tippen aus einem Tween,
+    // bei offenem Monat und Scrollen 1:1 aus der Scrollposition. Scrollen allein fährt den Monat nie aus.
     const wk = $('weekwrap'), tb = bar.offsetHeight;
     if (tb && S.tb !== tb) { S.tb = tb; home.style.setProperty('--tb', tb + 'px'); }
     const safeT = parseFloat(getComputedStyle(bar).top) || 0, hero = home.querySelector(':scope > .hero');
     const d0 = S.d0 = (hero ? Math.max(0, hero.offsetHeight - safeT) : 0); // so weit scrollt der obere Streifen weg, bevor der Monat einklappt
-    const p = Math.max(0, Math.min(1, (home.scrollTop - d0) / (S.hch || HM_CH)));
-    if (p !== S.hp) {
-      const was = (S.hp || 0) > 0.999; S.hp = p; wk.style.setProperty('--p', p.toFixed(4));
+    const p = S.mCalc ? S.mCalc() : 1, pt = S.mPt ? S.mPt(p) : 0;
+    if (p !== S.hpA || pt !== S.ptA) {
+      const was = (S.hpA == null ? 1 : S.hpA) > 0.999; S.hpA = S.hp = p; S.ptA = pt; wk.style.setProperty('--p', p.toFixed(4));
+      if (!S.yr && !S.yrT) home.style.setProperty('--pt', pt.toFixed(1) + 'px');
       const col = p > 0.5; if (col !== wk.classList.contains('col')) { wk.classList.toggle('col', col); hmPill(); }
       if ((p > 0.999) !== was) hmPill();
     }
     // was unter den Monatsblock gleitet, blendet weich aus – keine halben Ringe oder Punkte unter dem Monat
-    const blockBottom = Math.max(barRect.bottom, wk.getBoundingClientRect().bottom);
+    const wkr = wk.getBoundingClientRect(), blockBottom = Math.max(barRect.bottom, S.yr || S.yrT ? wkr.bottom : wkr.top + 48 + (S.mOpen ? (S.hch || HM_CH) * (1 - p) : 0));
     const heroR = home.querySelector(':scope > .herorest'); // Band mit runden Ecken erst, wenn Zählzeile und Kapsel ganz unter dem Block sind
     const pin = p > 0.999 && !!heroR && heroR.getBoundingClientRect().bottom <= blockBottom + 28;
     if (pin !== wk.classList.contains('pinned')) { wk.classList.toggle('pinned', pin); hmPill(); }
-    for (const [el, pt, pb] of [[$('todayLine'), 0, 0], [document.querySelector('#home .herofoot'), 6, 6]]) {
-      if (!el) continue; const r = el.getBoundingClientRect(), t0 = r.top + pt, b0 = r.bottom - pb;
+    for (const [el, pt_, pb] of [[$('todayLine'), 0, 0], [document.querySelector('#home .herofoot'), 6, 6]]) {
+      if (!el) continue; const r = el.getBoundingClientRect(), t0 = r.top + pt_, b0 = r.bottom - pb;
       const f = Math.max(0, Math.min(1, (b0 - blockBottom) / Math.max(1, b0 - t0)));
       el.style.opacity = f < 1 ? (f * f).toFixed(3) : '';
     }
@@ -282,36 +284,83 @@ function linkTitle(next, p) {
   S.updateHomeTitleSoft = () => update();
 })();
 
-/* iPhone: Monat ⇄ Woche. Das Einklappen folgt dem Finger 1:1 (--p aus der Scrollposition, siehe stickyTitle); lässt man in der Mitte los,
-   gleitet es ganz zu oder ganz auf – Schwung zählt, ohne Schwung entscheidet die Hälfte. Ganz oben nach oben scrollen klappt wieder auf. */
+/* iPhone: Woche zuerst. Der Kopf ist im Leerlauf die Wochenzeile (S.mOpen = false, p = 1). Der Titel-Tipp fährt den Monat aus bzw. ein (Tween von --p, 0,55 s, --sheet;
+   unterbrechbar). Ist der Monat offen, klappt Scrollen ihn 1:1 mit dem Finger zur Woche ein (p aus der Scrollposition, ab S.mRef); lässt man in der Mitte los, gleitet er
+   ganz zu oder ganz auf. Nach oben scrollen fährt nie aus. Layout: .mopen gibt dem Kopf die Höhe des Monats (sticky: am Listenanfang schiebt er die Liste, weiter unten
+   überlagert er die oberen Karten). Der Wechsel Woche ⇄ Monat ändert die Höhe einmal sofort; die Liste hält per transform (--pt, Rest R) und scrollTop (Ausgleich) ihren Platz,
+   während nur transform/opacity laufen. */
 (function monthSnap() {
-  const home = $('home'); let touching = false, t = 0, tw = 0, y1 = 0, t1 = 0, v = 0;
+  const home = $('home'); let touching = false, t = 0, tw = 0, y1 = 0, t1 = 0, v = 0, anim = 0, to = 1;
   const bez = (x1, y1_, x2, y2) => (x) => { // cubic-bezier wie --sheet
     let a = 0, b = 1, m = 0; for (let i = 0; i < 18; i++) { m = (a + b) / 2; const cx = 3 * (1 - m) * (1 - m) * m * x1 + 3 * (1 - m) * m * m * x2 + m * m * m; if (cx < x) a = m; else b = m; }
     return 3 * (1 - m) * (1 - m) * m * y1_ + 3 * (1 - m) * m * m * y2 + m * m * m;
   };
-  const sheet = bez(0.32, 0.72, 0, 1);
+  const sheet = bez(0.32, 0.72, 0, 1), D = 550; // --t3
+  const hch = () => S.hch || HM_CH, reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  S.mOpen = false; S.mR = 0; S.mP0 = 0; S.mRef = 0; S.hp = 1;
   const stop = () => { if (tw) { cancelAnimationFrame(tw); tw = 0; } };
-  function tween(to) {
-    stop(); const from = home.scrollTop, t0 = performance.now(), D = 550; // --t3
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { home.scrollTop = to; return; }
-    (function step(now) { const k = Math.min(1, (now - t0) / D); home.scrollTop = from + (to - from) * sheet(k); tw = k < 1 ? requestAnimationFrame(step) : 0; })(t0);
+  const stopP = () => { if (anim) { cancelAnimationFrame(anim); anim = 0; } };
+  const refresh = () => { if (S.updateHomeTitleSoft) S.updateHomeTitleSoft(); };
+  const layout = (open) => { const w = $('weekwrap'); w.style.transition = 'none'; w.classList.toggle('mopen', open); void w.offsetHeight; w.style.transition = ''; };
+  const restR = () => Math.max(0, Math.min(hch(), hch() - Math.max(0, home.scrollTop - (S.d0 || 0)))); // so viel der Höhenänderung hält die Liste per transform, der Rest per scrollTop
+  // p aus dem Zustand (wird von update() in stickyTitle gefragt)
+  S.mCalc = () => {
+    if (S.yr || S.yrT || anim) return S.hp == null ? 1 : S.hp;
+    if (!S.mOpen) return 1;
+    const s = home.scrollTop, H = hch(); if (s < S.mRef) S.mRef = Math.max(S.d0 || 0, s);
+    const p = Math.max(0, Math.min(1, (s - S.mRef) / H));
+    if (p > 0.9995) { closeLayout(); return 1; }
+    if (p <= 0 && S.mR) S.mR = 0; // wieder ganz offen: Liste liegt am natürlichen Platz
+    return p;
+  };
+  S.mPt = (p) => S.mR ? -S.mR * Math.max(0, p - S.mP0) / Math.max(0.001, 1 - S.mP0) : 0;
+  function closeLayout() { // Woche erreicht: Höhe zurück auf eine Zeile, die Liste bleibt optisch stehen (scrollTop gleicht aus)
+    const s = home.scrollTop, ds = hch() - S.mR; stop(); stopP();
+    S.mOpen = false; S.mR = 0; S.mP0 = 0; S.hp = 1; S.hpA = null; layout(false); home.style.setProperty('--pt', '0px');
+    home.scrollTop = Math.max(0, s - ds);
+  }
+  function run(target) { // Tween von --p zu target (0 Monat, 1 Woche); startet an der aktuellen Stelle
+    stop(); stopP(); to = target;
+    const from = S.hp == null ? 1 : S.hp, t0 = performance.now(), dur = reduced() ? 0 : D * Math.max(0.3, Math.abs(target - from));
+    const done = () => { anim = 0; if (target >= 1) closeLayout(); else { S.hp = 0; S.mRef = Math.max(S.d0 || 0, home.scrollTop); if (S.mR) S.mR = 0; } refresh(); };
+    if (!dur) { const w = $('weekwrap'); S.hp = target; w.classList.remove('mfade'); void w.offsetWidth; w.classList.add('mfade'); setTimeout(() => w.classList.remove('mfade'), 260); done(); return; }
+    const step = (now) => { const k = Math.min(1, (now - t0) / dur); S.hp = from + (target - from) * sheet(k); refresh(); if (k < 1) anim = requestAnimationFrame(step); else done(); };
+    anim = requestAnimationFrame(step);
+  }
+  S.monthToggle = () => { // Tipp auf den Titel: Woche → Monat, Monat → Woche; mitten in der Bewegung kehrt er um
+    if (isDesktop() || S.yr || S.yrT) return;
+    if (anim) { run(1 - to); return; }
+    if (S.mOpen) { S.mR = restR(); S.mP0 = S.hp || 0; stop(); run(1); return; }
+    const s = home.scrollTop, H = hch(), c = H - restR(); // Ausgleich per scrollTop (Liste am Anfang wird geschoben, weiter unten überlagert der Monat)
+    S.mOpen = true; S.mR = H - c; S.mP0 = 0; S.hp = 1; S.hpA = null; S.mRef = Math.max(S.d0 || 0, s + c);
+    layout(true); if (c) home.scrollTop = s + c; run(0); refresh();
+  };
+  S.foldMonth = () => { if (!isDesktop() && !S.yr && S.mOpen && (S.hp == null ? 1 : S.hp) < 0.999 && !(anim && to === 1)) { if (!anim) { S.mR = restR(); S.mP0 = S.hp || 0; } run(1); } }; // Suche: Monat weich zur Woche einklappen
+  S.monthOpenNow = (c) => { // Jahr aus der Woche: Monatsgeometrie ohne Bewegung herstellen (Liste hält per --pt); c = Ausgleich
+    if (S.mOpen) return; const H = hch(); S.mOpen = true; S.mR = 0; S.mP0 = 0; S.hp = 0; S.hpA = null; S.mRef = Math.max(S.d0 || 0, home.scrollTop);
+    layout(true); home.style.setProperty('--pt', -H + 'px'); void home.offsetHeight;
+  };
+  function takeover() { // Finger mitten im Tween: dort weitermachen, wo die Bewegung gerade steht
+    if (!anim) return; stopP(); S.mRef = home.scrollTop - (S.hp || 0) * hch();
   }
   function settle() {
-    t = 0; if (touching || isDesktop() || tw) return;
+    t = 0; if (touching || isDesktop() || tw || anim || !S.mOpen) return;
     const p = S.hp || 0; if (p <= 0.001 || p >= 0.999) return;
     const toCol = Math.abs(v) > 0.3 ? v > 0 : p > 0.5; // v > 0: Finger bewegt sich nach oben (Liste läuft nach unten)
-    const target = toCol ? home.scrollTop + (1 - p) * (S.hch || HM_CH) : 0;
-    tween(Math.max(0, target));
+    scrollTween(toCol ? home.scrollTop + (1 - p) * hch() : S.mRef);
   }
-  S.foldMonth = () => { if (!isDesktop() && !S.yr && (S.hp || 0) < 0.999) tween((S.d0 || 0) + (S.hch || HM_CH)); }; // Suche: Monat weich zur Woche einklappen
+  function scrollTween(target) {
+    stop(); const from = home.scrollTop, t0 = performance.now();
+    if (reduced()) { home.scrollTop = target; return; }
+    (function step(now) { const k = Math.min(1, (now - t0) / D); home.scrollTop = from + (target - from) * sheet(k); tw = k < 1 ? requestAnimationFrame(step) : 0; })(t0);
+  }
   const arm = () => { clearTimeout(t); t = setTimeout(settle, 110); };
-  home.addEventListener('scroll', () => { if (!isDesktop() && !tw) arm(); }, { passive: true });
-  home.addEventListener('touchstart', (e) => { stop(); touching = true; clearTimeout(t); v = 0; y1 = e.touches[0].clientY; t1 = performance.now(); }, { passive: true });
+  home.addEventListener('scroll', () => { if (!isDesktop() && !tw && !anim) arm(); }, { passive: true });
+  home.addEventListener('touchstart', (e) => { stop(); takeover(); touching = true; clearTimeout(t); v = 0; y1 = e.touches[0].clientY; t1 = performance.now(); }, { passive: true });
   home.addEventListener('touchmove', (e) => { const y = e.touches[0].clientY, n = performance.now(); v = (y1 - y) / Math.max(1, n - t1); y1 = y; t1 = n; }, { passive: true });
   const up = () => { touching = false; if (performance.now() - t1 > 120) v = 0; arm(); };
   home.addEventListener('touchend', up, { passive: true }); home.addEventListener('touchcancel', up, { passive: true });
-  home.addEventListener('wheel', () => { stop(); }, { passive: true });
+  home.addEventListener('wheel', () => { stop(); takeover(); }, { passive: true });
 })();
 
 /* Mac: Liste und Kalender gehen zusammen */
@@ -394,7 +443,7 @@ function scrollListTo(id, gentle) { // Wischen/Pfeile: Eintrag wandert nach oben
     clearTimeout(apply.t); apply.t = setTimeout(() => { cal.classList.remove('snapping'); cal.style.height = ''; h = full(); }, 520);
   };
   $('homeTitle').addEventListener('click', () => {
-    if (!isDesktop()) { yrToggle(); return; } // iPhone: Monat ⇄ Jahr
+    if (!isDesktop()) { if (S.yr) yrLeave(S.hm.m); else S.monthToggle(); return; } // iPhone: Woche ⇄ Monat, im Jahr zurück
     if ($('home').classList.contains('cal-in') || (h != null && h < full())) { // ausfahren, und zwar dort, wo die Liste gerade steht
       const row = topRowOfList();
       if (row) { const d = parseKey(row.dataset.date); if (S.side.mode === 'week') S.side.w = weekOf(d); else { S.side.y = d.getFullYear(); S.side.m = d.getMonth(); } }

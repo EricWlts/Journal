@@ -94,7 +94,18 @@ label:focus-within{outline:2px solid var(--olive);outline-offset:2px}
 .yline::after{content:'';position:absolute;top:-3px;left:var(--yp);width:1px;height:7px;background:var(--yc)}
 .ylinew{position:sticky;top:calc(var(--safe-t) + var(--tb, 80px));z-index:6;height:16px;background:var(--head);padding:8px 24px 0;box-sizing:border-box} /* Jahreslinie (PLAN 7): kupfern bis heute, mit Marke */
 .ylinew .yrmini{top:-2px;margin-top:0;z-index:3}
-.weekwrap{position:sticky;top:calc(var(--safe-t) + var(--tb, 80px) + 44px - var(--hch, 240px));z-index:5;height:calc(var(--hch, 240px) + 48px);background:var(--head);overflow-x:clip;overflow-y:visible;touch-action:pan-y;--p:0;transition:height var(--t3) var(--sheet)} /* --hch = (Zeilen − 1) × 48px: der Block ist so hoch wie der Monat Zeilen hat */
+.weekwrap{position:sticky;top:calc(var(--safe-t) + var(--tb, 80px) + 44px);z-index:5;height:48px;background:linear-gradient(var(--head), var(--head)) 0 0 / 100% 48px no-repeat;overflow-x:clip;overflow-y:visible;touch-action:pan-y;--p:1;transition:height var(--t3) var(--sheet)} /* Woche zuerst: im Leerlauf ist der Kopf nur die Wochenzeile (48px) */
+.weekwrap.mopen{height:calc(var(--hch, 240px) + 48px);} /* Monat offen: Platz für alle Zeilen; die dunkle Fläche kommt von .wkext (scaleY mit --p), Zeilen laufen per transform in die Wochenzeile */
+.weekwrap.yr{background:var(--head)}
+.wkext{position:absolute;left:0;right:0;top:48px;height:var(--hch, 240px);z-index:-1;pointer-events:none;background:var(--head);transform-origin:50% 0;transform:scaleY(calc(1 - var(--p)));backface-visibility:hidden}
+.weekwrap:not(.mopen) .wkext,.weekwrap.yr .wkext{display:none}
+#weekwrap::before{bottom:auto;height:48px} #weekwrap.yr::before{bottom:0;height:auto}
+.weekwrap.mopen > .wkext{box-shadow:0 14px 18px -14px rgba(0,0,0,.35)}
+.weekwrap.col .weektrack{pointer-events:none} .weekwrap.col .mday.srow{pointer-events:auto}
+#home > .herorest,#home > .list{transform:translate3d(0,var(--pt,0px),0)}
+#home.ylock > .herorest,#home.ylock > .list{transition:transform .9s var(--sheet)}
+.weekwrap.mfade .weektrack{animation:mfade .22s var(--ease)} @keyframes mfade{from{opacity:0}to{opacity:1}}
+.otdy{display:none;padding:6px 24px 22px;background:var(--paper)} #home.yr .otdy{display:block;animation:softin .4s var(--ease) .25s backwards} .otdy .otd{margin-top:8px}
 .weekwrap::after{content:'';position:absolute;left:0;right:0;top:100%;height:28px;opacity:0;transition:opacity var(--t1) var(--ease);pointer-events:none;
   background:linear-gradient(var(--head), var(--head)) left top / 100% 14px no-repeat,
              radial-gradient(circle at 100% 100%, transparent 13.5px, var(--head) 14px) left bottom / 14px 14px no-repeat,
@@ -175,8 +186,8 @@ label:focus-within{outline:2px solid var(--olive);outline-offset:2px}
 .stickytitle.stuck .stickysearch{transition-delay:.18s}
 .mpanel{flex:0 0 33.3333%;padding:0 24px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:48px;align-content:start}
 .mday{height:48px;display:flex;justify-content:center;align-items:flex-start;padding:4px 0 0;
-  transform:translate3d(0,calc((var(--hch, 240px) - var(--r) * 48px) * var(--p)),0)}
-.mday:not(.srow){opacity:max(0, calc(1 - var(--p) * 1.8));transform:translate3d(0,calc((var(--hch, 240px) - var(--r) * 48px) * var(--p)),0) scale(calc(1 - .12 * var(--p)))}
+  transform:translate3d(0,calc(var(--r) * -48px * var(--p)),0)}
+.mday:not(.srow){opacity:max(0, calc(1 - var(--p) * 1.8));transform:translate3d(0,calc(var(--r) * -48px * var(--p)),0) scale(calc(1 - .12 * var(--p)))}
 .mday.out:not(.srow){opacity:min(.32, max(0, calc(1 - var(--p) * 1.8)))}
 .mday.out.srow{opacity:calc(.32 + .68 * var(--p))}
 .weekwrap.col .mday:not(.srow){pointer-events:none}
@@ -653,7 +664,7 @@ html[data-light="spaet"]{--head:#0d0f0b;--yc:#8f5c40;--hglow:rgba(198,124,82,0)}
 html.night{--head:#0b0d0a;--yc:#c27a52;--hglow:rgba(198,124,82,0)}
 /* Filmkorn (statisch, 5,5 %) auf allen dunklen Kopf-Flächen; eigene Ebene hinter dem Inhalt */
 .hero{position:relative;isolation:isolate}
-:is(.hero,.stickytitle,.ylinew,.mwd,.weekwrap)::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;opacity:.055;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 160px 160px}
+:is(.hero,.stickytitle,.ylinew,.mwd,.weekwrap,.wkext)::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;opacity:.055;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E") 0 0 / 160px 160px}
 /* leiser Verlauf am unteren Rand des Kopfs (unten Farbe, bei 58 % Höhe verschwunden) */
 .hero:is(.herorest,.calhero)::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(to top, var(--hglow), transparent 58%)}
 html.night .row.is-current,html.night :is(#list,.rep) .row.is-current{background:#2b322c}

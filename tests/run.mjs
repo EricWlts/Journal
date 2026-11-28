@@ -71,6 +71,7 @@ test('Suche', async ({ page, device }) => {
 test('Monat wechseln', async ({ page, device }) => {
   const title = () => page.evaluate(() => document.getElementById('homeTitle').textContent.replace(/\s+/g, ' ').trim());
   if (device === 'Mac') { await page.locator('#scMonth').click(); await page.waitForFunction(() => S.side.mode === 'month', null, { timeout: 3000 }); await page.waitForTimeout(1500); }
+  if (device === 'iPhone') { await page.evaluate(() => S.monthToggle()); await page.waitForFunction(() => S.mOpen && S.hp === 0, null, { timeout: 3000 }); } // iPhone startet als Woche: erst den Monat ausfahren, dann monatsweise wechseln
   const t0 = await title();
   if (device === 'iPhone') await page.evaluate(() => weekMove(-1)); else await page.locator('[data-act=sideshift][data-dir="-1"]').click();
   await page.waitForFunction((t) => document.getElementById('homeTitle').textContent.replace(/\s+/g, ' ').trim() !== t, t0, { timeout: 4000 });

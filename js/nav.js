@@ -183,7 +183,7 @@ document.addEventListener('click', (ev) => {
   if (a === 'search') { deskSearch(!S.dsearch); }
   else if (a === 'qchip') { $('dq').value = b.dataset.w; S.qKeep = false; dqRun(); $('dq').blur(); }
   else if (a === 'settings') { if (back.busy && S.stack[S.stack.length - 1] === 'settings') { clearTimeout(back.lt); back.busy = false; $('settings').classList.remove('leaving'); } /* Regel 2: mitten im Schließen wieder auf */ else if (S.stack[S.stack.length - 1] === 'settings') back(); else { const r = b.getBoundingClientRect(), v = $('settings'); v.style.setProperty('--ox', Math.round(r.left + r.width / 2) + 'px'); v.style.setProperty('--oy', Math.round(r.top + r.height / 2) + 'px'); renderAbout(); renderTrash(); go('settings'); } } // zweiter Klick schließt
-  else if (a === 'calendar') { const t = today(); S.cal.y = t.getFullYear(); S.cal.m = t.getMonth(); S.cal.sel = null; renderCalendar(); go('calendar'); }
+  else if (a === 'calendar') yrToggle(); // iPhone: Jahresübersicht im Kopf (die eigene Kalender-Ansicht ist am iPhone nicht mehr erreichbar)
   else if (a === 'calmode') { if (S.cal.mode !== b.dataset.mode) { const zo = b.dataset.mode === 'year'; S.cal.sel = null; morphSwap($('caltrack'), zo, () => { S.cal.mode = b.dataset.mode; renderCalendar(); }); softIn($('calTitle'), $('calStats')); } }
   else if (a === 'pickmonth') { morphSwap($('caltrack'), false, () => { S.cal.mode = 'month'; S.cal.m = +b.dataset.m; S.cal.y = +b.dataset.y; renderCalendar(); }); softIn($('calTitle'), $('calStats')); }
   else if (a === 'sidemode') setSideMode(b.dataset.mode);
