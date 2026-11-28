@@ -2,7 +2,7 @@
 // Keine Ausnahmen: auch blasse Zukunftstage, Jahreszahl und „/y“ liegen ≥ 4,5:1.
 export default (test, h) => {
   const { ok } = h;
-  const STAGES = [['morgen', 'Morgen', false], ['tag', 'Tag', false], ['abend', 'Dämmerung', false], ['spaet', 'Nacht (Licht)', false], ['tag', 'Nachtmodus', true]];
+  const STAGES = [['tag', 'Tag', false], ['daemmerung', 'Dämmerung', false], ['abend', 'Abend', false], ['spaet', 'Spät', false], ['tag', 'Nachtmodus', true]];
   const measure = (page) => page.evaluate(() => {
     const num = (c) => { const m = c.match(/[\d.]+/g).map(Number); return { r: m[0], g: m[1], b: m[2], a: m.length > 3 ? m[3] : 1 }; };
     const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };

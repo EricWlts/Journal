@@ -4,15 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Journal</title>
-<meta name="theme-color" content="#27302b">
+<meta name="theme-color" content="#24211d">
 <script>/* Licht schon vor dem ersten Bild setzen – sonst blendet der Hintergrund beim Öffnen sichtbar nach.
   lightStage(date): Stufe nach echten Sonnenzeiten (journal.sunday = {d,r,s} in Minuten, nur wenn d = heute), sonst nach Uhrzeit; applyLight (nav.js) nutzt dieselbe Regel */
 window.lightStage = function (d) {
   var h = d.getHours(), m = h * 60 + d.getMinutes();
   try { var j = JSON.parse(localStorage.getItem('journal.sunday') || 'null'), k = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
     if (j && j.d === k && typeof j.r === 'number' && typeof j.s === 'number' && j.r < j.s)
-      return m >= j.r - 60 && m < j.r + 180 ? 'morgen' : m >= j.r + 180 && m < j.s - 90 ? 'tag' : m >= j.s - 90 && m < j.s + 120 ? 'abend' : 'spaet'; } catch (e) {}
-  return h >= 5 && h < 10 ? 'morgen' : h >= 17 && h < 21 ? 'abend' : (h >= 21 || h < 5) ? 'spaet' : 'tag';
+      return m >= j.r - 60 && m < j.r + 180 ? 'tag' : m >= j.r + 180 && m < j.s - 90 ? 'tag' : m >= j.s - 90 && m < j.s + 120 ? 'abend' : 'spaet'; } catch (e) {}
+  return h >= 5 && h < 10 ? 'tag' : h >= 17 && h < 21 ? 'abend' : (h >= 21 || h < 5) ? 'spaet' : 'tag';
 };
 try { var L = localStorage.getItem('journal.light') || 'auto', R = document.documentElement;
   R.dataset.light = L === 'auto' ? window.lightStage(new Date()) : 'tag';

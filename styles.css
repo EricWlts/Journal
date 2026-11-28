@@ -1,16 +1,18 @@
 /* Journal – alle Stile der App (Farben, Startseite, Kalender, Eintrag, Mac-Layout, iPhone-Gesten) */
 :root{
-  --paper:#eeece6; --stone:#e3e2dc; --ink:#26302b; --ink2:#4a554e; --muted:#5d6a62; --olive:#506055; --line:#cfd0c8;
-  --night:#12150f; --linen:#f2f3ef; --mist:#c2ccc4; --dim:#8d998f; --nline:#3b4740; --empty:#d4d4cb;
+  /* L · Warmes Papier: Grundwerte = Stufe „Tag“; je Stufe überschrieben unten (html[data-light]) */
+  --paper:#e6dece; --sheetbg:#f8f3e9; --ink:#2a2622; --dimtext:#746a5d; --line:#ddd2bf; --head:#24211d;
+  --inkL:#2a2622; --dimL:#61594e; /* Liste/Karten am iPhone: dunkler nachgezogen für ≥ 9:1 bzw. ≥ 4,5:1 */
+  --stone:var(--line); --ink2:color-mix(in srgb, var(--ink) 80%, var(--dimtext)); --muted:var(--dimtext); --olive:var(--dimtext); --empty:var(--line);
+  --night:#24211d; --linen:#f4efe5; --mist:#c9bfb1; --dim:#978b7c; --nline:#4a423a;
   --serif:'Instrument Serif', Georgia, 'Times New Roman', serif;
   --sans:'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --safe-t:env(safe-area-inset-top, 0px); --safe-b:env(safe-area-inset-bottom, 0px);
   --ease:cubic-bezier(0.2, 0.7, 0.2, 1);
   --sheet:cubic-bezier(0.32, 0.72, 0, 1); /* iOS-artige Kurve, wie bei Vaul */
   --t1:.16s; --t2:.28s; --t3:.55s; --t4:.82s; /* Bewegungssystem: nur diese Dauern */
-  --dimtext:#6f7a71; /* grauer Hilfstext auf Papier (4,5:1); --dim bleibt für Symbole und dunklen Kopf */
-  --copper:#a35f3a;
-  --side:492px; --sheetbg:#f6f5f1; --card:rgba(38,48,43,.05); --cardh:rgba(38,48,43,.085); --cardp:rgba(38,48,43,.12);
+  --copper:#a35f3a; /* nur Schreibmarke im Blatt */ --cu:#c27a52; /* nur Ring um heute und „bis heute“ auf der Jahreslinie */
+  --side:492px; --card:rgba(42,38,34,.055); --cardh:rgba(42,38,34,.085); --cardp:rgba(42,38,34,.12);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{touch-action:manipulation;overscroll-behavior:none}
@@ -19,8 +21,8 @@ button,label,.hero,.pnav,.enav,.legend,.kicker,.stats{-webkit-user-select:none;u
 html,body{margin:0;height:100%;background:var(--head);color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
 body{overflow:hidden;overscroll-behavior:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer}
-button:focus-visible,a:focus-visible,[role=radio]:focus-visible,[role=button]:focus-visible,[tabindex]:not([tabindex="-1"]):focus-visible,summary:focus-visible,.row:focus-visible,.cell:focus-visible,.wday:focus-visible,.mday:focus-visible{outline:1.5px solid var(--copper);outline-offset:2px;border-radius:inherit}
-.dark :is(button,a,[role=radio],[role=button],[tabindex],summary,.row,.cell,.wday,.mday):focus-visible{outline-color:rgba(242,243,239,.7)}
+button:focus-visible,a:focus-visible,[role=radio]:focus-visible,[role=button]:focus-visible,[tabindex]:not([tabindex="-1"]):focus-visible,summary:focus-visible,.row:focus-visible,.cell:focus-visible,.wday:focus-visible,.mday:focus-visible{outline:1.5px solid var(--dimtext);outline-offset:2px;border-radius:inherit}
+.dark :is(button,a,[role=radio],[role=button],[tabindex],summary,.row,.cell,.wday,.mday):focus-visible{outline-color:rgba(244,239,229,.7)}
 label:focus-within{outline:2px solid var(--olive);outline-offset:2px}
 [contenteditable]:focus,[contenteditable]:focus-visible{outline:none}
 [hidden]{display:none !important}
@@ -31,16 +33,16 @@ label:focus-within{outline:2px solid var(--olive);outline-offset:2px}
 .view{position:absolute;inset:0;background:var(--paper);overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
   transition:transform var(--t3) var(--sheet), visibility 0s linear 0s}
 .view.dragging{will-change:transform}
-.view::after{content:'';position:fixed;inset:0;background:#080a08;opacity:0;pointer-events:none;transition:opacity var(--t3) var(--sheet);z-index:20}
+.view::after{content:'';position:fixed;inset:0;background:#0a0806;opacity:0;pointer-events:none;transition:opacity var(--t3) var(--sheet);z-index:20}
 .view.is-under::after{--dm:inherit;opacity:var(--dm,.12)}
 .view.dragging::after{transition:none}
-.view.is-top{transform:none;visibility:visible;z-index:3;box-shadow:-1px 0 0 rgba(8,10,8,.12), -10px 0 24px -14px rgba(8,10,8,.3)}
+.view.is-top{transform:none;visibility:visible;z-index:3;box-shadow:-1px 0 0 rgba(10,8,6,.12), -10px 0 24px -14px rgba(10,8,6,.3)}
 .view.is-under{transform:translateX(-28%);visibility:visible;z-index:2}
 .view.is-off{transform:translateX(100%);visibility:hidden;z-index:1;transition:transform var(--t3) var(--sheet), visibility 0s linear var(--t3)}
 #home{box-shadow:none}
 .sf{display:none}
 .view.dragging{transition:none}
-.view.sheeting{border-radius:var(--r,0px) var(--r,0px) 0 0;box-shadow:0 -1px 0 rgba(8,10,8,.06), 0 -18px 40px -24px rgba(8,10,8,.55)}
+.view.sheeting{border-radius:var(--r,0px) var(--r,0px) 0 0;box-shadow:0 -1px 0 rgba(10,8,6,.06), 0 -18px 40px -24px rgba(10,8,6,.55)}
 .view.sheet-under{border-radius:14px;transform-origin:50% 0}
 
 /* shared type */
@@ -96,11 +98,11 @@ label:focus-within{outline:2px solid var(--olive);outline-offset:2px}
 .yline{position:relative;height:1px;background:var(--nline);--yp:50%}
 .yline::before{content:'';position:absolute;left:0;top:0;height:1px;width:var(--yp);background:color-mix(in srgb, var(--yc) 70%, transparent)}
 .yline::after{content:'';position:absolute;top:-3px;left:var(--yp);width:1px;height:7px;background:var(--yc)}
-.yline .ym{position:absolute;left:0;top:-1px;height:3px;width:calc(31 / var(--yd, 365) * 100%);border-radius:2px;background:rgba(242,243,239,.55);pointer-events:none;transform-origin:0 50%;
+.yline .ym{position:absolute;left:0;top:-1px;height:3px;width:calc(31 / var(--yd, 365) * 100%);border-radius:2px;background:rgba(244,239,229,.55);pointer-events:none;transform-origin:0 50%;
   transform:translateX(calc(var(--mx, 0) * 100%)) scaleX(var(--ms, 1));opacity:var(--mo, 1);transition:transform var(--t4) var(--sheet), opacity var(--t2) var(--ease)}
 .yline .ym.ymj{transition:none} .yline .ymx{transition:none} /* Jahreswechsel: neuer Platz sofort, Überblendung per Web Animation */
 .yline.ymL .ym{transition:none;will-change:transform,opacity} /* an die Scrollposition gekoppelt: kein Zeit-Übergang */
-html.night .yline .ym{background:rgba(242,243,239,.38)}
+html.night .yline .ym{background:rgba(244,239,229,.38)}
 #home.yr .yline .ym,#sidecal.is-year .yline .ym{opacity:0}
 .ylinew{position:sticky;top:calc(var(--safe-t) + var(--tb, 80px));z-index:6;height:16px;background:var(--head);padding:8px 24px 0;box-sizing:border-box} /* Jahreslinie (PLAN 7): kupfern bis heute, mit Marke */
 .ylinew .yrmini{top:-2px;margin-top:0;z-index:3}
@@ -124,7 +126,7 @@ html.night .yline .ym{background:rgba(242,243,239,.38)}
 .weekwrap.mopen::after{transform:translate3d(0,calc(var(--p) * var(--hch, 240px) * -1),0)} /* hängt an der Unterkante der dunklen Fläche (.wkext), nicht an der Höhe des Blocks */
 .weekwrap.capped::after{opacity:1}
 .wkmini,.yrmini{position:absolute;right:24px;top:100%;margin-top:-6px;z-index:2;height:20px;padding:0 10px 0 7px;border-radius:10px;display:flex;align-items:center;gap:5px;background:var(--head);color:var(--linen);
-  box-shadow:inset 0 0 0 1px rgba(242,243,239,.2);font-family:var(--serif);font-style:italic;font-size:15px;line-height:1;opacity:0;transform:translate3d(0,-6px,0) scale(.92);pointer-events:none;
+  box-shadow:inset 0 0 0 1px rgba(244,239,229,.2);font-family:var(--serif);font-style:italic;font-size:15px;line-height:1;opacity:0;transform:translate3d(0,-6px,0) scale(.92);pointer-events:none;
   transition:opacity var(--t1) var(--ease), transform var(--t2) var(--sheet)} /* eingeklappt: kleine Heute-Kapsel am unteren Rand des Kopfs, damit man auch beim Scrollen zurück zu heute kommt */
 .wkmini.on,.yrmini.on{opacity:1;transform:none;pointer-events:auto;transition:opacity var(--t2) var(--ease), transform var(--t3) var(--sheet)}
 .wkmini svg,.yrmini svg{width:10px;height:10px;transition:transform var(--t2) var(--sheet)} .wkmini.dir-r svg,.yrmini.dir-r svg{transform:rotate(180deg)}
@@ -135,7 +137,7 @@ html.night .yline .ym{background:rgba(242,243,239,.38)}
    unterbrechbar: Klassen (.pre, .o, .zhide) umschalten, die Übergänge kehren von der aktuellen Stelle um. */
 .zmo{transform-origin:0 0;transition:transform var(--t3) var(--sheet), opacity var(--t2) var(--ease) var(--t2)}
 .zmo.zhide{transform:translate3d(var(--zx,0px),var(--zy,0px),0) scale(var(--zsx,.3),var(--zsy,.3));opacity:0;pointer-events:none;transition:transform var(--t3) var(--sheet), opacity var(--t1) var(--ease) var(--t3)}
-.ylay{position:absolute;left:0;top:0;right:0;height:100%;z-index:3;visibility:visible;transition:visibility 0s;--ms:11px;--msn:11;--mfs:7.5px;--ys:#4a564e}
+.ylay{position:absolute;left:0;top:0;right:0;height:100%;z-index:3;visibility:visible;transition:visibility 0s;--ms:11px;--msn:11;--mfs:7.5px;--ys:#544b41}
 .ylay.mac{--ms:10px;--msn:10;--mfs:7px}
 .ylay.pre{visibility:hidden;transition:visibility 0s var(--t3)}
 .ylay .yz{position:absolute;left:0;top:0;display:grid;place-items:center;pointer-events:none;width:var(--mw);height:var(--mh);translate:var(--mx) var(--my);
@@ -166,8 +168,8 @@ html.night .yline .ym{background:rgba(242,243,239,.38)}
   transition:background-color var(--t1) var(--ease)} /* unsichtbare Trefferfläche: springt, bewegt sich nicht */
 .ylay.o .yh{left:var(--hox);top:var(--hoy);width:var(--how);height:var(--hoh)}
 .ylay.pre .yh{pointer-events:none}
-.ylay .yh:active{background:rgba(242,243,239,.08)}
-@media (hover:hover) and (pointer:fine){ .ylay .yh:hover{background:rgba(242,243,239,.06)} }
+.ylay .yh:active{background:rgba(244,239,229,.08)}
+@media (hover:hover) and (pointer:fine){ .ylay .yh:hover{background:rgba(244,239,229,.06)} }
 .ylay .ymk,.ymk{position:absolute;left:0;right:0;top:var(--mky,2px);height:14px;font-size:12px;font-weight:500;line-height:14px;color:var(--mist);font-variant-numeric:lining-nums proportional-nums;opacity:0;pointer-events:none;transition:opacity var(--t2) var(--ease)}
 .ymk span{position:absolute;top:0;transform:translateX(-50%)}
 .ylay.o:not(.pre) .ymk{opacity:1;transition:opacity var(--t2) var(--ease) var(--t2)}
@@ -233,7 +235,7 @@ html.night .yline .ym{background:rgba(242,243,239,.38)}
 #weekStat.is-empty .count,#weekStat.is-empty .lbl,#calStats.is-empty .count,#calStats.is-empty .lbl{opacity:0}
 .floatbtn{position:fixed;right:20px;bottom:calc(var(--safe-b) + 22px);translate:0 calc(-1 * var(--kb, 0px));width:58px;height:58px;border-radius:50%;z-index:15;
   background:var(--night);color:var(--linen);display:flex;align-items:center;justify-content:center;
-  box-shadow:0 16px 32px -14px rgba(8,10,8,.6), 0 2px 6px rgba(8,10,8,.12), inset 0 0 0 1px rgba(242,243,239,.07);
+  box-shadow:0 16px 32px -14px rgba(10,8,6,.6), 0 2px 6px rgba(10,8,6,.12), inset 0 0 0 1px rgba(244,239,229,.07);
   transition:transform var(--t1) var(--ease), translate var(--t2) var(--sheet)}
 
 .floatbtn.afar{transform:translateY(calc(100% + 40px));opacity:0;pointer-events:none;transition:transform var(--t2) var(--sheet), opacity var(--t2) var(--ease)}
@@ -245,7 +247,7 @@ html.night .yline .ym{background:rgba(242,243,239,.38)}
   /* Eintrag gleitet als Blatt von unten herein; die Ansicht darunter tritt leicht verkleinert zurück */
   .view{transition:transform var(--t3) var(--sheet), border-radius var(--t3) var(--sheet), visibility 0s linear 0s}
   #entry{top:calc(var(--safe-t) + 10px);border-radius:14px 14px 0 0}
-  #entry.is-top{box-shadow:0 -1px 0 rgba(8,10,8,.05), 0 -18px 40px -24px rgba(8,10,8,.5)}
+  #entry.is-top{box-shadow:0 -1px 0 rgba(10,8,6,.05), 0 -18px 40px -24px rgba(10,8,6,.5)}
   #entry.is-off{transform:translate3d(0,100%,0);transition:transform var(--t3) var(--sheet), visibility 0s linear var(--t3)}
   #entry .entry{padding-top:8px}
   #entry .enav{top:var(--vvtop, 0px)}
@@ -267,14 +269,14 @@ html.night .yline .ym{background:rgba(242,243,239,.38)}
 .topbar .sctabs{display:none} /* iPhone: Woche · Monat · Jahr nur in der Kalender-Ansicht */
 .dsearch{display:none}
 /* Suche lässt Tage leuchten (iPhone + Mac): nur Treffer-Tage in Woche, Monat und beiden Jahresansichten bekommen Lichtschein, nacheinander (--gl), alles andere tritt zurück */
-:root{--glow:0 0 0 4px rgba(242,243,239,.10), 0 0 22px rgba(242,243,239,.38); --glows:0 0 0 2px rgba(242,243,239,.10), 0 0 10px rgba(242,243,239,.45)}
-@keyframes glowin{from{box-shadow:0 0 0 0 rgba(242,243,239,0), 0 0 0 0 rgba(242,243,239,0)}}
+:root{--glow:0 0 0 4px rgba(244,239,229,.10), 0 0 22px rgba(244,239,229,.38); --glows:0 0 0 2px rgba(244,239,229,.10), 0 0 10px rgba(244,239,229,.45)}
+@keyframes glowin{from{box-shadow:0 0 0 0 rgba(244,239,229,0), 0 0 0 0 rgba(244,239,229,0)}}
 #home.sq :is(.wday,.mday,.mgrid .cell).is-entry .dot{box-shadow:var(--glow);animation:glowin var(--t4) var(--ease) var(--gl,0ms) backwards}
-#home.sq :is(.wday,.mday,.mgrid .cell):not(.is-entry) .dot{color:#5d685f;transition:color var(--t3) var(--ease)}
+#home.sq :is(.wday,.mday,.mgrid .cell):not(.is-entry) .dot{color:#6a5f52;transition:color var(--t3) var(--ease)}
 #home.sq .ylay .yz.e i{box-shadow:var(--glows);animation:glowin var(--t4) var(--ease) var(--gl,0ms) backwards}
 #home.sq .ylay .yz.e.n i{box-shadow:0 0 0 1.5px var(--night), 0 0 0 2.5px var(--linen), var(--glows)}
-#home.sq .ylay .yz:not(.e) i{color:#3a433b} #home.sq .ylay.o .yz:not(.e) i{background:#1d231e}
-#home.sq .ylay .yl:not(.lit){color:#3f483f}
+#home.sq .ylay .yz:not(.e) i{color:#463e35} #home.sq .ylay.o .yz:not(.e) i{background:#221d19}
+#home.sq .ylay .yl:not(.lit){color:#4a4138}
 #home.sq .ylay .yl.lit{color:var(--linen)}
 /* iPhone: Vorschläge über den Treffern */
 @media (max-width:959px){ #list .hitcount{padding:14px 12px 4px} }
@@ -299,26 +301,26 @@ html.night .yline .ym{background:rgba(242,243,239,.38)}
 @media (min-width: 960px){ #home > #list{scrollbar-width:none} #home > #list::-webkit-scrollbar{display:none} }
 .rail{position:fixed;left:0;top:0;z-index:39;width:14px;opacity:0;pointer-events:none;transition:opacity var(--t3) var(--ease);touch-action:none;cursor:default}
 .rail.on{opacity:1;pointer-events:auto;transition-duration:var(--t1)}
-.rail::before{content:'';position:absolute;right:5px;top:0;bottom:0;width:2px;border-radius:1px;background:rgba(38,48,43,.08);opacity:0;transition:opacity var(--t2) var(--ease)}
+.rail::before{content:'';position:absolute;right:5px;top:0;bottom:0;width:2px;border-radius:1px;background:rgba(42,38,34,.08);opacity:0;transition:opacity var(--t2) var(--ease)}
 .rail.legend::before{opacity:1}
-.rail-t{position:absolute;right:4px;top:0;width:4px;border-radius:3px;background:rgba(38,48,43,.3);transition:width var(--t1) var(--ease), right var(--t1) var(--ease), background-color var(--t1) var(--ease)}
-.rail.legend .rail-t,.rail.drag .rail-t{width:6px;right:3px;background:rgba(38,48,43,.5)}
-html.night .rail::before{background:rgba(242,243,239,.08)}
-html.night .rail-t{background:rgba(242,243,239,.25)} html.night .rail.legend .rail-t,html.night .rail.drag .rail-t{background:rgba(242,243,239,.45)}
+.rail-t{position:absolute;right:4px;top:0;width:4px;border-radius:3px;background:rgba(42,38,34,.3);transition:width var(--t1) var(--ease), right var(--t1) var(--ease), background-color var(--t1) var(--ease)}
+.rail.legend .rail-t,.rail.drag .rail-t{width:6px;right:3px;background:rgba(42,38,34,.5)}
+html.night .rail::before{background:rgba(244,239,229,.08)}
+html.night .rail-t{background:rgba(244,239,229,.25)} html.night .rail.legend .rail-t,html.night .rail.drag .rail-t{background:rgba(244,239,229,.45)}
 .rail-y{position:absolute;right:16px;top:0;bottom:0;width:0}
 .ry{position:absolute;right:0;transform:translate3d(6px,-50%,0);padding:3px 8px 4px;border-radius:6px;background:var(--paper);color:var(--muted);
   font-family:var(--serif);font-style:italic;font-size:16px;line-height:1;white-space:nowrap;opacity:0;pointer-events:none;
-  box-shadow:0 0 0 1px rgba(38,48,43,.06);transition:opacity var(--t2) var(--ease), transform var(--t2) var(--sheet), color var(--t1) var(--ease)}
+  box-shadow:0 0 0 1px rgba(42,38,34,.06);transition:opacity var(--t2) var(--ease), transform var(--t2) var(--sheet), color var(--t1) var(--ease)}
 .rail.legend .ry{opacity:1;transform:translate3d(0,-50%,0);pointer-events:auto}
 .ry:hover{color:var(--ink)}
-html.night .ry{box-shadow:0 0 0 1px rgba(242,243,239,.08)}
+html.night .ry{box-shadow:0 0 0 1px rgba(244,239,229,.08)}
 /* Monat beim Ziehen und schnellen Scrollen: kleine Pille links neben der Leiste */
 .scrub{position:fixed;left:0;top:0;z-index:41;pointer-events:none;padding:6px 12px 7px;border-radius:8px;background:var(--night);color:var(--linen);
   font-family:var(--serif);font-size:19px;line-height:1;white-space:nowrap;box-shadow:0 10px 24px -14px rgba(0,0,0,.45);opacity:0;transition:opacity var(--t2) var(--ease)}
 .scrub i{color:var(--mist)}
 .scrub.on{opacity:1;transition-duration:var(--t1)}
-html.night .scrub{background:var(--linen);color:#12150f}
-html.night .scrub i{color:#6f7a71}
+html.night .scrub{background:var(--linen);color:#24211d}
+html.night .scrub i{color:#8a7f71}
 /* Hinweise beim Darüberfahren (nur Mac/Maus): erscheinen erst nach einer knappen Sekunde, ganz weich und ohne Fläche hinter dem Symbol */
 .topbar [data-tip]{position:relative}
 .topbar [data-tip]::after{content:attr(data-tip);position:absolute;top:calc(100% + 6px);left:50%;transform:translate(-50%,-4px);white-space:nowrap;
@@ -338,7 +340,7 @@ html.night .scrub i{color:#6f7a71}
 /* Seitenleiste (Mac): großer Kalender mit Monat/Jahr */
 .scnav{height:48px;display:flex;align-items:center;justify-content:space-between;position:relative;margin-top:2px}
 .schome{position:absolute;right:74px;top:50%;display:flex;align-items:center;gap:7px;height:32px;padding:0 13px 0 11px;border-radius:8px;color:var(--linen);
-  background:rgba(242,243,239,.06);box-shadow:inset 0 0 0 1px rgba(242,243,239,.13);
+  background:rgba(244,239,229,.06);box-shadow:inset 0 0 0 1px rgba(244,239,229,.13);
   font-family:var(--serif);font-style:italic;font-size:19px;line-height:1;opacity:0;pointer-events:none;transform:translate3d(6px,-50%,0) scale(.96);
   transition:opacity var(--t2) var(--ease), transform var(--t3) var(--sheet), background-color var(--t1) var(--ease), box-shadow var(--t1) var(--ease)}
 .schome.dir-r{padding:0 11px 0 13px}
@@ -347,11 +349,11 @@ html.night .scrub i{color:#6f7a71}
 .schome.on{opacity:1;pointer-events:auto;transform:translate3d(0,-50%,0)}
 .schome.dir-r .ar-l,.schome.dir-l .ar-r{display:none}
 @media (hover:hover) and (pointer:fine){
-  .schome:hover{background:rgba(242,243,239,.11);box-shadow:inset 0 0 0 1px rgba(242,243,239,.22)}
+  .schome:hover{background:rgba(244,239,229,.11);box-shadow:inset 0 0 0 1px rgba(244,239,229,.22)}
   .schome:hover .ar{color:var(--linen)}
   .schome.dir-l:hover .ar-l{transform:translateX(-2px)} .schome.dir-r:hover .ar-r{transform:translateX(2px)}
 }
-.schome:active{background:rgba(242,243,239,.15)}
+.schome:active{background:rgba(244,239,229,.15)}
 .seg{position:relative;display:flex;gap:22px;font-size:14px}
 .seg button{height:44px;color:var(--mist);transition:color var(--t2) var(--ease)}
 .seg button[aria-selected="true"]{color:var(--linen);font-weight:600}
@@ -359,17 +361,17 @@ html.night .scrub i{color:#6f7a71}
 .scarrows{display:flex;align-items:center;margin-right:-10px}
 /* Zeitraum-Kapsel: ‹ Heute › als ein ruhiges Bauteil. „Heute“ ist nur außerhalb des aktuellen Zeitraums aktiv,
    dann leuchtet auch der Pfeil auf, der in Richtung heute zeigt. Die Breite ändert sich nie. */
-.scpill{display:flex;align-items:stretch;height:32px;border-radius:8px;background:rgba(242,243,239,.045);box-shadow:inset 0 0 0 1px rgba(242,243,239,.1);overflow:hidden}
+.scpill{display:flex;align-items:stretch;height:32px;border-radius:8px;background:rgba(244,239,229,.045);box-shadow:inset 0 0 0 1px rgba(244,239,229,.1);overflow:hidden}
 .scpill button{display:flex;align-items:center;justify-content:center;color:var(--mist);transition:color var(--t2) var(--ease), background-color var(--t1) var(--ease), transform var(--t1) var(--sheet)}
 .scp-a{width:34px}
 .scp-a svg{transition:transform var(--t2) var(--sheet)}
-.scp-a[data-dir="-1"]{box-shadow:inset -1px 0 rgba(242,243,239,.09)} /* feine Trennlinie – auch, wenn die Kapsel geschlossen ist */
+.scp-a[data-dir="-1"]{box-shadow:inset -1px 0 rgba(244,239,229,.09)} /* feine Trennlinie – auch, wenn die Kapsel geschlossen ist */
 /* *Heute* „atmet“: im aktuellen Zeitraum ist die Kapsel nur ‹ ›; außerhalb öffnet sie sich in der Mitte und das Wort gleitet hinein.
    Die Kapsel steht rechtsbündig – daneben verschiebt sich nichts. */
 .scpill .scp-h{width:var(--hw);padding:0;overflow:hidden;white-space:nowrap;font-family:var(--serif);font-style:italic;font-size:17px;line-height:1;color:var(--linen) !important;
-  cursor:pointer;opacity:0;pointer-events:none;box-shadow:inset -1px 0 rgba(242,243,239,0);
+  cursor:pointer;opacity:0;pointer-events:none;box-shadow:inset -1px 0 rgba(244,239,229,0);
   transition:opacity var(--t2) var(--ease) .3s, box-shadow var(--t2) var(--ease) .2s, background-color var(--t1) var(--ease)}
-.scpill .scp-h.on{opacity:1;pointer-events:auto;box-shadow:inset -1px 0 rgba(242,243,239,.09);
+.scpill .scp-h.on{opacity:1;pointer-events:auto;box-shadow:inset -1px 0 rgba(244,239,229,.09);
   transition:opacity var(--t1) var(--ease), box-shadow var(--t2) var(--ease), background-color var(--t1) var(--ease)}
 /* Die Kapsel hat ihre Breite (--hw) immer; sie öffnet sich per clip-path (Pille) und der linke Pfeil gleitet per transform – kein Layout je Bild */
 .scpill{--hw:60px}
@@ -383,12 +385,12 @@ html.night .scrub i{color:#6f7a71}
 .scp-h.on span{opacity:1;filter:blur(0);transform:none;transition:opacity var(--t3) var(--ease) .2s, filter var(--t3) var(--ease) .2s, transform var(--t3) var(--sheet) .12s}
 .scpill:has(.scp-h.on.dir-l) .scp-a[data-dir="-1"],.scpill:has(.scp-h.on.dir-r) .scp-a[data-dir="1"]{color:var(--linen)}
 @media (hover:hover) and (pointer:fine){
-  .scpill .scp-a:hover,.scp-h.on:hover{background:rgba(242,243,239,.07);color:var(--linen)}
+  .scpill .scp-a:hover,.scp-h.on:hover{background:rgba(244,239,229,.07);color:var(--linen)}
   .scp-a[data-dir="-1"]:hover svg{transform:translateX(-1.5px)} .scp-a[data-dir="1"]:hover svg{transform:translateX(1.5px)}
 }
-.scpill button:active{background:rgba(242,243,239,.12)}
+.scpill button:active{background:rgba(244,239,229,.12)}
 .scarrows button{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:50%;color:var(--mist);transition:color var(--t1) var(--ease), background-color var(--t1) var(--ease)}
-.scarrows button:hover{color:var(--linen);background:rgba(242,243,239,.07)}
+.scarrows button:hover{color:var(--linen);background:rgba(244,239,229,.07)}
 .scview{position:relative;height:312px;margin:10px -24px 0;overflow:hidden;transition:height var(--t3) var(--sheet)}
 .sidecal.is-week .scview{height:80px}
 .scfoot{transition:height var(--t3) var(--sheet), opacity var(--t2) var(--ease), margin var(--t3) var(--sheet)}
@@ -402,7 +404,7 @@ html.night .scrub i{color:#6f7a71}
 .sidecal .cell .dot{width:36px;height:36px;font-size:14px;transition:transform var(--t1) var(--ease), box-shadow var(--t1) var(--ease), background-color var(--t1) var(--ease)}
 .sidecal .is-today .dot{font-weight:600;color:var(--linen)}
 /* Mac: Auswahl eines Tages – Ring wächst sanft nach außen statt aufzublitzen, Tag federt beim Klicken weich */
-#sidecal .dot{position:relative;box-shadow:inset 0 0 0 0 rgba(242,243,239,0), inset 0 0 0 0 rgba(18,21,15,0), 0 0 0 0 var(--night), 0 0 0 0 rgba(242,243,239,0);
+#sidecal .dot{position:relative;box-shadow:inset 0 0 0 0 rgba(244,239,229,0), inset 0 0 0 0 rgba(26,22,18,0), 0 0 0 0 var(--night), 0 0 0 0 rgba(244,239,229,0);
   transition:box-shadow var(--t3) var(--sheet), transform var(--t3) var(--sheet), background-color var(--t2) var(--ease), color var(--t2) var(--ease)}
 /* Ausgewählter Tag (geöffneter Eintrag) = Ring außen; heute = kleiner heller Punkt unter dem Tag (Eric 25.11.2026, umgedreht gegenüber Entwurf B) */
 #sidecal .is-now .dot{font-weight:600}
@@ -431,9 +433,9 @@ html.night .scrub i{color:#6f7a71}
 
 .sidecal .ygrid{gap:3px}
 .sidecal .yrow{height:21px}
-.sidecal .yrow:hover{background:rgba(242,243,239,.06)}
+.sidecal .yrow:hover{background:rgba(244,239,229,.06)}
 .sidecal .ylab,.sidecal .yhead .ydots{color:var(--mist)}
-.sidecal .yd.e{background:var(--linen)} .sidecal .yd.m{background:var(--nline)} .sidecal .yd.t{box-shadow:0 0 0 1.5px var(--linen) inset} .sidecal .yd.f{background:#4a564e}
+.sidecal .yd.e{background:var(--linen)} .sidecal .yd.m{background:var(--nline)} .sidecal .yd.t{box-shadow:0 0 0 1.5px var(--linen) inset} .sidecal .yd.f{background:#544b41}
 .scfoot{height:40px;display:flex;align-items:center;gap:10px;font-size:13px}
 .scfoot .count{font-size:22px;color:var(--linen)}
 .scfoot .lbl{color:var(--mist)}
@@ -458,9 +460,9 @@ html.night .scrub i{color:#6f7a71}
 .row.is-current{background:var(--stone);margin:0 -12px;padding-left:12px;padding-right:12px;width:calc(100% + 24px);border-radius:3px}
 .emptylist{padding:40px 12px;margin:0;font:italic 400 22px/1.35 var(--serif);color:var(--dimtext);text-wrap:balance} /* Regel 7: ein Satz in kursiver Serif */
 .fabwrap{position:sticky;bottom:0;z-index:4;display:flex;justify-content:center;padding:28px 24px calc(var(--safe-b) + 20px);
-  background:linear-gradient(to bottom, rgba(238,236,230,0) 0%, var(--paper) 40%);pointer-events:none}
+  background:linear-gradient(to bottom, rgba(230,222,206,0) 0%, var(--paper) 40%);pointer-events:none}
 .fab{pointer-events:auto;display:flex;align-items:center;gap:10px;height:52px;padding:0 28px;border-radius:4px;background:var(--night);color:var(--linen);
-  font-size:15px;font-weight:500;box-shadow:0 30px 50px -30px rgba(8,10,8,.55);transition:transform var(--t1) var(--ease)}
+  font-size:15px;font-weight:500;box-shadow:0 30px 50px -30px rgba(10,8,6,.55);transition:transform var(--t1) var(--ease)}
 
 .row{transition:background-color var(--t1) var(--ease)}
 /* Einträge als ruhige Karten (iPhone + Mac); gewählter/eben geöffneter Eintrag als dunkle Fläche wie der Kopf */
@@ -491,7 +493,7 @@ html.night .scrub i{color:#6f7a71}
 :is(#list,.rep) .row .tm{display:block;margin-top:0;font-size:12px;font-weight:500;color:var(--dimtext);font-variant-numeric:tabular-nums} /* Uhrzeit, Tag und Uhrzeit zusammen */
 :is(#list,.rep) .row.is-current .tm{color:var(--mist)}
 /* hell: der gewählte Eintrag ist leiser – er liegt wie das offene Blatt hell auf, mit feinem Tinten-Rand (Nacht bleibt dunkel) */
-html:not(.night) :is(#list,.rep) .row.is-current{background:#3a3e3b} /* gefüllt wie vorher, eine Spur heller als die Tinte */
+html:not(.night) :is(#list,.rep) .row.is-current{background:#3a3632} /* gefüllt wie vorher, eine Spur heller als die Tinte */
 @media (hover:hover) and (pointer:fine){
     :is(#list,.rep) .row:not(.is-current):hover{background:var(--cardh)}
     :is(#list,.rep) .row:not(.is-current):hover::before,:is(#list,.rep) .row:not(.is-current):hover + .row::before{opacity:0}
@@ -508,9 +510,9 @@ html:not(.night) :is(#list,.rep) .row.is-current{background:#3a3e3b} /* gefüllt
 .row.swiping,.row.is-open{background:transparent !important}
 .row.is-open::before,.row.swiping::before{opacity:0}
 .confirm{position:fixed;inset:0;z-index:70}
-.confirm .cback{position:absolute;inset:0;background:rgba(8,10,8,.42);opacity:0;transition:opacity var(--t2) var(--ease)}
+.confirm .cback{position:absolute;inset:0;background:rgba(10,8,6,.42);opacity:0;transition:opacity var(--t2) var(--ease)}
 .confirm .cpanel{position:absolute;left:0;right:0;bottom:0;background:var(--sheetbg);border-radius:18px 18px 0 0;padding:26px 24px calc(var(--safe-b) + 18px);
-  transform:translate3d(0,100%,0);transition:transform var(--t3) var(--sheet);box-shadow:0 -18px 40px -24px rgba(8,10,8,.5)}
+  transform:translate3d(0,100%,0);transition:transform var(--t3) var(--sheet);box-shadow:0 -18px 40px -24px rgba(10,8,6,.5)}
 .confirm.show .cback{opacity:1}
 .confirm.show .cpanel{transform:none}
 .confirm h2{margin:0 0 8px;font-family:var(--serif);font-weight:400;font-size:30px;line-height:1.1}
@@ -526,7 +528,7 @@ html:not(.night) :is(#list,.rep) .row.is-current{background:#3a3e3b} /* gefüllt
 .iconbtn,.linkbtn,.tab,.back{transition:opacity var(--t1) var(--ease)}
 .iconbtn:active,.linkbtn:active,.tab:active,.back:active{opacity:.55}
 .yrow{border-radius:2px;transition:background-color var(--t1) var(--ease)}
-.yrow:active{background:rgba(38,48,43,.06)}
+.yrow:active{background:rgba(42,38,34,.06)}
 .otd{transition:opacity var(--t1) var(--ease)} .otd:active{opacity:.6}
 
 /* pages (calendar, settings) */
@@ -577,7 +579,7 @@ html:not(.night) :is(#list,.rep) .row.is-current{background:#3a3e3b} /* gefüllt
 .ydots{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 7px repeat(7,minmax(0,1fr)) 7px repeat(7,minmax(0,1fr)) 7px repeat(7,minmax(0,1fr)) 7px repeat(3,minmax(0,1fr));align-items:center;justify-items:center}
 .yhead .ydots{font-size:12px;font-weight:500;color:var(--muted);font-variant-numeric:lining-nums proportional-nums}
 .yd{width:6px;height:6px;border-radius:50%}
-.yd.e{background:var(--ink)} .yd.m{background:var(--empty)} .yd.t{width:8px;height:8px;box-shadow:0 0 0 1.5px var(--ink) inset} .yd.f{width:2px;height:2px;background:#b9bbb2}
+.yd.e{background:var(--ink)} .yd.m{background:var(--empty)} .yd.t{width:8px;height:8px;box-shadow:0 0 0 1.5px var(--ink) inset} .yd.f{width:2px;height:2px;background:#c7bba7}
 .otd{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;text-align:left;width:100%}
 .otd .ti{font-family:var(--serif);font-size:26px;line-height:1.1}
 .otd .ex{font-size:14px;line-height:1.55;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
@@ -612,7 +614,7 @@ html:not(.night) :is(#list,.rep) .row.is-current{background:#3a3e3b} /* gefüllt
 #entry.has-id:not(.is-typing) .trash{opacity:1;transform:none;pointer-events:auto}
 .trash:active{color:#9b4434}
 @media (hover:hover) and (pointer:fine){.trash:hover{color:#9b4434}}
-.ctxmenu{position:fixed;z-index:80;min-width:180px;padding:6px;background:var(--sheetbg);border-radius:10px;box-shadow:0 0 0 1px var(--line), 0 24px 40px -20px rgba(8,10,8,.45);
+.ctxmenu{position:fixed;z-index:80;min-width:180px;padding:6px;background:var(--sheetbg);border-radius:10px;box-shadow:0 0 0 1px var(--line), 0 24px 40px -20px rgba(10,8,6,.45);
   opacity:0;transform:scale(.96);transform-origin:0 0;transition:opacity var(--t1) var(--ease), transform var(--t1) var(--sheet)}
 .ctxmenu.show{opacity:1;transform:none}
 .ctxmenu button{display:flex;align-items:center;gap:10px;width:100%;height:36px;padding:0 12px;border-radius:6px;font-size:14px;color:var(--ink);text-align:left}
@@ -665,13 +667,15 @@ html:not(.night) :is(#list,.rep) .row.is-current{background:#3a3e3b} /* gefüllt
 .savedot.rest{opacity:0;transition:opacity var(--t4) var(--ease)}
 @keyframes inkpop{0%{transform:scale(.6)}45%{transform:scale(1.35)}100%{transform:none}}
 @media (max-width:959px){.savedot{position:absolute;left:100%;bottom:6px;margin-left:8px}}
-/* Licht nach Tageszeit: Papier wird morgens frischer, abends wärmer, spät minimal gedämpft */
-html[data-light="morgen"]{--paper:#eeede8;--sheetbg:#f7f7f3}
-html[data-light="abend"]{--paper:#ede8df;--sheetbg:#f5f1e9}
-html[data-light="spaet"]{--paper:#e8e2d7;--sheetbg:#f0eadf;--stone:#ddd8cd}
+/* L · Licht nach der Sonne: Papier wird zum Abend dunkler und wärmer, nie dunkel; die Tinte wird eher dunkler. Gleichmäßig, ohne Verlauf auf dem Blatt. */
+html[data-light="tag"]{--sheetbg:#f8f3e9;--paper:#e6dece;--ink:#2a2622;--dimtext:#746a5d;--line:#ddd2bf;--inkL:#2a2622;--dimL:#61594e}
+html[data-light="daemmerung"]{--sheetbg:#f1e9d9;--paper:#dcd1bd;--ink:#2a2622;--dimtext:#6f6456;--line:#d5c9b3;--inkL:#282421;--dimL:#5b5247}
+html[data-light="abend"]{--sheetbg:#eadfcb;--paper:#d3c7b1;--ink:#2b2520;--dimtext:#6a5e50;--line:#cdbfa6;--inkL:#211c18;--dimL:#554b40}
+html[data-light="spaet"]{--sheetbg:#e2d5bd;--paper:#c9bca4;--ink:#241f1a;--dimtext:#5f5345;--line:#c3b498;--inkL:#13110e;--dimL:#4e4439}
+@media (max-width:959px){html:not(.night) .view:not(#entry),html:not(.night) .rep{--ink:var(--inkL);--dimtext:var(--dimL);--muted:var(--dimL);--olive:var(--dimL);--ink2:color-mix(in srgb, var(--inkL) 80%, var(--dimL))}}
 .app,.view,#entry,#home,.list{transition-property:background-color;transition-duration:2.4s;transition-timing-function:cubic-bezier(.4,0,.2,1)}
 /* Nacht: dieselbe Palette, umgekehrt – der dunkle Kopf bleibt der dunkelste Ton */
-html.night{--dimtext:#8d998f;--copper:#c27a52;--card:rgba(242,243,239,.045);--cardh:rgba(242,243,239,.075);--cardp:rgba(242,243,239,.1);--paper:#181c17;--sheetbg:#1e231d;--stone:#252b24;--ink:#e4e7df;--ink2:#c3cac4;--muted:#9aa59c;--olive:#a3b4a7;--line:#2f3631;--empty:#353b36;--night:#0b0d0a}
+html.night{--dimtext:#a09482;--copper:#c27a52;--card:rgba(244,239,229,.045);--cardh:rgba(244,239,229,.075);--cardp:rgba(244,239,229,.1);--paper:#171411;--sheetbg:#1e1a16;--ink:#ebe3d6;--line:#322c25;--night:#0d0b09;--mist:#b3a898;--dim:#8a7f71;--nline:#3e372f}
 
 /* Phase 4 · Licht: die vier Stufen färben auch den dunklen Kopf, die Jahreslinie, einen leisen Verlauf am Fuß des Kopfs, den Mondschein und das Lampenlicht auf dem Blatt.
    Alles hängt an fünf Variablen auf html (registriert, damit sie in 2,4 s weich übergehen); die Stufe setzt das Skript im <head> schon vor dem ersten Bild. */
@@ -680,16 +684,21 @@ html.night{--dimtext:#8d998f;--copper:#c27a52;--card:rgba(242,243,239,.045);--ca
 @property --pt{syntax:'<length>';inherits:false;initial-value:0px}
 .mpanel:not(:nth-child(2)){--p:var(--ps,1)} .mpanel:nth-child(2),.wkext,.weektrack,.mday,.ptr svg,.ptr-arc,.weekwrap::after{--p:inherit} .ptr{--p:0}
 @property --dm{syntax:'<number>';inherits:false;initial-value:.12} /* Abdunkeln der Ansicht darunter: nicht vererbt, sonst rechnet jede Karte der Ansicht beim Öffnen eines Blatts ihren Stil neu */
-@property --head{syntax:'<color>';inherits:true;initial-value:#12150f}
-@property --yc{syntax:'<color>';inherits:true;initial-value:#a35f3a}
-@property --hg{syntax:'<color>';inherits:true;initial-value:rgba(226,170,150,0)}
-html{--head:#12150f;--yc:#a35f3a;--hg:rgba(226,170,150,0);
-  transition:--head 2.4s cubic-bezier(.4,0,.2,1), --yc 2.4s cubic-bezier(.4,0,.2,1), --hg 2.4s cubic-bezier(.4,0,.2,1)}
-html[data-light="morgen"]{--head:#222a31;--yc:#c9a58f;--hg:rgba(226,170,150,.30)}
-html[data-light="tag"]{--head:#27302b;--hg:rgba(226,170,150,0)}
-html[data-light="abend"]{--head:#2a211c;--yc:#c27a52;--hg:rgba(204,126,82,.36)}
-html[data-light="spaet"]{--head:#0f1210;--yc:#8f5c40;--hg:rgba(204,126,82,0)}
-html.night{--head:#0b0d0a;--yc:#c27a52;--hg:rgba(204,126,82,0)}
+@property --head{syntax:'<color>';inherits:true;initial-value:#24211d}
+@property --paper{syntax:'<color>';inherits:true;initial-value:#e6dece}
+@property --sheetbg{syntax:'<color>';inherits:true;initial-value:#f8f3e9}
+@property --ink{syntax:'<color>';inherits:true;initial-value:#2a2622}
+@property --dimtext{syntax:'<color>';inherits:true;initial-value:#746a5d}
+@property --line{syntax:'<color>';inherits:true;initial-value:#ddd2bf}
+@property --yc{syntax:'<color>';inherits:true;initial-value:#c27a52}
+@property --hg{syntax:'<color>';inherits:true;initial-value:rgba(204,126,82,0)}
+html{--head:#24211d;--yc:#c27a52;--hg:rgba(204,126,82,0);
+  transition:--head 2.4s cubic-bezier(.4,0,.2,1), --hg 2.4s cubic-bezier(.4,0,.2,1), --paper 2.4s cubic-bezier(.4,0,.2,1), --sheetbg 2.4s cubic-bezier(.4,0,.2,1), --ink 2.4s cubic-bezier(.4,0,.2,1), --dimtext 2.4s cubic-bezier(.4,0,.2,1), --line 2.4s cubic-bezier(.4,0,.2,1)}
+html[data-light="tag"]{--head:#24211d;--hg:rgba(204,126,82,0)}
+html[data-light="daemmerung"]{--head:#2a211c;--hg:rgba(204,126,82,.36)}
+html[data-light="abend"]{--head:#1c1815;--hg:rgba(204,126,82,0)}
+html[data-light="spaet"]{--head:#181512;--hg:rgba(204,126,82,0)}
+html.night{--head:#0d0b09;--hg:rgba(204,126,82,0)}
 /* Verlauf über die ganze Kopfhöhe (iPhone): jedes Stück des Kopfs zeichnet denselben Verlauf, verschoben um seinen Abstand --o zur Kopfoberkante (Stapel: Titel, Jahreslinie, Wochentage, Woche; Höhe --hgH).
    Unten am stärksten, nach oben auslaufend; unterhalb des Stapels (herorest, Monatsfläche) bleibt der volle Ton – so gibt es keine Kanten zwischen den Stücken, auch beim Scrollen und Einklappen, und es wird nichts gemessen. */
 .stickytitle,.ylinew,.mwd,.weekwrap,.wkext,.herorest{--hgH:calc(var(--tb, 80px) + 92px);--grad:linear-gradient(to bottom, rgba(0,0,0,0) calc(var(--o, 0px) * -1), var(--hg) calc(var(--hgH) - var(--o, 0px)))}
@@ -710,11 +719,11 @@ html.night{--head:#0b0d0a;--yc:#c27a52;--hg:rgba(204,126,82,0)}
      eine einzige Fläche über die ganze Karte, unten am stärksten, oben ausgelaufen – folgt jeder Höhe ohne Messen. .herorest liegt dafür über dem Titel (z 7), der Verlauf ist dort noch fast durchsichtig. */
   .hero.herorest{--above:120px;z-index:7}
   .hero.herorest::after{content:'';position:absolute;left:0;right:0;bottom:0;top:calc(var(--above) * -1);z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(to top, var(--hg), rgba(0,0,0,0))}}
-html.night .row.is-current,html.night :is(#list,.rep) .row.is-current{background:#2b322c}
+html.night .row.is-current,html.night :is(#list,.rep) .row.is-current{background:#322c26}
 html.night .light .is-entry .dot{color:var(--night)}
 html.night :is(.btn:not(.ghost),.fxseg button[aria-checked="true"],.done span,.floatbtn,.toast){background:var(--linen);color:var(--night)}
-html.night .yd.f{background:#4a514b}
-html.night .view:not(#home){box-shadow:0 0 0 1px rgba(242,243,239,.07), 0 30px 60px -44px rgba(0,0,0,.8)}
+html.night .yd.f{background:#4f4840}
+html.night .view:not(#home){box-shadow:0 0 0 1px rgba(244,239,229,.07), 0 30px 60px -44px rgba(0,0,0,.8)}
 
 .ephotos{display:grid;gap:8px;margin-top:28px}
 .ephotos img{width:100%;height:auto;display:block;border-radius:8px;background:var(--stone)}
@@ -739,7 +748,7 @@ html.night .view:not(#home){box-shadow:0 0 0 1px rgba(242,243,239,.07), 0 30px 6
   transform:translateY(-14px);transition:opacity var(--t2) var(--ease), transform var(--t2) var(--sheet)}
 .ptr.pulling{transition:none}
 .ptr svg{display:block;transform:rotate(-90deg);overflow:visible}
-.ptr-track{fill:none;stroke:rgba(242,243,239,.14);stroke-width:1.5}
+.ptr-track{fill:none;stroke:rgba(244,239,229,.14);stroke-width:1.5}
 .ptr-arc{fill:none;stroke:var(--linen);stroke-width:1.5;stroke-linecap:round;stroke-dasharray:100;stroke-dashoffset:calc(100 - var(--p, 0) * 100)}
 .ptr.ready .ptr-arc{stroke-width:2}
 .ptr.spin .ptr-arc{stroke-dasharray:28 72;stroke-dashoffset:0;transition:stroke-dasharray var(--t2) var(--ease)}
@@ -748,16 +757,12 @@ html.night .view:not(#home){box-shadow:0 0 0 1px rgba(242,243,239,.07), 0 30px 6
 @media (min-width: 960px){.ptr{display:none}}
 /* Mac: Hintergrund dunkler als die Karten – die Einträge liegen hell darauf wie Blätter auf dem Tisch (je Lichtstufe) */
 @media (min-width: 960px){
-  html:not(.night){--card:rgba(255,255,255,.5);--cardh:rgba(255,255,255,.7);--cardp:rgba(255,255,255,.85)}
-  html:not(.night),html:not(.night)[data-light="tag"]{--paper:#e0ddd4}
-  html:not(.night)[data-light="morgen"]{--paper:#e1e0d9}
-  html:not(.night)[data-light="abend"]{--paper:#dfd8cc}
-  html:not(.night)[data-light="spaet"]{--paper:#d9d1c4}
-  html.night{--paper:#121510;--card:rgba(242,243,239,.055);--cardh:rgba(242,243,239,.085)}
+  html:not(.night){--card:rgba(255,252,245,.6);--cardh:rgba(255,252,245,.75);--cardp:rgba(255,252,245,.88)}
+  html.night{--paper:#12100d;--card:rgba(244,239,229,.055);--cardh:rgba(244,239,229,.085)}
 }
 /* Nacht verfeinert (Entwurf J1, 25.11.2026): ein feiner Rand trägt die Form statt Schatten; feste, leicht grüne Kartentöne; Text etwas ruhiger */
-html.night{color-scheme:dark;--hair:rgba(242,243,239,.07)}
-html.night .ebody{color:#d3d9d1}
+html.night{color-scheme:dark;--hair:rgba(244,239,229,.07)}
+html.night .ebody{color:#ddd4c6}
 html.night .ephotos img{filter:brightness(.88)}
 html.night .confirm .cpanel{box-shadow:0 0 0 1px var(--hair), 0 30px 60px -30px rgba(0,0,0,.8)}
 html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0,0,.7)}
@@ -767,7 +772,7 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
   html.night #home > .stickytitle{box-shadow:inset 1px 0 0 var(--hair), inset -1px 0 0 var(--hair)}
   html.night #home > .herorest{box-shadow:inset 1px 0 0 var(--hair), inset -1px 0 0 var(--hair), inset 0 -1px 0 var(--hair)}
   html.night .view:not(#home){box-shadow:0 0 0 1px var(--hair), 0 30px 60px -44px rgba(0,0,0,.8)}
-  html.night .app.a4 #entry.view{box-shadow:0 0 0 1px rgba(242,243,239,.09), 0 70px 160px -50px #000, 0 24px 50px -28px rgba(0,0,0,.8)}
+  html.night .app.a4 #entry.view{box-shadow:0 0 0 1px rgba(244,239,229,.09), 0 70px 160px -50px #000, 0 24px 50px -28px rgba(0,0,0,.8)}
 }
 .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
 .field span{font-size:12px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--olive)}
@@ -792,7 +797,7 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
   .app{background:var(--paper)}
   /* rechts: der Schreibbereich als schwebendes Blatt mit runden Ecken auf dem Papierton */
   .view:not(#home){top:18px;right:18px;bottom:18px;left:var(--side);border-radius:14px;background-color:var(--sheetbg); /* 18px Luft rundum und auf beiden Seiten der Seitenleiste */
-    box-shadow:0 0 0 1px rgba(38,48,43,.15), 0 30px 60px -44px rgba(8,10,8,.4)}
+    box-shadow:0 0 0 1px rgba(42,38,34,.15), 0 30px 60px -44px rgba(10,8,6,.4)}
   /* Einstellungen/Rückkehr (Mac): Abschnitte steigen per Übergang ein und aus – mitten drin umkehrbar, von der aktuellen Stelle */
   #settings .page > *{opacity:0;transform:translate3d(0,16px,0);transition:opacity var(--t2) var(--ease), transform var(--t3) var(--sheet)}
   #settings.is-top .page > *{opacity:1;transform:none}
@@ -822,8 +827,8 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
   #entry.view{right:auto;width:calc(100vw - var(--side) - 18px);
     transition:transform var(--t3) var(--sheet), opacity var(--t2) var(--ease) .08s, visibility 0s linear 0s, box-shadow 1.2s var(--ease)}
   .app::before{content:'';position:absolute;inset:0;z-index:20;pointer-events:none;opacity:0;transition:opacity 1.3s cubic-bezier(0.4, 0, 0.2, 1);
-    background:radial-gradient(120% 90% at 50% 42%, #22271f 0%, #161a14 55%, #0c0e0b 100%)}
-  html.night .app::before{background:radial-gradient(120% 90% at 50% 42%, #0f120e 0%, #080907 60%, #040504 100%)}
+    background:radial-gradient(120% 90% at 50% 42%, #26211c 0%, #1a1613 55%, #0e0c0a 100%)}
+  html.night .app::before{background:radial-gradient(120% 90% at 50% 42%, #100e0b 0%, #090807 60%, #050403 100%)}
   .app.a4::before{opacity:1;transition:opacity 2.2s cubic-bezier(0.4, 0, 0.2, 1)}
   .app.a4 #entry.view,.app.a4-out #entry.view{z-index:30}
   .app.a4 #entry.view{transform:translate3d(calc(9px - var(--side) / 2),0,0);
@@ -951,10 +956,10 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
   .rail{width:26px}
   .rail.on{pointer-events:none} .rail.on .rail-t{pointer-events:auto} /* nur der Daumen ist greifbar – daneben scrollt man normal */
   .rail-t::before{content:'';position:absolute;top:-12px;bottom:-12px;left:-14px;right:-5px}
-  .rail-t{right:5px;width:3px;background:rgba(38,48,43,.38)}
+  .rail-t{right:5px;width:3px;background:rgba(42,38,34,.38)}
   .rail::before{right:5.5px}
-  .rail.legend .rail-t,.rail.drag .rail-t{width:6px;right:3.5px;background:rgba(38,48,43,.6)}
-  html.night .rail-t{background:rgba(242,243,239,.34)} html.night .rail.legend .rail-t,html.night .rail.drag .rail-t{background:rgba(242,243,239,.55)}
+  .rail.legend .rail-t,.rail.drag .rail-t{width:6px;right:3.5px;background:rgba(42,38,34,.6)}
+  html.night .rail-t{background:rgba(244,239,229,.34)} html.night .rail.legend .rail-t,html.night .rail.drag .rail-t{background:rgba(244,239,229,.55)}
   .rail-y{right:24px}
   .ry{font-size:17px;padding:4px 9px 5px}
   /* Heute-Kapsel wie am Mac: unter der Woche neben dem Kalender-Symbol, im Kalender rechts in der Zählzeile */
@@ -976,7 +981,7 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
   .scpill.wkpill .scp-h{position:relative;width:auto;height:34px;padding:0 15px 0 11px;border-radius:17px;font-size:19px;box-shadow:none;clip-path:inset(0 0 0 100% round 17px);
     transition:clip-path var(--t3) var(--sheet) var(--t1), opacity var(--t2) var(--ease) .3s, background-color var(--t1) var(--ease)}
   .scpill.wkpill .scp-h.on{clip-path:inset(0 0 0 0 round 17px);box-shadow:none;transition:clip-path var(--t3) var(--sheet), opacity var(--t1) var(--ease), background-color var(--t1) var(--ease)}
-  .scpill.wkpill .scp-h::before{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(242,243,239,.2);opacity:0;pointer-events:none;transition:opacity var(--t2) var(--ease) .2s}
+  .scpill.wkpill .scp-h::before{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(244,239,229,.2);opacity:0;pointer-events:none;transition:opacity var(--t2) var(--ease) .2s}
   .scpill.wkpill .scp-h.on::before{opacity:1}
   .wkpill .scp-h span{display:flex;align-items:center;gap:6px}
   .wkpill .scp-h svg{transition:transform var(--t2) var(--sheet)}
@@ -987,12 +992,12 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
     color:var(--olive);opacity:0;transform:translate3d(0,10px,0) scale(.9);pointer-events:none;
     transition:opacity var(--t2) var(--ease), transform var(--t3) var(--sheet), color var(--t1) var(--ease)}
   .totop::before{content:'';position:absolute;inset:7px;border-radius:50%;background:color-mix(in srgb, var(--paper) 72%, transparent);
-    box-shadow:0 0 0 1px rgba(38,48,43,.1);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+    box-shadow:0 0 0 1px rgba(42,38,34,.1);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
   .totop svg{position:relative}
   .totop.on{opacity:1;transform:none;pointer-events:auto}
   .totop:active svg{transform:translateY(-2px)} .totop:active{color:var(--ink)}
   .totop svg{transition:transform var(--t2) var(--sheet)}
-  html.night .totop::before{box-shadow:0 0 0 1px rgba(242,243,239,.1)}
+  html.night .totop::before{box-shadow:0 0 0 1px rgba(244,239,229,.1)}
   html.night .totop{color:var(--mist)}
   /* Speicherpunkt neben dem Wochentag statt darüber */
   .edate{grid-template-columns:auto auto 1fr}
@@ -1006,9 +1011,9 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
 @media (min-width:960px){ .calpill,.totop{display:none} }
 
 /* Grundlagen: Typografie, Schreibmarke, Textmarkierung */
-.dsearch input,.field input{caret-color:var(--copper)}
-::selection{background:rgba(163,95,58,.22)}
-html.night ::selection{background:rgba(194,122,82,.22)}
+.dsearch input,.field input{caret-color:currentColor}
+::selection{background:rgba(42,38,34,.14)}
+html.night ::selection{background:rgba(244,239,229,.16)}
 .tm,.stats .count,.count,.edate .dtm{font-variant-numeric:tabular-nums}
 .edate,.row .wd,.row .mt,.otd .go{font-variant-numeric:lining-nums proportional-nums}
 .ebody{font-variant-numeric:oldstyle-nums}
@@ -1018,8 +1023,8 @@ html.night ::selection{background:rgba(194,122,82,.22)}
 .ebody,.ebody *{text-wrap:wrap;hyphens:manual;-webkit-hyphens:manual}
 
 /* Schritt 6 · Das Blatt „Schlicht“: kein Titelfeld – die erste Zeile ist der Titel; Buchsatz in Newsreader */
-.ebody{font-family:'Newsreader', Georgia, serif;font-optical-sizing:auto;font-size:17px;line-height:1.6;color:#2b2722;font-kerning:normal;font-variant-numeric:oldstyle-nums proportional-nums;margin-top:22px}
-html.night .ebody{color:#d3d9d1}
+.ebody{font-family:'Newsreader', Georgia, serif;font-optical-sizing:auto;font-size:17px;line-height:1.6;color:var(--ink);font-kerning:normal;font-variant-numeric:oldstyle-nums proportional-nums;margin-top:22px}
+html.night .ebody{color:#ddd4c6}
 .ebody > div + div{margin-top:1.05em}
 .ebody > div.bl,.ebody > div.bl + div{margin-top:0} /* Leerzeile im Text: wirkt wie ein Absatz, nicht doppelt */
 .ebody{position:relative;--al:26px;--ag:18px}
@@ -1094,13 +1099,13 @@ html.night .emem{box-shadow:0 0 0 1px var(--hair)}
 .fsw::after{content:"";position:absolute;left:3px;top:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18);transition:transform var(--t3) cubic-bezier(.3,1.3,.5,1)}
 .wrow[aria-checked="true"] .fsw{background:var(--ink)}
 .wrow[aria-checked="true"] .fsw::after{transform:translateX(18px)}
-html.night .wrow[aria-checked="true"] .fsw::after{background:#1d221c}
+html.night .wrow[aria-checked="true"] .fsw::after{background:#201c18}
 
 /* Karte wird Blatt (iPhone): die angetippte Karte wächst zum Blatt und kehrt beim Schließen genau dorthin zurück */
 @media (max-width:959px){
   #entry{border-radius:16px 16px 0 0}
-  #entry.is-top{box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 -1px 0 rgba(8,10,8,.05), 0 -18px 40px -24px rgba(8,10,8,.5)}
-  html.night #entry.is-top{box-shadow:inset 0 1px 0 rgba(242,243,239,.06), 0 -1px 0 rgba(8,10,8,.05), 0 -18px 40px -24px rgba(8,10,8,.5)}
+  #entry.is-top{box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 -1px 0 rgba(10,8,6,.05), 0 -18px 40px -24px rgba(10,8,6,.5)}
+  html.night #entry.is-top{box-shadow:inset 0 1px 0 rgba(244,239,229,.06), 0 -1px 0 rgba(10,8,6,.05), 0 -18px 40px -24px rgba(10,8,6,.5)}
   .view.is-under.under-sheet{--dm:.4;border-radius:16px}
   .enav::after{content:'';position:absolute;left:24px;right:24px;bottom:0;height:1px;background:var(--line);transform-origin:0 50%;transition:transform var(--t2) var(--sheet) var(--t1), opacity var(--t2) var(--ease) var(--t1)}
   .rep .row{margin:0 !important;width:100%;height:100%;background:transparent !important;transition:none;content-visibility:visible;pointer-events:none}
@@ -1128,12 +1133,12 @@ html.night .wrow[aria-checked="true"] .fsw::after{background:#1d221c}
   .sf .g{inset:0;transform-origin:0 0}
   .sf :is(.t,.m,.b){left:0;right:0;background:var(--sheetbg);transform-origin:0 0}
   .sf.fx :is(.t,.m,.b){will-change:transform} .sf.fx :is(.t,.m,.b)::before{will-change:opacity} .sf.fx .sh{will-change:opacity}
-  .sf :is(.t,.m,.b)::before{content:'';position:absolute;inset:0;background:var(--sfc,#efeee9);opacity:0}
+  .sf :is(.t,.m,.b)::before{content:'';position:absolute;inset:0;background:var(--sfc,#f4eee2);opacity:0}
   .sf .t{top:0;height:17px;border-radius:16px 16px 0 0} .sf .t::before{border-radius:var(--sfr,10px) var(--sfr,10px) 0 0}
   .sf .m{top:16px;bottom:0}
   .sf .b{top:calc(100% - 1px);height:17px;border-radius:0 0 16px 16px} .sf .b::before{border-radius:0 0 var(--sfr,10px) var(--sfr,10px)}
-  .sf .sh{inset:0;z-index:1;border-radius:16px 16px 0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 -1px 0 rgba(8,10,8,.05), 0 -18px 40px -24px rgba(8,10,8,.5)}
-  html.night .sf .sh{box-shadow:inset 0 1px 0 rgba(242,243,239,.06), 0 -1px 0 rgba(8,10,8,.05), 0 -18px 40px -24px rgba(8,10,8,.5)}
+  .sf .sh{inset:0;z-index:1;border-radius:16px 16px 0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 -1px 0 rgba(10,8,6,.05), 0 -18px 40px -24px rgba(10,8,6,.5)}
+  html.night .sf .sh{box-shadow:inset 0 1px 0 rgba(244,239,229,.06), 0 -1px 0 rgba(10,8,6,.05), 0 -18px 40px -24px rgba(10,8,6,.5)}
   .sf.fx :is(.g,.t,.m,.b){transition:transform var(--t3) var(--sheet)}
   .sf.fx :is(.t,.m,.b)::before{transition:opacity var(--t3) var(--ease)}
   .sf.fx .sh{transition:opacity var(--t3) var(--sheet)}
@@ -1185,15 +1190,15 @@ html.night .wrow[aria-checked="true"] .fsw::after{background:#1d221c}
 @media (max-width:959px){
   #list .row{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none;
     transition:background-color var(--t2) var(--ease), color var(--t2) var(--ease), transform var(--t2) var(--ease)}
-  .lp-dim{position:fixed;inset:0;z-index:55;background:rgba(14,17,13,.46);touch-action:none;transition:opacity var(--t3) var(--sheet)} /* dunkle Ebene mit Deckkraft statt Hintergrund-Weichzeichner */
-  html.night .lp-dim{background:rgba(4,6,4,.58)}
+  .lp-dim{position:fixed;inset:0;z-index:55;background:rgba(17,14,11,.46);touch-action:none;transition:opacity var(--t3) var(--sheet)} /* dunkle Ebene mit Deckkraft statt Hintergrund-Weichzeichner */
+  html.night .lp-dim{background:rgba(6,5,4,.58)}
   .lp-dim.off{opacity:0}
   .lp-pv{position:fixed;z-index:56;border-radius:16px;background:var(--sheetbg);overflow:hidden;touch-action:none;color:var(--ink);transform-origin:0 0;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 0 0 1px rgba(38,48,43,.08);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 0 0 1px rgba(42,38,34,.08);
     transition:border-radius var(--t3) var(--sheet), background-color var(--t3) var(--sheet), box-shadow var(--t3) var(--sheet), transform var(--t3) var(--sheet), opacity var(--t2) var(--ease)} /* Lage/Größe nur per transform: top/left/width/height stehen fest */
-  html.night .lp-pv{box-shadow:inset 0 1px 0 rgba(242,243,239,.06), 0 0 0 1px rgba(242,243,239,.05)}
+  html.night .lp-pv{box-shadow:inset 0 1px 0 rgba(244,239,229,.06), 0 0 0 1px rgba(244,239,229,.05)}
   .lp-pv.small{box-shadow:0 0 0 rgba(0,0,0,0)}
-  .lp-sh{position:fixed;z-index:55;border-radius:16px;pointer-events:none;transform-origin:0 0;box-shadow:0 30px 70px rgba(10,12,9,.35);opacity:1;transition:transform var(--t3) var(--sheet), opacity var(--t3) var(--sheet)} /* großer Schatten als eigene Ebene: nur Deckkraft */
+  .lp-sh{position:fixed;z-index:55;border-radius:16px;pointer-events:none;transform-origin:0 0;box-shadow:0 30px 70px rgba(12,10,8,.35);opacity:1;transition:transform var(--t3) var(--sheet), opacity var(--t3) var(--sheet)} /* großer Schatten als eigene Ebene: nur Deckkraft */
   html.night .lp-sh{box-shadow:0 30px 70px rgba(0,0,0,.6)}
   .lp-pv.small + .lp-sh,.lp-pv.gone + .lp-sh,.lp-pv.rm:not(.in) + .lp-sh{opacity:0}
   .lp-pv .rep{opacity:0;transform-origin:0 0;transition:opacity var(--t2) var(--ease), transform var(--t3) var(--sheet)}
@@ -1212,9 +1217,9 @@ html.night .wrow[aria-checked="true"] .fsw::after{background:#1d221c}
   .lp-tx{margin-top:10px;font-size:16px;line-height:1.6;white-space:pre-line;overflow-wrap:break-word;text-wrap:pretty;font-variant-numeric:oldstyle-nums;
     -webkit-mask-image:linear-gradient(#000 calc(100% - 64px),transparent);mask-image:linear-gradient(#000 calc(100% - 64px),transparent);overflow:hidden}
   .lp-menu{position:fixed;z-index:57;border-radius:14px;overflow:hidden;transform-origin:100% 0;
-    background:color-mix(in srgb,var(--sheetbg) 94%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 20px 50px rgba(10,12,9,.25);
+    background:color-mix(in srgb,var(--sheetbg) 94%,transparent);box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 20px 50px rgba(12,10,8,.25);
     transition:opacity var(--t2) var(--ease) var(--t1), transform var(--t3) var(--sheet) var(--t1)}
-  html.night .lp-menu{box-shadow:inset 0 1px 0 rgba(242,243,239,.06), 0 20px 50px rgba(0,0,0,.55)}
+  html.night .lp-menu{box-shadow:inset 0 1px 0 rgba(244,239,229,.06), 0 20px 50px rgba(0,0,0,.55)}
   .lp-menu.off{opacity:0;transform:scale(.9) translateY(-6px);pointer-events:none;transition:opacity var(--t1) var(--ease), transform var(--t2) cubic-bezier(.4,0,1,1)}
   .lp-mi{display:flex;justify-content:space-between;align-items:center;width:100%;padding:14px 18px;font-size:15px;color:var(--ink);text-align:left;transition:background-color var(--t2) var(--ease)}
   .lp-mi:active{background:var(--cardh)}
@@ -1266,11 +1271,11 @@ html.night .wrow[aria-checked="true"] .fsw::after{background:#1d221c}
 
 /* Abnahme: iPhone-Layout auf breiten Fenstern (600–959px) – Satzspiegel statt 100 Zeichen pro Zeile */
 @media (min-width:600px) and (max-width:959px){ #entry .entry{padding-left:max(24px, calc((100% - 640px) / 2));padding-right:max(24px, calc((100% - 640px) / 2))} }
-html.night .btn.ghost{box-shadow:0 0 0 1px rgba(242,243,239,.3) inset} /* Abnahme: Rahmen im Nachtmodus sichtbar */
+html.night .btn.ghost{box-shadow:0 0 0 1px rgba(244,239,229,.3) inset} /* Abnahme: Rahmen im Nachtmodus sichtbar */
 
 /* ---------- Verlässlichkeit im Alltag (G) ---------- */
 /* leises Zeichen am Regler-Symbol: Abgleich ist länger her oder hat nicht geklappt */
-.setbtn .syncdot{position:absolute;top:9px;right:8px;width:6px;height:6px;border-radius:50%;background:#c27a52;opacity:0;pointer-events:none;transition:opacity var(--t3) var(--ease)}
+.setbtn .syncdot{position:absolute;top:9px;right:8px;width:6px;height:6px;border-radius:50%;background:var(--linen);opacity:0;pointer-events:none;transition:opacity var(--t3) var(--ease)}
 .setbtn .syncdot.on{opacity:.95}
 .note.syncwarn{margin:0 0 14px;color:var(--ink2);font-style:italic;font-family:'Newsreader',Georgia,serif;font-size:16px}
 /* „Gesichert“ neben dem Speicherpunkt */

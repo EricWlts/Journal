@@ -97,7 +97,7 @@ export default (test, h) => {
   test('Kopf: Ecken unter dem Kopf tragen denselben Verlauf wie das Stück darüber (Morgen, Abend)', async ({ page, errors }) => {
     await h.seed(page, days(60, 2, [new Date().getFullYear(), new Date().getMonth(), new Date().getDate()])); await page.waitForTimeout(400); await hideRail(page);
     let n = 0;
-    for (const stage of ['morgen', 'abend']) {
+    for (const stage of ['tag', 'daemmerung']) {
       await pin(page, stage);
       for (const y of [250, 400, 800]) {
         await scrollTo(page, y); await page.waitForTimeout(150);

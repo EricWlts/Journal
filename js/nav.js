@@ -326,9 +326,9 @@ function applyLight() {
 function setTheme() {
   const tc = document.querySelector('meta[name="theme-color"]'); if (!tc) return;
   const night = document.documentElement.classList.contains('night');
-  const HEAD = { morgen: '#222a31', tag: '#27302b', abend: '#2a211c', spaet: '#0f1210' }; /* Ton des dunklen Kopfs je Lichtstufe (Zielwert, kein Zwischenwert des Übergangs) */
-  let c = night ? '#0b0d0a' : HEAD[document.documentElement.dataset.light] || '#27302b';
-  if (isDesktop()) c = $('app').classList.contains('a4') ? (night ? '#060705' : '#161a14') : getComputedStyle(document.documentElement).getPropertyValue('--paper').trim() || '#eeece6';
+  const HEAD = { tag: '#24211d', daemmerung: '#2a211c', abend: '#1c1815', spaet: '#181512' }; /* Ton des dunklen Kopfs je Lichtstufe (Zielwert, kein Zwischenwert des Übergangs) */
+  let c = night ? '#0d0b09' : HEAD[document.documentElement.dataset.light] || '#24211d';
+  if (isDesktop()) c = $('app').classList.contains('a4') ? (night ? '#070605' : '#1a1613') : getComputedStyle(document.documentElement).getPropertyValue('--paper').trim() || '#e6dece';
   if (tc.content !== c) tc.content = c;
 }
 window.addEventListener('resize', () => setTheme());
