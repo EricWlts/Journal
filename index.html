@@ -110,6 +110,7 @@ try { var L = localStorage.getItem('journal.light') || 'auto', R = document.docu
       </div>
       <div class="ebody" id="eBody" contenteditable="true" lang="de" role="textbox" aria-multiline="true" aria-label="Eintrag – die erste Zeile ist der Titel" data-ph="Was möchtest du festhalten?" spellcheck="true"></div>
       <div class="ephotos" id="ePhotos"></div>
+      <div class="etrouble" id="eTrouble" role="alert" hidden></div>
     </div>
     <button class="emem" id="eMem" data-act="memtoggle" hidden><span class="mk">Heute vor einem Jahr</span><span class="mt2" id="eMemT"></span><span class="mx" id="eMemX"></span><span class="mw" id="eMemW"></span></button>
     <button class="floatbtn" data-act="entryback" id="entryBtn" aria-label="Zurück"><svg class="i-back" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5.5M11 6l-6 6 6 6"/></svg></button>
@@ -138,7 +139,7 @@ try { var L = localStorage.getItem('journal.light') || 'auto', R = document.docu
       <div class="sect">
         <h2>Abgleich</h2>
         <p>iPhone und MacBook gleichen ihre Einträge über ein privates GitHub-Repository ab, das nur dir gehört. Neue Einträge erscheinen automatisch auf dem anderen Gerät.</p>
-        <p class="note syncwarn" id="syncWarn" role="status" hidden></p>
+        <div class="note syncwarn" id="syncWarn" role="status" hidden></div>
         <label class="field"><span>Repository</span><input id="syncRepo" placeholder="EricWlts/journal-daten" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
         <label class="field"><span>Zugangsschlüssel</span><input id="syncToken" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
         <div class="btns"><button class="btn" data-act="syncsave">Verbinden</button><button class="btn ghost" data-act="syncnow">Jetzt abgleichen</button></div>

@@ -20,7 +20,14 @@ function syncHint() {
   const h = Sync.health(), dot = $('syncDot'), btn = dot && dot.closest('.setbtn'), w = $('syncWarn');
   if (dot) { dot.classList.toggle('on', !!h); dot.dataset.kind = h ? h.kind : ''; }
   if (btn) btn.setAttribute('aria-label', h ? 'Einstellungen – ' + h.text : 'Einstellungen');
-  if (w) { w.hidden = !h; w.textContent = h ? h.text : ''; }
+  if (w) {
+    const k = h ? h.kind : (Sync.on() && !navigator.onLine ? 'offline' : '');
+    const html = k === 'offline' ? troubleHTML('Gerade kein Netz. Deine Einträge sind sicher auf diesem Gerät.', 'Erneut versuchen', 'syncretry')
+      : k === '401' ? troubleHTML('Der Zugangsschlüssel ist abgelaufen. Erstelle auf GitHub einen neuen und füge ihn hier ein.', 'Schlüssel ersetzen', 'keyreplace') : '';
+    w.hidden = !h && !k;
+    if (html) { if (w.dataset.k !== k) w.innerHTML = html; } else { w.textContent = h ? h.text : ''; }
+    w.dataset.k = html ? k : '';
+  }
 }
 function flashSecured() { // 2 s leise „Gesichert“ neben dem Speicherpunkt
   const t = $('savedTxt'); if (!t || S.stack[S.stack.length - 1] !== 'entry') return;
@@ -62,7 +69,7 @@ const Sync = {
     if (!kind) return null;
     const since = last ? sinceText(last) + ' nicht abgeglichen.' : 'Noch nicht abgeglichen.';
     const text = {
-      offline: since + ' Kein Netz – sobald du wieder online bist, gleicht die App von selbst ab.',
+      offline: 'Gerade kein Netz. Deine Einträge sind sicher auf diesem Gerät.',
       '401': 'Der Zugangsschlüssel ist abgelaufen. Erstelle auf GitHub einen neuen und füge ihn unten ein.',
       '403': 'Der Zugangsschlüssel hat keinen Zugriff auf das Repository. Prüfe auf GitHub, ob „Contents: Read and write“ gesetzt ist.',
       '404': 'Das Repository wurde nicht gefunden. Prüfe unten die Schreibweise (Konto/Name).',
@@ -101,7 +108,7 @@ const Sync = {
   },
   async run(verbose) {
     if (!this.on()) return;
-    if (!navigator.onLine) { if (verbose) this.status(this.errorText({})); return; }
+    if (!navigator.onLine) { if (verbose) this.status(this.errorText({})); syncHint(); return; }
     if (this.busy) { this.again = true; return; }
     this.busy = true;
     try {

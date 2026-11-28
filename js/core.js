@@ -18,6 +18,11 @@ const dayKeyOf = (d) => keyOf(new Date(+d - DAY_SHIFT));
 const today = () => parseKey(dayKeyOf(new Date()));
 const isDesktop = () => window.matchMedia('(min-width: 960px)').matches;
 const typing = () => { const a = document.activeElement; return a && !a.closest('#hapL') && (a.isContentEditable || a.tagName === 'INPUT' || a.tagName === 'TEXTAREA'); };
+/* Störfall: ein ruhiger Satz + ein bis zwei Textknöpfe; act = „name“ oder „name:arg“ (arg landet in data-arg) */
+function troubleHTML(text, label, act, label2, act2) {
+  const btn = (l, a) => { const p = String(a).split(':'); return '<button type="button" class="tbtn" data-act="' + p[0] + '"' + (p[1] ? ' data-arg="' + p[1] + '"' : '') + '>' + l + '</button>'; };
+  return '<div class="trouble"><p>' + text + '</p><div class="tact">' + btn(label, act) + (label2 ? btn(label2, act2) : '') + '</div></div>';
+}
 function toast(msg, opt) { // opt: { act: 'Rückgängig', fn, ms } – Knopf im Hinweis (z. B. Löschen rückgängig)
   const t = $('toast'); t.textContent = msg; t.classList.add('show'); t.classList.toggle('act', !!(opt && opt.act));
   if (opt && opt.act) { const b = document.createElement('button'); b.type = 'button'; b.className = 'toastbtn'; b.textContent = opt.act; b.addEventListener('click', () => { clearTimeout(toast._t); t.classList.remove('show', 'act'); opt.fn(); }); t.appendChild(b); }

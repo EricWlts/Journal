@@ -5,7 +5,7 @@ async function readZip(file) {
   const buf = new Uint8Array(await file.arrayBuffer()); const dv = new DataView(buf.buffer);
   let eocd = -1;
   for (let i = buf.length - 22; i >= Math.max(0, buf.length - 65557); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
-  if (eocd < 0) throw new Error('Keine gültige ZIP-Datei.');
+  if (eocd < 0) throw Object.assign(new Error('Keine gültige ZIP-Datei.'), { wrong: true });
   let count = dv.getUint16(eocd + 10, true), cd = dv.getUint32(eocd + 16, true);
   if (cd === 0xffffffff || count === 0xffff) { // ZIP64
     const loc = eocd - 20;
@@ -74,7 +74,7 @@ $('fileDayOne').addEventListener('change', async (ev) => {
     note.textContent = 'Lese die Datei …';
     const zip = await readZip(file);
     const jsons = zip.names.filter((n) => /\.json$/i.test(n) && n.split('/').length <= 2 && !/(^|\/)(photos|videos|audios|pdfs)\//i.test(n) && !/(^|\/)__MACOSX\//.test(n));
-    if (!jsons.length) throw new Error('In der ZIP-Datei wurde keine Day-One-JSON-Datei gefunden.');
+    if (!jsons.length) throw Object.assign(new Error('In der ZIP-Datei wurde keine Day-One-JSON-Datei gefunden.'), { wrong: true });
     const photoFiles = new Map(); // md5 -> name
     for (const n of zip.names) { const m = n.match(/(?:^|\/)photos\/([0-9a-f]{32})\.([a-z0-9]+)$/i); if (m) photoFiles.set(m[1].toLowerCase(), n); }
     let nEntries = 0, nPhotos = 0; const all = [];
@@ -106,7 +106,8 @@ $('fileDayOne').addEventListener('change', async (ev) => {
     toast('Import fertig');
   } catch (err) {
     console.error(err);
-    note.textContent = 'Das hat nicht geklappt: ' + (err && err.message ? err.message : err);
+    if (err && (err.wrong || err instanceof SyntaxError)) note.innerHTML = troubleHTML('Diese Datei ist keine Day-One-Sicherung (ZIP mit JSON).', 'Andere Datei wählen', 'pickfile:fileDayOne');
+    else note.textContent = 'Das hat nicht geklappt: ' + (err && err.message ? err.message : err);
   }
 });
 
@@ -150,7 +151,7 @@ $('fileBackup').addEventListener('change', async (ev) => {
   const note = $('noteBackup');
   try {
     const data = JSON.parse(await file.text());
-    if (data.app !== 'journal' || !Array.isArray(data.entries)) throw new Error('Das ist keine Sicherung dieser App.');
+    if (data.app !== 'journal' || !Array.isArray(data.entries)) throw Object.assign(new Error('Das ist keine Sicherung dieser App.'), { wrong: true });
     note.textContent = 'Lade Sicherung …';
     const local = new Map(); for (const x of S.entries.concat(Array.isArray(S.trash) ? S.trash : [])) local.set(x.id, x);
     const take = []; let nNew = 0, nNewer = 0;
@@ -175,7 +176,10 @@ $('fileBackup').addEventListener('change', async (ev) => {
     if (Array.isArray(S.trash)) S.trash = S.trash.filter((x) => !ids.has(x.id)).concat(take.filter((e) => e.deleted));
     reindex(); renderHome();
     note.textContent = take.length + (take.length === 1 ? ' Eintrag' : ' Einträge') + ' übernommen.'; toast('Sicherung geladen'); renderAbout();
-  } catch (err) { note.textContent = 'Das hat nicht geklappt: ' + (err.message || err); }
+  } catch (err) {
+    if (err && (err.wrong || err instanceof SyntaxError)) note.innerHTML = troubleHTML('Diese Datei ist keine Journal-Sicherung.', 'Andere Datei wählen', 'pickfile:fileBackup');
+    else note.textContent = 'Das hat nicht geklappt: ' + (err.message || err);
+  }
 });
 async function renderAbout() {
   syncHint();

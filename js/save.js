@@ -27,6 +27,32 @@ function draftFor(k) {
   return { id: null, date: k, created: d.toISOString(), title: '', text: '', photos: [], source: 'app' };
 }
 let saveTimer = null;
+/* ---------- voller Speicher: ruhiger Satz im Blatt, Text bleibt erhalten ---------- */
+const isQuota = (err) => !!err && (err.name === 'QuotaExceededError' || (err.inner && err.inner.name === 'QuotaExceededError') || /quota/i.test(err.message || ''));
+function keepDraft(e) { try { localStorage.setItem('journal.draft', JSON.stringify({ id: e.id, date: e.date, created: e.created, modified: new Date().toISOString(), title: e.title, text: e.text, photos: e.photos || [], source: e.source || 'app' })); } catch (x) {} }
+function dropDraft(e) { try { const d = JSON.parse(localStorage.getItem('journal.draft') || 'null'); if (d && d.id === e.id) localStorage.removeItem('journal.draft'); } catch (x) {} }
+async function restoreDraft() { // beim Start: ein geretteter Entwurf wird wieder zum Eintrag, sobald der Speicher es erlaubt
+  let d; try { d = JSON.parse(localStorage.getItem('journal.draft') || 'null'); } catch (x) {}
+  if (!d || !d.id) return;
+  const old = Sync.find ? S.entries.concat(S.trash || []).find((x) => x.id === d.id) : null;
+  if (old && sigOf(old) === sigOf(d)) { localStorage.removeItem('journal.draft'); return; }
+  const e = old || d; if (old) { old.title = d.title; old.text = d.text; old.photos = d.photos; }
+  e._dirty = true; e.modified = d.modified;
+  try { await DB.put('entries', e); localStorage.removeItem('journal.draft'); e._savedSig = sigOf(e); } catch (x) { return; }
+  if (!old) { S.entries.push(e); S.entries.sort((a, b) => (b.created > a.created ? 1 : -1)); }
+  reindex(); S.homeDirty = true;
+}
+function showFull() {
+  const b = $('eTrouble'); b.innerHTML = troubleHTML('Der Speicher dieses Geräts ist voll. Dein Text ist noch hier – sichere ihn, bevor du das Blatt schließt.', 'Text kopieren', 'copytext', 'Sicherung speichern', 'backup'); b.hidden = false;
+}
+async function copyEntryText() {
+  const e = S.cur; if (!e) return;
+  const txt = (e.title || '') + (e.text ? '\n' + e.text : '');
+  try { await navigator.clipboard.writeText(txt); toast('Text kopiert'); return; } catch (x) {}
+  const body = $('eBody'), r = document.createRange(); r.selectNodeContents(body); const s = getSelection(); s.removeAllRanges(); s.addRange(r); // Notlösung: Text markieren
+  try { if (document.execCommand('copy')) { toast('Text kopiert'); return; } } catch (x) {}
+  toast('Text markiert – bitte selbst kopieren');
+}
 function saveMark(st) {
   const d = $('saveDot'); clearTimeout(saveMark.t);
   if (!st) { d.className = 'savedot'; return; }
@@ -71,15 +97,20 @@ function saveEntry(e, leave) {
         if (st.leave) { st.leave = false; if (!hasContent(e)) { await trashEmpty(e); break; } } // leeres Blatt verlassen: letzte Fassung still in den Papierkorb
         if (!hasContent(e)) break; // leer getippt: die gespeicherte Fassung nicht überschreiben – sie geht beim Verlassen in den Papierkorb
         if (sigOf(e) === e._savedSig) break; // nichts geändert
-        let done = false;
-        for (let i = 0; i < 4 && !done; i++) {
+        let done = false, full = false;
+        for (let i = 0; i < 4 && !done && !full; i++) {
           if (i) await wait([500, 1500, 4000][i - 1]);
           if (e.deleted) break;
           const sig = sigOf(e); e.modified = new Date().toISOString(); e._dirty = true;
-          try { await DB.put('entries', e); e._savedSig = sig; done = true; } catch (err) { console.error(err); }
+          try { await DB.put('entries', e); e._savedSig = sig; done = true; } catch (err) { console.error(err); full = isQuota(err); }
         }
         if (e.deleted) break;
-        if (!done) { if (S.cur === e) saveMark('error'); toast('Nicht gespeichert – neuer Versuch beim nächsten Tippen'); break; }
+        if (!done) { // Text bleibt im Blatt und in S.cur; bei vollem Speicher zusätzlich als Entwurf in localStorage (Notnagel)
+          if (full) { e._unsaved = true; keepDraft(e); if (S.cur === e) { saveMark('error'); showFull(); } else toast('Der Speicher dieses Geräts ist voll. Ein Eintrag ist noch nicht gesichert.'); }
+          else { if (S.cur === e) saveMark('error'); toast('Nicht gespeichert – neuer Versuch beim nächsten Tippen'); }
+          break;
+        }
+        dropDraft(e); delete e._unsaved; if (S.cur === e) $('eTrouble').hidden = true;
         if (S.cur === e && !st.again) saveMark('saved');
         Sync.soon(); S.homeDirty = true; if (isDesktop()) renderHomeSoon();
       } while (st.again);
@@ -130,7 +161,7 @@ function renderTrash() {
 }
 let homeTimer = null;
 function renderHomeSoon() { clearTimeout(homeTimer); homeTimer = setTimeout(renderHome, 400); }
-function openEntry(e, dir) { S.cur = e; if (e._savedSig === undefined) e._savedSig = sigOf(e); renderEntry(dir); }
+function openEntry(e, dir) { S.cur = e; $('eTrouble').hidden = true; if (e._unsaved) showFull(); if (e._savedSig === undefined && !e._unsaved) e._savedSig = sigOf(e); renderEntry(dir); }
 function openEntryById(id) { const e = S.entries.find((x) => x.id === id); if (e) { go('entry'); openEntry(e); } }
 function openDay(k) {
   S.navList = null;

@@ -12,7 +12,7 @@ export default (test, h) => {
     ok(await page.evaluate(() => document.getElementById('syncWarn').hidden), 'Hinweis ohne Abgleich sichtbar');
   });
 
-  for (const [kind, expect] of [['401', /abgelaufen/], ['403', /Contents/], ['404', /nicht gefunden/], ['offline', /Kein Netz/], ['old', /nicht abgeglichen/]]) {
+  for (const [kind, expect] of [['401', /abgelaufen/], ['403', /Contents/], ['404', /nicht gefunden/], ['offline', /kein Netz/i], ['old', /nicht abgeglichen/]]) {
     test('Alltag: Abgleich-Zeichen und Satz bei ' + kind, async ({ page, device }) => {
       await page.waitForFunction(() => Sync.meta.last, null, { timeout: 8000 });
       ok(!(await dotOn(page)), 'Zeichen trotz erfolgreichem Abgleich');
@@ -39,7 +39,7 @@ export default (test, h) => {
     ok(await dotOn(page), 'Zeichen nach 401 fehlt');
     await page.evaluate(() => { Sync.api = () => Promise.reject(new TypeError('Failed to fetch')); });
     await page.evaluate(() => Sync.run());
-    ok(await page.evaluate(() => Sync.meta.err.kind === 'offline' && /Kein Netz/.test(Sync.health().text)), 'Offline nicht erkannt');
+    ok(await page.evaluate(() => Sync.meta.err.kind === 'offline' && /kein Netz/i.test(Sync.health().text)), 'Offline nicht erkannt');
     await page.evaluate(() => { Sync.api = window.__api; });
     await page.evaluate(() => Sync.run());
     ok(await page.evaluate(() => !Sync.meta.err), 'Fehler nach Erfolg nicht gelöscht');

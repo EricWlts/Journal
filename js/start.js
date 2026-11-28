@@ -3,7 +3,7 @@
 /* ---------- start ---------- */
 (async function start() {
   try { await DB.open(); splitEntries(await DB.all('entries')); } catch (e) { console.error(e); toast('Speicher nicht verfügbar'); }
-  reindex();
+  reindex(); await restoreDraft().catch(() => {});
   const t = today(); S.cal.y = S.side.y = t.getFullYear(); S.cal.m = S.side.m = t.getMonth();
   renderHome();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { renderWeek(); renderSide(); });

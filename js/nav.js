@@ -243,6 +243,11 @@ document.addEventListener('click', (ev) => {
   else if (a === 'syncsave') Sync.connect($('syncRepo').value, $('syncToken').value);
   else if (a === 'syncnow') Sync.run(true);
   else if (a === 'backup') exportBackup();
+  else if (a === 'syncretry') Sync.run(true);
+  else if (a === 'keyreplace') { const t = $('syncToken'); t.scrollIntoView({ block: 'center' }); t.focus({ preventScroll: true }); }
+  else if (a === 'copytext') copyEntryText();
+  else if (a === 'clearq') { $('dq').value = ''; dqRun(); $('dq').focus({ preventScroll: true }); }
+  else if (a === 'pickfile') { const f = $(b.dataset.arg); if (f) f.click(); }
 });
 function deskSearch(open) { // Mac und iPhone: das Suchfeld wächst aus der Lupe, der Kopf (Monat/Woche/Jahr) bleibt sichtbar und leuchtet
   S.dsearch = open; $('home').classList.toggle('searching', open); $('dq').tabIndex = open ? 0 : -1; clearTimeout(S.dqT);

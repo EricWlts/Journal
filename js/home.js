@@ -33,7 +33,7 @@ function renderHome() {
   const L = $('list'); let listHTML;
   if (q) { // Suche am Mac: Treffer erscheinen direkt in der Seitenleiste
     const hits = allHits.slice(0, 300);
-    S.deskHits = hits; let pv = null, html = hits.length ? '<div class="hitcount kicker">' + allHits.length + ' Treffer insgesamt</div>' : '<p class="qempty">Dazu steht hier noch nichts.</p>', last = '';
+    S.deskHits = hits; let pv = null, html = hits.length ? '<div class="hitcount kicker">' + allHits.length + ' Treffer insgesamt</div>' : '' + troubleHTML('Dazu steht hier noch nichts.', 'Suche leeren', 'clearq') + '', last = '';
     for (const e of hits) { const mk = e.date.slice(0, 7); if (mk !== last) { const d = parseKey(e.date); html += (last ? '</div>' : '') + '<div class="mgroup"><div class="sep kicker" data-month="' + mk + '">' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + '</div>'; last = mk; pv = null; } html += rowHTML(e, pv); pv = e; }
     if (last) html += '</div>';
     listHTML = html;
