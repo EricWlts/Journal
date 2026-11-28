@@ -115,7 +115,7 @@ function pulseToday(tr) {
     if (!dot.isConnected) return;
     const ring = document.createElement('span'); ring.className = 'todaypulse'; if (dot.matches('.yd, .yz i')) { ring.style.position = 'absolute'; dot.style.position = 'relative'; }
     dot.appendChild(ring);
-    ring.animate([{ transform: 'scale(1)', opacity: 0.6 }, { transform: 'scale(2)', opacity: 0 }], { duration: 1100, delay: 120, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)', fill: 'both' }).onfinish = () => ring.remove();
+    ring.animate([{ transform: 'scale(1)', opacity: 0.6 }, { transform: 'scale(2)', opacity: 0 }], { duration: 820, delay: 120, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)', fill: 'both' }).onfinish = () => ring.remove();
   });
 }
 function weekToToday() { // iPhone: Heute – eingeklappt durch die Wochen, aufgeklappt durch die Monate (Daumenkino), danach läuft der Ring einmal um heute
@@ -278,13 +278,13 @@ function hmMove(dir, after, col) {
   const order = (c) => (dir > 0 ? c.col : 6 - c.col) + c.row * 0.35;
   for (const c of cells(clone)) {
     const from = 'translate3d(' + dx + 'px,0,0)', tx = roll ? 'translate3d(' + dx + 'px,' + (-dir * 10) + 'px,0)' : 'translate3d(' + (dx - dir * 12) + 'px,0,0)';
-    c.dot.animate([{ opacity: dop, transform: from, filter: 'blur(0)' }, { opacity: 0, transform: tx, filter: 'blur(2px)' }], { duration: 220, delay: order(c) * 14, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' });
+    c.dot.animate([{ opacity: dop, transform: from, filter: 'blur(0)' }, { opacity: 0, transform: tx, filter: 'blur(2px)' }], { duration: 160, delay: order(c) * 14, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' });
   }
   for (const c of cells(np)) {
     const tx = roll ? 'translate3d(0,' + (dir * 12) + 'px,0)' : 'translate3d(' + (dir * 16) + 'px,0,0)';
-    c.dot.animate([{ opacity: 0, transform: tx, filter: 'blur(1.5px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 600, delay: 80 + order(c) * 28, easing: E, fill: 'backwards' });
+    c.dot.animate([{ opacity: 0, transform: tx, filter: 'blur(1.5px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 550, delay: 80 + order(c) * 28, easing: E, fill: 'backwards' });
   }
-  if (after) setTimeout(after, 260);
+  if (after) setTimeout(after, 280);
   setTimeout(() => { ghost.remove(); trackBusy = false; }, 720);
 }
 const CAM = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg>';

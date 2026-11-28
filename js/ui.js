@@ -163,7 +163,7 @@ for (const v of ['home', 'calendar', 'entry', 'settings']) {
     if (mode !== 'x' || !S.yr) { mode = null; return; }
     const dx = (e.changedTouches ? e.changedTouches[0].clientX : lx) - x0; mode = null;
     if (!trackBusy && (Math.abs(dx) > 70 || Math.abs(v) > 0.5)) yrMove(dx < 0 ? 1 : -1);
-    else { const l = $('yearlay'), d = l.style.getPropertyValue('--dx') || '0px', o = l.style.getPropertyValue('--do') || '1'; reset(); l.querySelectorAll('.yz').forEach((c) => c.animate([{ transform: 'translate3d(' + d + ',0,0)', opacity: o }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' })); }
+    else { const l = $('yearlay'), d = l.style.getPropertyValue('--dx') || '0px', o = l.style.getPropertyValue('--do') || '1'; reset(); l.querySelectorAll('.yz').forEach((c) => c.animate([{ transform: 'translate3d(' + d + ',0,0)', opacity: o }, { transform: 'none', opacity: 1 }], { duration: 550, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' })); }
   };
   home.addEventListener('touchend', end, { passive: true }); home.addEventListener('touchcancel', () => { mode = null; reset(); }, { passive: true });
 })();
@@ -402,11 +402,11 @@ function scrollListTo(id, gentle) { // Wischen/Pfeile: Eintrag wandert nach oben
   function apply(nh, snap) {
     const f = full(); h = Math.max(0, Math.min(f, nh));
     cal.classList.toggle('snapping', !!snap);
-    if (h >= f && snap) { cal.style.height = f + 'px'; clearTimeout(apply.t); apply.t = setTimeout(() => { if (h >= full()) { cal.classList.remove('snapping'); cal.style.height = ''; } }, 470); }
+    if (h >= f && snap) { cal.style.height = f + 'px'; clearTimeout(apply.t); apply.t = setTimeout(() => { if (h >= full()) { cal.classList.remove('snapping'); cal.style.height = ''; } }, 570); }
     else if (h >= f) { cal.style.height = ''; }
     else cal.style.height = h + 'px';
     const p = f ? h / f : 1;
-    inner.style.transition = snap ? 'opacity .45s var(--sheet)' : 'none';
+    inner.style.transition = snap ? 'opacity .55s var(--sheet)' : 'none';
     inner.style.opacity = String(Math.max(0, (p - 0.25) / 0.75).toFixed(3));
     $('home').classList.toggle('cal-in', h <= 0.5);
     updateTitle();
@@ -442,9 +442,9 @@ function scrollListTo(id, gentle) { // Wischen/Pfeile: Eintrag wandert nach oben
     const target = inner.offsetHeight - sc.offsetHeight + finalSc, from = cal.getBoundingClientRect().height;
     cal.classList.remove('snapping'); cal.style.height = from + 'px'; void cal.offsetWidth;
     cal.classList.add('snapping'); cal.style.height = target + 'px'; h = target;
-    inner.style.transition = 'opacity .45s var(--sheet)'; inner.style.opacity = '1';
+    inner.style.transition = 'opacity .55s var(--sheet)'; inner.style.opacity = '1';
     $('home').classList.remove('cal-in'); updateTitle();
-    clearTimeout(apply.t); apply.t = setTimeout(() => { cal.classList.remove('snapping'); cal.style.height = ''; h = full(); }, 520);
+    clearTimeout(apply.t); apply.t = setTimeout(() => { cal.classList.remove('snapping'); cal.style.height = ''; h = full(); }, 570);
   };
   $('homeTitle').addEventListener('click', () => {
     if (!isDesktop()) { if (S.yr) yrLeave(S.hm.m); else S.monthToggle(); return; } // iPhone: Woche ⇄ Monat, im Jahr zurück

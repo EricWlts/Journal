@@ -96,10 +96,10 @@ function setCount(el, a, b) { // „2/7“ – geänderte Ziffern rollen einzeln
   const [pa, pb] = prev.split('/'), up = +na !== +pa ? +na > +pa : +(nb || 0) >= +(pb || 0), d = up ? 1 : -1;
   const roll = (nodes, o, n) => nodes.forEach((ch, i) => {
     const j = o.length - (n.length - i), oc = j >= 0 ? o[j] : ''; if (oc === n[i]) return;
-    ch.firstChild && ch.animate([{ transform: 'translate3d(0,' + (d * 0.5) + 'em,0)', opacity: 0, filter: 'blur(1.5px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 460, delay: (nodes.length - 1 - i) * 40, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'backwards' });
+    ch.firstChild && ch.animate([{ transform: 'translate3d(0,' + (d * 0.5) + 'em,0)', opacity: 0, filter: 'blur(1.5px)' }, { transform: 'none', opacity: 1, filter: 'blur(0)' }], { duration: 550, delay: (nodes.length - 1 - i) * 40, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'backwards' });
     if (oc) {
       const g = document.createElement('span'); g.className = 'chold'; g.textContent = oc; ch.appendChild(g);
-      g.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate3d(0,' + (-d * 0.5) + 'em,0)', opacity: 0, filter: 'blur(1.5px)' }], { duration: 240, delay: (nodes.length - 1 - i) * 40, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' }).onfinish = () => g.remove();
+      g.animate([{ transform: 'none', opacity: 1 }, { transform: 'translate3d(0,' + (-d * 0.5) + 'em,0)', opacity: 0, filter: 'blur(1.5px)' }], { duration: 280, delay: (nodes.length - 1 - i) * 40, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' }).onfinish = () => g.remove();
     }
   });
   const kids = [...el.children], ofEl = el.querySelector('.of');

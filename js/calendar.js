@@ -109,7 +109,7 @@ function yrLeave(m) {
   yearPrep(lay, m); yrPill();
   if (!same) { zoomVars(mp, m, g, ov); mp.classList.add('zmo', 'zhide'); void wk.offsetHeight; }
   wk.classList.remove('yr'); home.classList.remove('yr'); lay.classList.add('pre'); mp.classList.remove('zhide');
-  S.yrT = setTimeout(() => { S.yrT = 0; wk.classList.remove('yrt'); home.classList.remove('ylock'); yrIdle(); }, 1250); // Scrollen bleibt bis zum Ende der Animation gesperrt
+  S.yrT = setTimeout(() => { S.yrT = 0; wk.classList.remove('yrt'); home.classList.remove('ylock'); yrIdle(); }, 1100); // Scrollen bleibt bis zum Ende der Animation gesperrt
 }
 function yrIdle() { clearTimeout(yrIdle.t); if (isDesktop()) return; yrIdle.t = setTimeout(() => { if (!S.yr && !S.yrT) yrPhoneLayer(); }, 700); } // Ebene vorab bauen: der erste Frame nach dem Tipp kommt sofort
 function yrToggle() { // Kalendersymbol: Woche/Monat → Jahr, im Jahr zurück (iPhone); die Jahresebene braucht den Listenanfang
@@ -131,8 +131,8 @@ function yrMove(dir, toY) { // Jahreswechsel im Kopf: Tage wie beim Monat als We
   S.hm = { y, m: st.m, sel: y === t.getFullYear() && st.m === t.getMonth() ? keyOf(t) : null };
   hmStats(); animTitle(S.weekTitle, dir, false); renderHomeMonth(); yrPill();
   const np = $('yearlay'), E = 'cubic-bezier(0.32, 0.72, 0, 1)', ord = (c) => { const r = c.getBoundingClientRect(), col = Math.max(0, Math.min(6, r.left / (wk.clientWidth || 390) * 6)); return dir > 0 ? col : 6 - col; };
-  ghost.querySelectorAll('.yz').forEach((c) => c.animate([{ opacity: dop, transform: 'translate3d(' + dx + 'px,0,0)' }, { opacity: 0, transform: 'translate3d(' + (dx - dir * 12) + 'px,0,0)' }], { duration: 220, delay: ord(c) * 14, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' }));
-  np.querySelectorAll('.yz').forEach((c) => c.animate([{ opacity: 0, transform: 'translate3d(' + (dir * 16) + 'px,0,0)' }, { opacity: 1, transform: 'none' }], { duration: 600, delay: 80 + ord(c) * 28, easing: E, fill: 'backwards' }));
+  ghost.querySelectorAll('.yz').forEach((c) => c.animate([{ opacity: dop, transform: 'translate3d(' + dx + 'px,0,0)' }, { opacity: 0, transform: 'translate3d(' + (dx - dir * 12) + 'px,0,0)' }], { duration: 160, delay: ord(c) * 14, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' }));
+  np.querySelectorAll('.yz').forEach((c) => c.animate([{ opacity: 0, transform: 'translate3d(' + (dir * 16) + 'px,0,0)' }, { opacity: 1, transform: 'none' }], { duration: 550, delay: 80 + ord(c) * 28, easing: E, fill: 'backwards' }));
   setTimeout(() => { ghost.remove(); trackBusy = false; }, 720);
 }
 function yrToday() { // Daumenkino durch die Jahre (ab 3 Schritten), dann landet die Welle

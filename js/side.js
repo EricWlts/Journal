@@ -57,12 +57,12 @@ function animTitle(label, dir, vertical) { // Monat gleitet seitlich, Jahr rollt
     /* wie die Tage: das alte Wort wird in Laufrichtung weggewischt, das neue in derselben Richtung aufgedeckt */
     const vw = !useX, outT = useX ? 'translate3d(' + (-d * 6) + 'px,0,0)' : 'translate3d(0,' + (-d * 0.12) + 'em,0)', inT = useX ? 'translate3d(' + (d * 10) + 'px,0,0)' : 'translate3d(0,' + (d * 0.16) + 'em,0)';
     wipe(el, false, d, vw, 240);
-    el.animate([{ transform: 'none' }, { transform: outT }], { duration: 240, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }).onfinish = () => {
+    el.animate([{ transform: 'none' }, { transform: outT }], { duration: 280, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }).onfinish = () => {
       if (el.dataset.to !== txt) return;
       el.getAnimations().forEach((a) => a.cancel());
       el.textContent = txt; placeStat();
       const w = wipe(el, true, d, vw, 680);
-      el.animate([{ transform: inT, filter: 'blur(1.5px)' }, { transform: 'none', filter: 'blur(0)' }], { duration: 680, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'backwards' });
+      el.animate([{ transform: inT, filter: 'blur(1.5px)' }, { transform: 'none', filter: 'blur(0)' }], { duration: 550, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'backwards' });
       w.onfinish = () => { w.cancel(); unmask(el); };
     };
   }
@@ -133,21 +133,21 @@ function sideMove(dir, next, ms, after) {
     for (const c of cells(clone)) {
       const from = 'translate3d(' + dx + 'px,0,0)', tx = roll ? 'translate3d(' + dx + 'px,' + (-dir * 10) + 'px,0)' : 'translate3d(' + (dx - dir * 12) + 'px,0,0)';
       c.dot.animate([{ opacity: dop, transform: from, filter: blur(0) }, { opacity: 0, transform: tx, filter: blur(2) }],
-        { duration: 220, delay: order(c) * 14, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' });
+        { duration: 160, delay: order(c) * 14, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' });
     }
     for (const c of nc) {
       const tx = roll ? 'translate3d(0,' + (dir * 12) + 'px,0)' : 'translate3d(' + (dir * 16) + 'px,0,0)';
       c.dot.animate([{ opacity: 0, transform: tx, filter: blur(1.5) }, { opacity: 1, transform: 'none', filter: blur(0) }],
-        { duration: 600, delay: 80 + order(c) * 28, easing: E, fill: 'backwards' });
+        { duration: 550, delay: 80 + order(c) * 28, easing: E, fill: 'backwards' });
     }
   } else if (fx === 'roll') {
-    ghost.animate([{ opacity: o0, transform: 'translate3d(' + off + 'px,0,0)' }, { opacity: 0, transform: 'translate3d(' + off + 'px,' + (-dir * 34) + 'px,0)' }], { duration: 180, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
-    np.animate([{ opacity: 0, transform: 'translate3d(0,' + (dir * 38) + 'px,0)' }, { opacity: 1, transform: 'none' }], { duration: 540, delay: 150, easing: E, fill: 'backwards' });
+    ghost.animate([{ opacity: o0, transform: 'translate3d(' + off + 'px,0,0)' }, { opacity: 0, transform: 'translate3d(' + off + 'px,' + (-dir * 34) + 'px,0)' }], { duration: 160, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
+    np.animate([{ opacity: 0, transform: 'translate3d(0,' + (dir * 38) + 'px,0)' }, { opacity: 1, transform: 'none' }], { duration: 550, delay: 150, easing: E, fill: 'backwards' });
   } else {
-    ghost.animate([{ opacity: o0, transform: 'translate3d(' + off + 'px,0,0)' }, { opacity: 0, transform: 'translate3d(' + (off - dir * 18) + 'px,0,0)' }], { duration: 260, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)', fill: 'forwards' });
-    np.animate([{ opacity: 0, transform: 'translate3d(' + (dir * 22) + 'px,0,0)' }, { opacity: 1, transform: 'none' }], { duration: 620, delay: 90, easing: E, fill: 'backwards' });
+    ghost.animate([{ opacity: o0, transform: 'translate3d(' + off + 'px,0,0)' }, { opacity: 0, transform: 'translate3d(' + (off - dir * 18) + 'px,0,0)' }], { duration: 280, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)', fill: 'forwards' });
+    np.animate([{ opacity: 0, transform: 'translate3d(' + (dir * 22) + 'px,0,0)' }, { opacity: 1, transform: 'none' }], { duration: 550, delay: 90, easing: E, fill: 'backwards' });
   }
-  if (after) setTimeout(after, 260);
+  if (after) setTimeout(after, 280);
   setTimeout(() => { ghost.remove(); trackBusy = false; }, 720);
 }
 function sideToday() {
@@ -199,7 +199,7 @@ function markToday() { // „Heute“: erst wenn die Welle den heutigen Tag abge
     if (!dot.isConnected) return;
     const ring = document.createElement('span'); ring.className = 'todaypulse'; if (dot.matches('.yd, .yz i')) { ring.style.position = 'absolute'; dot.style.position = 'relative'; }
     dot.appendChild(ring);
-    ring.animate([{ transform: 'scale(1)', opacity: 0.6 }, { transform: 'scale(2)', opacity: 0 }], { duration: 1100, delay: 120, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)', fill: 'both' }).onfinish = () => ring.remove();
+    ring.animate([{ transform: 'scale(1)', opacity: 0.6 }, { transform: 'scale(2)', opacity: 0 }], { duration: 820, delay: 120, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)', fill: 'both' }).onfinish = () => ring.remove();
   });
 }
 function setSideMode(mode, y, m) {
@@ -243,7 +243,7 @@ function sideZoom(mode, y, m) {
   if (z) {
     if (z.toYear !== toYear && (m == null || m === z.m) && (y == null || y === S.side.y)) { // mitten im Zoom noch einmal getippt: von hier aus zurück
       z.toYear = toYear; S.side.mode = mode; sideZoomApply(z); renderSide(true);
-      clearTimeout(z.t); z.t = setTimeout(sideZoomEnd, 1250); return;
+      clearTimeout(z.t); z.t = setTimeout(sideZoomEnd, 1100); return;
     }
     sideZoomEnd();
   }
@@ -255,7 +255,7 @@ function sideZoom(mode, y, m) {
   const g = yearGeo('d', sideLW());
   const zz = { ghost, surfM, surfY, toYear: !toYear, m: S.side.m, built: mode, t: 0 };
   zInit([surfY, surfM], () => { yearPrep(surfY, S.side.m); zoomVars(surfM, S.side.m, g, ov); surfM.classList.add('zmo'); sideZoomApply(zz); }); // Ausgangslage ohne Übergang
-  zz.toYear = toYear; sideZoomApply(zz); zz.t = setTimeout(sideZoomEnd, 1250); S.sz = zz;
+  zz.toYear = toYear; sideZoomApply(zz); zz.t = setTimeout(sideZoomEnd, 1100); S.sz = zz;
 }
 /* Wechsel Monat ⇄ Jahr (Kalender-Ansicht): alter Inhalt zoomt weg und blendet aus, neuer zoomt aus der Gegenrichtung herein */
 function morphSwap(track, zoomOut, render) {
@@ -266,9 +266,9 @@ function morphSwap(track, zoomOut, render) {
   render();
   if (still) return;
   const ease = 'cubic-bezier(0.32, 0.72, 0, 1)';
-  ghost.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(' + (zoomOut ? 0.92 : 1.08) + ')' }], { duration: 260, easing: ease, fill: 'forwards' }).onfinish = () => ghost.remove();
+  ghost.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(' + (zoomOut ? 0.92 : 1.08) + ')' }], { duration: 280, easing: ease, fill: 'forwards' }).onfinish = () => ghost.remove();
   const np = track.children[1];
-  if (np) np.animate([{ opacity: 0, transform: 'scale(' + (zoomOut ? 1.06 : 0.94) + ')' }, { opacity: 1, transform: 'scale(1)' }], { duration: 420, delay: 60, easing: ease, fill: 'backwards' });
+  if (np) np.animate([{ opacity: 0, transform: 'scale(' + (zoomOut ? 1.06 : 0.94) + ')' }, { opacity: 1, transform: 'scale(1)' }], { duration: 550, delay: 60, easing: ease, fill: 'backwards' });
 }
 function selectCalDay(k) {
   S.cal.sel = k;

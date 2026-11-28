@@ -142,15 +142,15 @@
       } else if (track.id === 'weektrack') { // zurückgleiten
         const p = track.children[1], x = p.style.getPropertyValue('--dx') || '0px', o = parseFloat(p.style.getPropertyValue('--do')) || 1;
         p.classList.remove('dragging'); p.style.removeProperty('--dx'); p.style.removeProperty('--do');
-        p.querySelectorAll('.wday .dot, .mday .dot').forEach((d) => d.animate([{ transform: 'translate3d(' + x + ',0,0)', opacity: o }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }));
+        p.querySelectorAll('.wday .dot, .mday .dot').forEach((d) => d.animate([{ transform: 'translate3d(' + x + ',0,0)', opacity: o }, { transform: 'none', opacity: 1 }], { duration: 550, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }));
       } else {
-        track.style.transition = 'transform .38s var(--sheet)'; track.style.transform = 'translate3d(' + trackX(track) + 'px,0,0)';
-        for (const el of (track.id === 'caltrack' ? [$('calStats'), $('calTitle')] : [$('weekStat')])) { el.style.transition = 'opacity .38s var(--ease)'; el.style.opacity = ''; }
+        track.style.transition = 'transform .28s var(--sheet)'; track.style.transform = 'translate3d(' + trackX(track) + 'px,0,0)';
+        for (const el of (track.id === 'caltrack' ? [$('calStats'), $('calTitle')] : [$('weekStat')])) { el.style.transition = 'opacity .28s var(--ease)'; el.style.opacity = ''; }
       }
     } else if (m === 'entry') {
       const el = $('entryInner'); const dir = dx < 0 ? 1 : -1;
       const ok = dir > 0 ? canNext : canPrev;
-      el.style.transition = 'transform .3s var(--sheet), opacity .3s var(--sheet)';
+      el.style.transition = 'transform .28s var(--sheet), opacity .28s var(--sheet)';
       if (ok && (Math.abs(projX) > W * 0.4 && Math.sign(projX) === Math.sign(dx))) {
         el.style.transform = 'translate3d(' + (dir > 0 ? -W * 0.35 : W * 0.35) + 'px,0,0)'; el.style.opacity = '0';
         setTimeout(() => { el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; adjacent(dir); requestAnimationFrame(() => { el.style.transition = ''; }); }, 170);
@@ -168,9 +168,9 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   svg.getAnimations().forEach((a) => a.cancel());
   svg.animate([{ transform: 'rotate(0deg) scale(.84)' }, { transform: 'rotate(100deg) scale(1.08)', offset: 0.55 }, { transform: 'rotate(90deg) scale(1)' }],
-    { duration: 620, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+    { duration: 550, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
   const r = document.createElement('span'); r.className = 'newring'; b.appendChild(r);
-  r.animate([{ transform: 'scale(.7)', opacity: 0.55 }, { transform: 'scale(1.9)', opacity: 0 }], { duration: 760, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }).onfinish = () => r.remove();
+  r.animate([{ transform: 'scale(.7)', opacity: 0.55 }, { transform: 'scale(1.9)', opacity: 0 }], { duration: 820, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }).onfinish = () => r.remove();
 });
 
 /* Seite (Mac): Klick in den Text oder ⌘N spannt das Blatt als hochkante Seite in die Mitte; Esc oder ein Klick ins Dunkel löst es wieder */
@@ -222,17 +222,23 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
     try { await navigator.clipboard.writeText(md); toast('Als Markdown kopiert'); } catch (err) { toast('Kopieren nicht möglich'); }
   }
   const cancelPress = () => { clearTimeout(LP.tp); clearTimeout(LP.tm); if (LP.ph === 'press') { LP.ph = 'idle'; if (LP.row) LP.row.classList.remove('lp-press'); LP.row = null; } };
-  const unscaled = (row) => { const r = row.getBoundingClientRect(), w = row.offsetWidth, h = row.offsetHeight; return { left: r.left + r.width / 2 - w / 2, top: r.top + r.height / 2 - h / 2, width: w, height: h, s: w ? r.width / w : 1 }; };
-  const put = (el, g) => { el.style.top = g.top + 'px'; el.style.left = g.left + 'px'; el.style.width = g.width + 'px'; el.style.height = g.height + 'px'; };
+  const put = (el, g) => { el.style.top = g.top + 'px'; el.style.left = g.left + 'px'; el.style.width = g.width + 'px'; el.style.height = g.height + 'px'; }; // nur Ruhelage setzen, nie animiert
+  const setTf = (v) => { LP.pv.style.transform = v; LP.sh.style.transform = v; };
+  function cardState(row, g) { // Vorschau in Kartengröße: Lage und Größe nur per transform (translate + scale von oben links), Rundung elliptisch ausgleichen
+    const r = row.getBoundingClientRect(), pv = LP.pv, sx = (r.width / g.width) || 1, sy = (r.height / g.height) || 1, rad = parseFloat(getComputedStyle(row).borderTopLeftRadius) || 0;
+    setTf('translate3d(' + (r.left - g.left).toFixed(2) + 'px,' + (r.top - g.top).toFixed(2) + 'px,0) scale(' + sx.toFixed(5) + ',' + sy.toFixed(5) + ')');
+    pv.style.setProperty('--rx', (1 / sx).toFixed(5)); pv.style.setProperty('--ry', (1 / sy).toFixed(5));
+    pv.style.borderRadius = (rad / sx).toFixed(2) + 'px / ' + (rad / sy).toFixed(2) + 'px'; pv.style.backgroundColor = sfBg(row);
+  }
   function geo() { // Zielgröße der Vorschau und Platz des Menüs
     const ar = app.getBoundingClientRect(), W = ar.width, H = innerHeight, mh = 3 * 49 + 2, pw = Math.min(W - 32, 440);
     const ph = Math.max(180, Math.min(H * 0.46, 400, H - mh - 12 - 100)), total = ph + 12 + mh, top = Math.max(48, (H - total) / 2 - 8), left = ar.left + (W - pw) / 2;
     return { top, left, width: pw, height: ph, mtop: top + ph + 12, mw: Math.min(282, pw), mleft: left + pw - Math.min(282, pw) };
   }
   function build(e, row) {
-    const d = parseKey(e.date), p = parts(e), dim = document.createElement('div'), pv = document.createElement('div'), menu = document.createElement('div');
+    const d = parseKey(e.date), p = parts(e), dim = document.createElement('div'), pv = document.createElement('div'), sh = document.createElement('div'), menu = document.createElement('div');
     dim.className = 'lp-dim off'; dim.setAttribute('aria-hidden', 'true');
-    pv.className = 'lp-pv'; pv.setAttribute('role', 'dialog'); pv.setAttribute('aria-label', 'Vorschau: ' + p.ti);
+    sh.className = 'lp-sh'; sh.setAttribute('aria-hidden', 'true'); pv.className = 'lp-pv'; pv.setAttribute('role', 'dialog'); pv.setAttribute('aria-label', 'Vorschau: ' + p.ti);
     pv.innerHTML = '<div class="inner"><div class="lp-hd"><span class="lp-dn">' + d.getDate() + '</span><span class="lp-dl"><b>' + WDLONG[d.getDay()].toUpperCase() + '</b><i>' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() +
       '</i></span></div><div class="lp-ti">' + esc(p.ti) + '</div><div class="lp-tx">' + esc(p.tx.slice(0, 900)) + '</div></div>';
     menu.className = 'lp-menu off'; menu.setAttribute('role', 'menu');
@@ -240,22 +246,21 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
       '</button><button class="lp-mi danger" role="menuitem" data-m="del">Löschen …' + IC.del + '</button>';
     dim.addEventListener('click', () => close()); menu.addEventListener('click', (ev) => { const b = ev.target.closest('[data-m]'); if (b) pick(b.dataset.m); });
     pv.addEventListener('click', () => { if (LP.ph === 'closing') show(); });
-    document.body.append(dim, pv, menu); LP.dim = dim; LP.pv = pv; LP.menu = menu;
+    document.body.append(dim, pv, sh, menu); LP.dim = dim; LP.pv = pv; LP.sh = sh; LP.menu = menu;
   }
   function show() { // Vorschau offen (auch: mitten im Schließen wieder getippt – kehrt von der aktuellen Stelle um)
     clearTimeout(LP.tf); LP.after = null; LP.ph = 'open';
     const g = geo(), pv = LP.pv, menu = LP.menu;
-    put(pv, g); pv.style.transform = ''; pv.style.borderRadius = ''; pv.style.backgroundColor = ''; pv.style.opacity = '';
+    put(pv, g); put(LP.sh, g); setTf(''); pv.style.borderRadius = ''; pv.style.backgroundColor = ''; pv.style.opacity = '';
     pv.classList.remove('small', 'pre', 'closing', 'gone'); if (rm()) pv.classList.add('in');
     menu.style.top = g.mtop + 'px'; menu.style.left = g.mleft + 'px'; menu.style.width = g.mw + 'px'; menu.classList.remove('off'); LP.dim.classList.remove('off');
   }
   function peek(row) {
     const id = row.dataset.id, e = S.entries.find((x) => x.id === id); if (!e || !row.isConnected) { cancelPress(); return; }
     LP.ph = 'open'; LP.id = id; LP.row = row; LP.hold = true; LP.until = 0; clearTimeout(LP.tp);
-    const u = unscaled(row), cs = getComputedStyle(row), bg = sfBg(row), rad = cs.borderTopLeftRadius;
-    build(e, row); const pv = LP.pv;
+    build(e, row); const pv = LP.pv, g = geo();
     if (rm()) { pv.classList.add('rm'); row.style.transition = 'none'; row.classList.remove('lp-press'); row.style.visibility = 'hidden'; void pv.offsetWidth; show(); return; }
-    pv.classList.add('small', 'pre'); sfRep(pv, row); put(pv, u); pv.style.borderRadius = rad; pv.style.backgroundColor = bg; pv.style.transform = 'scale(' + u.s + ')';
+    pv.classList.add('small', 'pre'); sfRep(pv, row); put(pv, g); put(LP.sh, g); cardState(row, g);
     row.style.transition = 'none'; row.classList.remove('lp-press'); row.style.visibility = 'hidden';
     void pv.offsetWidth; void row.offsetWidth; row.style.transition = '';
     show(); pv.classList.remove('pre');
@@ -263,7 +268,7 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
   function finish() {
     clearTimeout(LP.tf); const row = LP.row, a = LP.after; LP.after = null;
     if (row) { row.style.visibility = ''; row.style.transition = ''; }
-    for (const k of ['dim', 'pv', 'menu']) { if (LP[k]) LP[k].remove(); LP[k] = null; }
+    for (const k of ['dim', 'pv', 'sh', 'menu']) { if (LP[k]) LP[k].remove(); LP[k] = null; }
     LP.ph = 'idle'; LP.row = null; LP.hold = false; LP.until = 0; if (a) a();
   }
   function close(after) { // Menü zuerst weg, Vorschau und Hintergrund laufen mit derselben Kurve zurück, Kartenkopie blendet im Flug ein
@@ -271,10 +276,10 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
     LP.ph = 'closing'; LP.after = after || null; const pv = LP.pv, row = LP.row;
     LP.menu.classList.add('off'); LP.dim.classList.add('off');
     const ok = !rm() && row && row.isConnected && (() => { const r = row.getBoundingClientRect(); return r.width > 0 && r.bottom > 60 && r.top < innerHeight - 20; })();
-    if (!ok) { pv.classList.add('gone'); pv.classList.remove('in'); LP.tf = setTimeout(finish, 190); return; }
-    const u = unscaled(row); if (!pv.querySelector('.rep')) sfRep(pv, row);
-    pv.classList.add('small', 'closing'); put(pv, u); pv.style.transform = ''; pv.style.borderRadius = getComputedStyle(row).borderTopLeftRadius; pv.style.backgroundColor = sfBg(row);
-    LP.tf = setTimeout(finish, 570);
+    if (!ok) { pv.classList.add('gone'); pv.classList.remove('in'); LP.tf = setTimeout(finish, 200); return; }
+    const g = geo(); if (!pv.querySelector('.rep')) sfRep(pv, row);
+    pv.classList.add('small', 'closing'); put(pv, g); put(LP.sh, g); cardState(row, g);
+    LP.tf = setTimeout(finish, 600);
   }
   function pick(m) {
     const id = LP.id, e = S.entries.find((x) => x.id === id); LP.until = 0;
@@ -362,12 +367,12 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
       if (p && p.classList.contains('dragging')) { // losgelassen, ohne zu blättern: die Tage gleiten zurück
         const dx = p.style.getPropertyValue('--dx') || '0px', dop = p.style.getPropertyValue('--do') || '1';
         p.classList.remove('dragging'); p.style.removeProperty('--dx'); p.style.removeProperty('--do');
-        p.querySelectorAll('.wday .dot, .mgrid .dot, .yd, .yz').forEach((d) => d.animate([{ transform: 'translate3d(' + dx + ',0,0)', opacity: dop }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }));
+        p.querySelectorAll('.wday .dot, .mgrid .dot, .yd, .yz').forEach((d) => d.animate([{ transform: 'translate3d(' + dx + ',0,0)', opacity: dop }, { transform: 'none', opacity: 1 }], { duration: 550, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }));
       }
-      tr.style.transition = 'transform .4s var(--sheet)'; tr.style.transform = 'translate3d(' + trackX(tr) + 'px,0,0)'; g.acc = 0; return;
+      tr.style.transition = 'transform .28s var(--sheet)'; tr.style.transform = 'translate3d(' + trackX(tr) + 'px,0,0)'; g.acc = 0; return;
     }
     if (g.area !== 'entry') return;
-    const el = $('entryInner'); el.style.transition = 'transform .36s var(--sheet), opacity .36s var(--sheet)'; el.style.transform = ''; el.style.opacity = '';
+    const el = $('entryInner'); el.style.transition = 'transform .28s var(--sheet), opacity .28s var(--sheet)'; el.style.transform = ''; el.style.opacity = '';
     setTimeout(() => { if (!g || g.fired || !g.acc) el.style.transition = ''; }, 380); g.acc = 0;
   }
   window.addEventListener('wheel', (e) => {

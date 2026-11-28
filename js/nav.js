@@ -6,7 +6,7 @@ function minStack() { return isDesktop() ? 2 : 1; }
 function applyStack() {
   const top = S.stack[S.stack.length - 1];
   if (top !== 'entry' && SF.on && !SF.closing) sfReset();
-  if (!isDesktop()) { const ap = $('app'); clearTimeout(SF.at); if (top === 'entry') ap.classList.add('sfx'); else SF.at = setTimeout(() => { if (S.stack[S.stack.length - 1] !== 'entry' && !SF.on) ap.classList.remove('sfx', 'card'); }, 1100); }
+  if (!isDesktop()) { const ap = $('app'); clearTimeout(SF.at); if (top === 'entry') ap.classList.add('sfx'); else SF.at = setTimeout(() => { if (S.stack[S.stack.length - 1] !== 'entry' && !SF.on) ap.classList.remove('sfx', 'card'); }, 800); }
   for (const v of VIEWS) {
     const el = $(v); const i = S.stack.lastIndexOf(v);
     el.classList.remove('is-top', 'is-under', 'is-off', 'dragging'); el.style.transform = '';
@@ -40,9 +40,10 @@ function back() {
     $('settings').classList.add('leaving');
     back.lt = setTimeout(() => {
       back.busy = false; setTimeout(() => $('settings').classList.remove('leaving'), 600);
-      S.stack.pop(); const e = $('entry'); e.classList.remove('returning'); void e.offsetWidth; e.classList.add('returning');
+      S.stack.pop(); const e = $('entry'); e.classList.remove('retin'); e.classList.add('returning'); // Abschnitte stehen unsichtbar bereit und steigen per Übergang ein
       applyStack(); if (S.homeDirty) renderHome();
-      clearTimeout(back.rt); back.rt = setTimeout(() => e.classList.remove('returning'), 1000);
+      void e.offsetWidth; e.classList.add('retin'); e.classList.remove('returning');
+      clearTimeout(back.rt); back.rt = setTimeout(() => e.classList.remove('retin'), 800);
     }, 300);
     return;
   }
@@ -113,7 +114,7 @@ function sfOpen(row, id) { // true, wenn die Karte zum Blatt wächst
   const ent = $('entry'), sf = $('sf'), app = $('app'), H = app.clientHeight, r = row.getBoundingClientRect();
   if (r.bottom < 60 || r.top > H - 20 || !r.width) return false;
   SF.on = true; SF.running = true; SF.closing = false; clearTimeout(SF.t);
-  SF.t = setTimeout(sfSettle, 1400); // Netz schon vor der Vorbereitung: bleibt etwas hängen, endet es hier
+  SF.t = setTimeout(sfSettle, 1000); // Netz schon vor der Vorbereitung: bleibt etwas hängen, endet es hier
   try {
     ent.classList.remove('rst'); sfCl(['fx', 'nt']); app.classList.add('sfx', 'card');
     go('entry'); openEntry(e);
@@ -122,7 +123,7 @@ function sfOpen(row, id) { // true, wenn die Karte zum Blatt wächst
     void ent.offsetWidth; void sf.offsetWidth; // Karte steht – ab hier läuft die Bewegung
     sfCl(null, ['nt', 'pre']);
   } catch (err) { console.warn(err); sfEnd(); if (S.stack[S.stack.length - 1] !== 'entry') { go('entry'); openEntry(e); } return true; }
-  SF.t = setTimeout(sfSettle, 880);
+  SF.t = setTimeout(sfSettle, 620);
   return true;
 }
 function sfClose() { // Zurück-Knopf oder Runterziehen: zur Karte des Eintrags, sonst nach unten
@@ -130,7 +131,7 @@ function sfClose() { // Zurück-Knopf oder Runterziehen: zur Karte des Eintrags,
   if (SF.closing || isDesktop() || S.stack[S.stack.length - 1] !== 'entry') return;
   if (typing()) document.activeElement.blur();
   if (!sfMotion()) { back(); return; }
-  SF.closing = true; SF.on = true; SF.running = false; clearTimeout(SF.t); SF.t = setTimeout(sfEnd, 1400); // Netz
+  SF.closing = true; SF.on = true; SF.running = false; clearTimeout(SF.t); SF.t = setTimeout(sfEnd, 1000); // Netz
   const settled = !ent.classList.contains('fx'), under = $(S.stack[S.stack.length - 2]);
   app.classList.add('sfx', 'card'); ent.classList.remove('rst');
   if (settled) sfCl(['fx', 'nt']);
@@ -152,14 +153,14 @@ function sfClose() { // Zurück-Knopf oder Runterziehen: zur Karte des Eintrags,
   if (settled) { void ent.offsetWidth; void sf.offsetWidth; }
   sfCl(['closing'], ['nt', 'drag', 'far']);
   ent.style.transform = ''; sf.style.transform = '';
-  SF.t = setTimeout(sfEnd, 860);
+  SF.t = setTimeout(sfEnd, 620);
 }
 function sfReopen() { // mitten im Schließen wieder getippt: das Blatt kehrt von der aktuellen Stelle um (Übergänge laufen von dort weiter)
   const ent = $('entry'); if (!SF.closing) return;
   clearTimeout(SF.t); SF.closing = false; SF.running = true;
   S.stack.push('entry'); applyStack();
   sfCl(null, ['closing', 'down']); ent.style.transform = ''; $('sf').style.transform = '';
-  SF.t = setTimeout(sfSettle, 880);
+  SF.t = setTimeout(sfSettle, 620);
 }
 $('entry').addEventListener('mousedown', (ev) => { if (SF.closing) ev.preventDefault(); }, true); // kein Fokus (Tastatur), wenn das Blatt nur umkehren soll
 $('entry').addEventListener('click', (ev) => { if (SF.closing) { ev.preventDefault(); ev.stopPropagation(); sfReopen(); } }, true);
@@ -181,7 +182,7 @@ function sfDragEnd(ent, under, commit) {
   if (commit) { sfClose(); return; }
   sfCl(null, ['drag', 'far']); under.classList.remove('dragging');
   ent.style.transform = ''; $('sf').style.transform = ''; under.style.transform = ''; under.style.removeProperty('--dim');
-  clearTimeout(SF.t); SF.t = setTimeout(sfEnd, 900);
+  clearTimeout(SF.t); SF.t = setTimeout(sfEnd, 650);
 }
 
 /* ---------- actions ---------- */
@@ -261,7 +262,7 @@ function setRow(row, x, snap) {
   row.classList.toggle('snap', !!snap); row.style.setProperty('--sx', x + 'px');
   row.classList.toggle('is-open', x < 0); S.openRow = x < 0 ? row : null;
 }
-function closeRow() { const r = S.openRow; if (!r) return; S.openRow = null; r.classList.add('snap'); r.style.setProperty('--sx', '0px'); setTimeout(() => r.classList.remove('is-open'), 420); }
+function closeRow() { const r = S.openRow; if (!r) return; S.openRow = null; r.classList.add('snap'); r.style.setProperty('--sx', '0px'); setTimeout(() => r.classList.remove("is-open"), 570); }
 function askDelete(id) {
   const e = S.entries.find((x) => x.id === id); if (!e) return;
   S.pendingDel = id; const d = parseKey(e.date);
@@ -269,7 +270,7 @@ function askDelete(id) {
   const c = $('confirm'); c.hidden = false; void c.offsetWidth; c.classList.add('show');
   setTimeout(() => c.querySelector('[data-act="canceldel"].btn').focus({ preventScroll: true }), 60);
 }
-function closeConfirm() { const c = $('confirm'); c.classList.remove('show'); S.pendingDel = null; setTimeout(() => { if (!c.classList.contains('show')) c.hidden = true; }, 480); }
+function closeConfirm() { const c = $('confirm'); c.classList.remove('show'); S.pendingDel = null; setTimeout(() => { if (!c.classList.contains('show')) c.hidden = true; }, 570); }
 async function deleteEntry(id) {
   const e = S.entries.find((x) => x.id === id); if (!e) return;
   haptic();
@@ -279,10 +280,10 @@ async function deleteEntry(id) {
     if (document.activeElement) document.activeElement.blur();
     clearTimeout(saveTimer); e._savedSig = sigOf(e); S.cur = null; closedSheet = true; sfReset();
     S.stack.pop(); applyStack(); if (S.homeDirty) renderHome(); if (e && e.date) setTimeout(() => hmFollow(e.date), 380); if (S.stack.includes('calendar')) renderCalendar();
-    await new Promise((r) => setTimeout(r, 480));
+    await new Promise((r) => setTimeout(r, 570));
   }
   const rows = [...document.querySelectorAll('.row[data-id="' + CSS.escape(id) + '"]')];
-  for (const r of rows) { r.style.overflow = 'hidden'; r.animate([{ height: r.offsetHeight + 'px', opacity: 1 }, { height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px', borderBottomWidth: '0px' }], { duration: 380, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' }); }
+  for (const r of rows) { r.style.overflow = 'hidden'; r.animate([{ height: r.offsetHeight + 'px', opacity: 1 }, { height: '0px', opacity: 0, paddingTop: '0px', paddingBottom: '0px', borderBottomWidth: '0px' }], { duration: 280, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' }); }
   S.openRow = null;
   await new Promise((r) => setTimeout(r, rows.length ? 360 : 0));
   await trashEntry(e);
@@ -320,7 +321,7 @@ function markFx() { document.querySelectorAll('.fxseg button').forEach((x) => x.
 try { S.fx = localStorage.getItem('journal.fx') || 'fade'; } catch (e) { S.fx = 'fade'; }
 markW(); loadImp();
 markFx();
-function hideCtx() { const c = $('ctxmenu'); c.classList.remove('show'); S.ctxId = null; setTimeout(() => { if (!c.classList.contains('show')) c.hidden = true; }, 180); }
+function hideCtx() { const c = $('ctxmenu'); c.classList.remove('show'); S.ctxId = null; setTimeout(() => { if (!c.classList.contains('show')) c.hidden = true; }, 300); }
 document.addEventListener('contextmenu', (e) => { // Mac: Rechtsklick auf einen Eintrag
   const row = e.target.closest && e.target.closest('#list .row'); if (!row || !isDesktop()) return;
   e.preventDefault(); S.ctxId = row.dataset.id; const c = $('ctxmenu'); c.hidden = false;
