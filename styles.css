@@ -1012,10 +1012,12 @@ html.night ::selection{background:rgba(194,122,82,.22)}
 .edate,.row .wd,.row .mt,.otd .go{font-variant-numeric:lining-nums proportional-nums}
 .ebody{font-variant-numeric:oldstyle-nums}
 .title,.stickytitle,.entry .title,h1,h2,h3{text-wrap:balance}
-.ebody,.row .ex,.otd .ti,p{text-wrap:pretty}
+.row .ex,.otd .ti,p{text-wrap:pretty}
+/* K · Schreibfeld: einfacher Umbruch, keine Silbentrennung – immer (nicht nur bei Fokus). Mit pretty/hyphens:auto bricht Safari bei jedem Tastendruck den ganzen Absatz neu um. */
+.ebody,.ebody *{text-wrap:wrap;hyphens:manual;-webkit-hyphens:manual}
 
 /* Schritt 6 · Das Blatt „Schlicht“: kein Titelfeld – die erste Zeile ist der Titel; Buchsatz in Newsreader */
-.ebody{font-family:'Newsreader', Georgia, serif;font-optical-sizing:auto;font-size:17px;line-height:1.6;color:#2b2722;font-kerning:normal;font-variant-numeric:oldstyle-nums proportional-nums;hyphens:auto;-webkit-hyphens:auto;margin-top:22px}
+.ebody{font-family:'Newsreader', Georgia, serif;font-optical-sizing:auto;font-size:17px;line-height:1.6;color:#2b2722;font-kerning:normal;font-variant-numeric:oldstyle-nums proportional-nums;margin-top:22px}
 html.night .ebody{color:#d3d9d1}
 .ebody > div + div{margin-top:1.05em}
 .ebody > div.bl,.ebody > div.bl + div{margin-top:0} /* Leerzeile im Text: wirkt wie ein Absatz, nicht doppelt */
