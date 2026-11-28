@@ -194,9 +194,33 @@ function monthPanelHTML(st) {
   }
   return h + '</div>';
 }
+/* Jahreslinie: Kupfer „bis heute“ (--yp) und heller Abschnitt für den gezeigten Monat (.ym, nur transform: --mx = Beginn, --ms = Länge, je in Monaten à 31 Tagen; --yd = Tage des Jahres) */
+const yDays = (y) => ((y % 4 === 0 && y % 100 !== 0) || y % 400 === 0 ? 366 : 365);
+function updateYearLine() {
+  const now = new Date(), y = now.getFullYear(), y0 = new Date(y, 0, 1), days = yDays(y);
+  const doy = Math.floor((now - y0) / 864e5) + 1, yp = ((now - y0) / 864e5 / days * 100).toFixed(2) + '%';
+  document.querySelectorAll('.yline').forEach((l) => { l.style.setProperty('--yp', yp); l.title = 'Tag ' + doy + ' von ' + days; });
+}
+const YM = { y: null, m: 0, linked: false, k: '' };
+const ymBox = (y, m) => ({ s: Math.round((new Date(y, m, 1) - new Date(y, 0, 1)) / 864e5), n: daysIn(y, m), d: yDays(y) });
+function ymApply(s, n, d) { // nur schreiben, wenn sich etwas ändert (kein Layout, nur Variablen)
+  const k = s.toFixed(3) + '|' + n.toFixed(3) + '|' + d; if (k === YM.k) return; YM.k = k;
+  document.querySelectorAll('.yline').forEach((l) => { l.style.setProperty('--mx', (s / 31).toFixed(4)); l.style.setProperty('--ms', (n / 31).toFixed(4)); l.style.setProperty('--yd', d); });
+}
+function yMonthShow(y, m) { // gezeigter Monat (iPhone: Kopf, Mac: Seitenleiste) – gleitet per Zeit-Übergang an den neuen Platz
+  YM.y = y; YM.m = m; if (YM.linked) return; const b = ymBox(y, m); ymApply(b.s, b.n, b.d);
+}
+function yMonthLink(cur, next, p) { // an die Scrollposition gekoppelt (ohne Zeit-Übergang); cur = null löst die Kopplung
+  const on = !!cur, ls = document.querySelectorAll('.yline');
+  if (!on) { if (YM.linked) { YM.linked = false; ls.forEach((l) => { l.classList.remove('ymL'); }); if (YM.y != null) yMonthShow(YM.y, YM.m); } return; }
+  const pm = (lb) => { const [mn, yy] = lb.split('|'), m = MONTHS.indexOf(mn); return m < 0 ? null : ymBox(+yy, m); };
+  const a = pm(cur); if (!a) return; const b = (next && pm(next)) || a, q = next ? p : 0;
+  if (!YM.linked) { YM.linked = true; ls.forEach((l) => l.classList.add('ymL')); }
+  ymApply(a.s + (b.s - a.s) * q, a.n + (b.n - a.n) * q, a.d);
+}
 function renderHomeMonth() { // Monat als Startseite: drei Felder (vorher · jetzt · nachher), eingeklappt sind es Wochen
   const hm = S.hm, col = hmCollapsed();
-  hmStats();
+  hmStats(); yMonthShow(hm.y, hm.m);
   if (S.updateHomeTitle) S.updateHomeTitle(); else $('homeTitle').innerHTML = titleHTML(MONTHS[hm.m], hm.y);
   $('weektrack').innerHTML = monthPanelHTML(hmNext(-1, col)) + monthPanelHTML(hm) + monthPanelHTML(hmNext(1, col));
   resetTrack($('weektrack'));

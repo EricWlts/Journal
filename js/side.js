@@ -20,6 +20,7 @@ function renderSide(keepPanels) {
     resetTrack($('sctrack')); updateSideSel(); } // Auswahlring auch nach dem Wochenwechsel (z. B. Sonntag) sofort wieder setzen
   $('sidecal').classList.toggle('is-week', mode === 'week'); $('sidecal').classList.toggle('is-year', mode === 'year'); ySegSync(); $('home').classList.toggle('side-week', mode === 'week');
   const ref = weekRef(w);
+  if (mode !== 'year') yMonthShow(mode === 'week' ? ref.getFullYear() : y, mode === 'week' ? ref.getMonth() : m);
   S.sideTitle = mode === 'week' ? MONTHS[ref.getMonth()] + '|' + ref.getFullYear() : (mode === 'month' ? MONTHS[m] : 'Das Jahr') + '|' + y;
   const mon = weekStart(w), sun = new Date(mon); sun.setDate(mon.getDate() + 6);
   const first = mode === 'week' ? mon : mode === 'month' ? new Date(y, m, 1) : new Date(y, 0, 1);

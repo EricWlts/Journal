@@ -27,5 +27,6 @@
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {}); });
   }
-  let lastDay = keyOf(today()); setInterval(() => { const k = keyOf(today()); if (k !== lastDay) { lastDay = k; renderHome(); } }, 60000);
+  let lastDay = keyOf(today()); setInterval(() => { const k = keyOf(today()); if (k !== lastDay) { lastDay = k; renderHome(); updateYearLine(); } }, 60000);
+  updateYearLine(); setInterval(updateYearLine, 5 * 60 * 1000);
 })();

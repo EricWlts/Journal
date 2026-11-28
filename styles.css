@@ -92,6 +92,11 @@ label:focus-within{outline:2px solid var(--olive);outline-offset:2px}
 .yline{position:relative;height:1px;background:var(--nline);--yp:50%}
 .yline::before{content:'';position:absolute;left:0;top:0;height:1px;width:var(--yp);background:color-mix(in srgb, var(--yc) 70%, transparent)}
 .yline::after{content:'';position:absolute;top:-3px;left:var(--yp);width:1px;height:7px;background:var(--yc)}
+.yline .ym{position:absolute;left:0;top:-1px;height:3px;width:calc(31 / var(--yd, 365) * 100%);border-radius:2px;background:rgba(242,243,239,.55);pointer-events:none;transform-origin:0 50%;
+  transform:translateX(calc(var(--mx, 0) * 100%)) scaleX(var(--ms, 1));transition:transform var(--t4) var(--sheet), opacity var(--t2) var(--ease)}
+.yline.ymL .ym{transition:opacity var(--t2) var(--ease);will-change:transform} /* an die Scrollposition gekoppelt: kein Zeit-Übergang */
+html.night .yline .ym{background:rgba(242,243,239,.38)}
+#home.yr .yline .ym,#sidecal.is-year .yline .ym{opacity:0}
 .ylinew{position:sticky;top:calc(var(--safe-t) + var(--tb, 80px));z-index:6;height:16px;background:var(--head);padding:8px 24px 0;box-sizing:border-box} /* Jahreslinie (PLAN 7): kupfern bis heute, mit Marke */
 .ylinew .yrmini{top:-2px;margin-top:0;z-index:3}
 .weekwrap{position:sticky;top:calc(var(--safe-t) + var(--tb, 80px) + 44px);z-index:5;height:48px;background:linear-gradient(var(--head), var(--head)) 0 0 / 100% 48px no-repeat;overflow-x:clip;overflow-y:visible;touch-action:pan-y;--p:1;transition:height var(--t3) var(--sheet)} /* Woche zuerst: im Leerlauf ist der Kopf nur die Wochenzeile (48px) */

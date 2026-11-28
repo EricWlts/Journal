@@ -277,7 +277,7 @@ function linkTitle(next, p) {
     if (stuck && $('list').getBoundingClientRect().top < edge) { link = listMonthAt(edge); if (link.cur) label = link.cur; }
     S.listLinked = !!(stuck && link.cur && link.p !== undefined && $('list').getBoundingClientRect().top < edge);
     if (label && label !== shown) { shown = label; if (setTitleNow(label)) fitStuck(stuck); }
-    linkTitle(link.next, link.p);
+    linkTitle(link.next, link.p); yMonthLink(S.listLinked ? link.cur : null, link.next, link.p);
   }
   home.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
   S.updateHomeTitle = () => { shown = ''; update(); };
@@ -415,6 +415,7 @@ function scrollListTo(id, gentle) { // Wischen/Pfeile: Eintrag wandert nach oben
       S.listTitle = link && link.cur ? link.cur : null;
       S.updateHomeTitleSoft && S.updateHomeTitleSoft();
       if (link) linkTitle(link.next, link.p);
+      yMonthLink(link && link.cur ? link.cur : null, link && link.next, link ? link.p : 0);
     });
   }
   function settle() { // nach dem Loslassen sanft ganz ein- oder ausfahren
