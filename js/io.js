@@ -105,7 +105,7 @@ $('fileDayOne').addEventListener('change', async (ev) => {
     note.textContent = nEntries + (nEntries === 1 ? ' Eintrag' : ' Einträge') + ' und ' + nPhotos + (nPhotos === 1 ? ' Foto' : ' Fotos') + ' übernommen.'; renderAbout();
     toast('Import fertig');
   } catch (err) {
-    console.error(err);
+    logErr(err);
     if (err && (err.wrong || err instanceof SyntaxError)) note.innerHTML = troubleHTML('Diese Datei ist keine Day-One-Sicherung (ZIP mit JSON).', 'Andere Datei wählen', 'pickfile:fileDayOne');
     else note.textContent = 'Das hat nicht geklappt: ' + (err && err.message ? err.message : err);
   }
@@ -126,6 +126,76 @@ async function exportBackup() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   note.textContent = 'Sicherung gespeichert: ' + name;
+}
+/* ---------- Markdown-Export (ZIP, eigener Schreiber) ---------- */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = (u) => { let c = 0xFFFFFFFF; for (let i = 0; i < u.length; i++) c = CRC_T[(c ^ u[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+async function deflateRaw(u) { const cs = new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw')); return new Uint8Array(await new Response(cs).arrayBuffer()); }
+// files: [{ name, data: Uint8Array, date: Date, deflate: bool }] → Blob
+async function makeZip(files) {
+  const enc = new TextEncoder(), parts = [], cen = []; let off = 0;
+  for (const f of files) {
+    const nm = enc.encode(f.name), crc = crc32(f.data); let body = f.data, method = 0;
+    if (f.deflate && typeof CompressionStream === 'function' && f.data.length > 64) { const z = await deflateRaw(f.data); if (z.length < f.data.length) { body = z; method = 8; } }
+    const d = f.date, dt = ((d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1)) & 0xFFFF, dd = (((Math.max(d.getFullYear(), 1980) - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()) & 0xFFFF;
+    const lh = new DataView(new ArrayBuffer(30)); lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true); lh.setUint16(8, method, true); lh.setUint16(10, dt, true); lh.setUint16(12, dd, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, body.length, true); lh.setUint32(22, f.data.length, true); lh.setUint16(26, nm.length, true);
+    parts.push(lh, nm, body);
+    const ch = new DataView(new ArrayBuffer(46)); ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true); ch.setUint16(10, method, true); ch.setUint16(12, dt, true); ch.setUint16(14, dd, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, body.length, true); ch.setUint32(24, f.data.length, true); ch.setUint16(28, nm.length, true); ch.setUint32(42, off, true);
+    cen.push(ch, nm); off += 30 + nm.length + body.length;
+  }
+  let cs = 0; for (const c of cen) cs += c.byteLength;
+  const e = new DataView(new ArrayBuffer(22)); e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, cs, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...cen, e], { type: 'application/zip' });
+}
+async function exportMarkdown() {
+  const note = $('noteMd'); note.textContent = 'Erstelle Markdown …';
+  try {
+    const enc = new TextEncoder(), files = [], used = new Set(), list = S.entries.filter((e) => !e.deleted).slice().sort((a, b) => (a.created + a.id > b.created + b.id ? 1 : -1));
+    const photos = new Map(); for (const p of await DB.all('photos')) photos.set(p.id, p);
+    const taken = new Set(); let n = 0;
+    for (const e of list) {
+      const c = new Date(e.created), when = isNaN(c) ? parseKey(e.date) : c;
+      const base = e.date + ' ' + pad(when.getHours()) + '-' + pad(when.getMinutes()); let name = base + '.md', k = 2;
+      while (used.has(name.toLowerCase())) name = base + ' (' + k++ + ').md';
+      used.add(name.toLowerCase());
+      const day = parseKey(e.date);
+      let md = '# ' + WDLONG[day.getDay()] + ', ' + day.getDate() + '. ' + MONTHS[day.getMonth()] + ' ' + day.getFullYear() + '\n\n' + fullOf(e);
+      const lines = [];
+      for (const pid of (e.photos || [])) {
+        const p = photos.get(pid); if (!p) continue;
+        const u = new Uint8Array(await p.blob.arrayBuffer()), t = p.type || sniffType(u);
+        const ext = /png/.test(t) ? 'png' : /gif/.test(t) ? 'gif' : /hei[cf]/.test(t) ? 'heic' : /webp/.test(t) ? 'webp' : 'jpg';
+        const fn = String(pid).replace(/[^\w.-]+/g, '_') + '.' + ext;
+        if (!taken.has(fn)) { taken.add(fn); files.push({ name: 'Fotos/' + fn, data: u, date: when, deflate: false }); }
+        lines.push('![](Fotos/' + fn + ')');
+        if (++n % 5 === 0) { note.textContent = 'Erstelle Markdown … ' + n + ' Fotos'; await new Promise((r) => setTimeout(r)); }
+      }
+      if (lines.length) md += '\n\n' + lines.join('\n');
+      files.push({ name, data: enc.encode(md + '\n'), date: when, deflate: true });
+    }
+    const zname = 'Journal-Markdown-' + keyOf(new Date()) + '.zip', file = new File([await makeZip(files)], zname, { type: 'application/zip' });
+    if (navigator.canShare && navigator.canShare({ files: [file] }) && /iPhone|iPad|Android/i.test(navigator.userAgent)) {
+      try { await navigator.share({ files: [file], title: zname }); note.textContent = 'Markdown erstellt.'; return; } catch (e) { if (e.name === 'AbortError') { note.textContent = ''; return; } }
+    }
+    const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = zname; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    note.textContent = list.length + (list.length === 1 ? ' Eintrag' : ' Einträge') + ' gespeichert: ' + zname;
+  } catch (err) { logErr(err, 'Markdown'); note.textContent = 'Das hat nicht geklappt: ' + (err && err.message ? err.message : err); }
+}
+/* ---------- Fehlerprotokoll ---------- */
+const readErrLog = () => { try { return JSON.parse(localStorage.getItem('journal.errlog') || '[]'); } catch (e) { return []; } };
+function renderErrLog() {
+  const el = $('errCount'); if (!el) return; const n = readErrLog().length;
+  if (n) { el.textContent = n + (n === 1 ? ' Fehler gemerkt' : ' Fehler gemerkt'); el.classList.remove('none'); el.style.fontStyle = ''; }
+  else { el.textContent = 'Keine Fehler.'; el.style.fontStyle = 'italic'; }
+}
+async function copyErrLog() {
+  let ver = ''; try { ver = (await caches.keys()).filter((k) => /^journal-v/.test(k)).sort().pop() || ''; } catch (e) {}
+  const txt = ['Journal ' + (ver || 'Version unbekannt') + ' · ' + navigator.userAgent].concat(readErrLog().map((r) => r.t + ' ' + r.m)).join('\n');
+  try { await navigator.clipboard.writeText(txt); toast('Fehlerprotokoll kopiert'); }
+  catch (e) { const t = document.createElement('textarea'); t.value = txt; document.body.appendChild(t); t.select(); try { document.execCommand('copy'); toast('Fehlerprotokoll kopiert'); } catch (x) { toast('Kopieren nicht möglich'); } t.remove(); }
 }
 // Bestätigung: nutzt das vorhandene #confirm mit eigenem Text und eigenem Knopf
 let backupAsk = null;
@@ -182,7 +252,7 @@ $('fileBackup').addEventListener('change', async (ev) => {
   }
 });
 async function renderAbout() {
-  syncHint();
+  syncHint(); renderErrLog();
   let persisted = false; try { persisted = navigator.storage && await navigator.storage.persisted(); } catch (e) {}
   $('about').textContent = S.entries.length + ' Einträge auf diesem Gerät. ' + (Sync.on() ? 'Der Abgleich ist eingerichtet.' : (persisted ? 'Der Speicher ist dauerhaft geschützt.' : 'Mach ab und zu eine Sicherung, bis der Abgleich eingerichtet ist.'));
   if (Sync.on()) { $('syncRepo').value = Sync.cfg.repo; $('syncToken').placeholder = 'Gespeichert – nur zum Ändern neu eingeben'; }

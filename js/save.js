@@ -102,7 +102,7 @@ function saveEntry(e, leave) {
           if (i) await wait([500, 1500, 4000][i - 1]);
           if (e.deleted) break;
           const sig = sigOf(e); e.modified = new Date().toISOString(); e._dirty = true;
-          try { await DB.put('entries', e); e._savedSig = sig; done = true; } catch (err) { console.error(err); full = isQuota(err); }
+          try { await DB.put('entries', e); e._savedSig = sig; done = true; } catch (err) { logErr(err); full = isQuota(err); }
         }
         if (e.deleted) break;
         if (!done) { // Text bleibt im Blatt und in S.cur; bei vollem Speicher zusätzlich als Entwurf in localStorage (Notnagel)
@@ -114,7 +114,7 @@ function saveEntry(e, leave) {
         if (S.cur === e && !st.again) saveMark('saved');
         Sync.soon(); S.homeDirty = true; if (isDesktop()) renderHomeSoon();
       } while (st.again);
-    } catch (err) { console.error(err); }
+    } catch (err) { logErr(err); }
     SV.delete(e);
   })();
   return st.p;
@@ -128,7 +128,7 @@ async function trashEntry(e) { // in den Papierkorb legen: Löschmarke setzen, s
   S.entries = S.entries.filter((x) => x !== e); if (!S.trash.includes(e)) S.trash.push(e); reindex();
   if (S.navList) S.navList = S.navList.filter((x) => x !== e);
   S.homeDirty = true;
-  try { const sig = sigOf(e); await DB.put('entries', e); e._savedSig = sig; } catch (err) { console.error(err); toast('Nicht gespeichert – neuer Versuch beim nächsten Tippen'); }
+  try { const sig = sigOf(e); await DB.put('entries', e); e._savedSig = sig; } catch (err) { logErr(err); toast('Nicht gespeichert – neuer Versuch beim nächsten Tippen'); }
   Sync.soon(800);
 }
 async function trashEmpty(e) { // leer verlassen: zuletzt gespeicherten Inhalt zurückholen und in den Papierkorb; nie Gespeichertes einfach verwerfen
@@ -144,7 +144,7 @@ async function restoreEntry(e) { // aus dem Papierkorb zurück in die Liste
   { const i = Sync.meta.deletes.indexOf(e.id); if (i >= 0) { Sync.meta.deletes.splice(i, 1); Sync.saveMeta(); } } // vorgemerkte Löschung für den Abgleich zurücknehmen
   S.trash = S.trash.filter((x) => x !== e); if (!S.entries.includes(e)) S.entries.push(e); reindex();
   S.homeDirty = true;
-  try { const sig = sigOf(e); await DB.put('entries', e); e._savedSig = sig; } catch (err) { console.error(err); }
+  try { const sig = sigOf(e); await DB.put('entries', e); e._savedSig = sig; } catch (err) { logErr(err); }
   Sync.soon(800);
 }
 async function purgeTrash() { // endgültig nach 30 Tagen: lokal entfernen, Datei im Daten-Repo löschen

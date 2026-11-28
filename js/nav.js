@@ -243,6 +243,9 @@ document.addEventListener('click', (ev) => {
   else if (a === 'syncsave') Sync.connect($('syncRepo').value, $('syncToken').value);
   else if (a === 'syncnow') Sync.run(true);
   else if (a === 'backup') exportBackup();
+  else if (a === 'exportmd') exportMarkdown();
+  else if (a === 'errcopy') copyErrLog();
+  else if (a === 'errclear') { localStorage.removeItem('journal.errlog'); renderErrLog(); toast('Fehlerprotokoll geleert'); }
   else if (a === 'syncretry') Sync.run(true);
   else if (a === 'keyreplace') { const t = $('syncToken'); t.scrollIntoView({ block: 'center' }); t.focus({ preventScroll: true }); }
   else if (a === 'copytext') copyEntryText();

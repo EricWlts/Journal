@@ -12,6 +12,25 @@ const WD = ['MO','DI','MI','DO','FR','SA','SO'];
 const WDLONG = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
 const mondayIdx = (d) => (d.getDay() + 6) % 7;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* Fehlerprotokoll: letzte 50 Fehler lokal (journal.errlog), ohne Eintragstexte und Schlüssel */
+function errClean(m) {
+  m = String(m == null ? '' : m).replace(/(?:ghp|gho|ghs|ghu|github_pat)_[A-Za-z0-9_]+/g, '[Schlüssel]').replace(/[A-Za-z0-9+\/=_-]{32,}/g, '[Schlüssel]');
+  try { const c = S && S.cur; if (c) for (const t of [c.title, c.text]) for (const l of String(t || '').split('\n')) { const x = l.trim(); if (x.length >= 4) m = m.split(x).join('[Text]'); } } catch (e) {}
+  return m.replace(/\s+/g, ' ').slice(0, 200);
+}
+function logErr(e, ctx) {
+  try { console.error(e); } catch (x) {}
+  try {
+    const name = e && e.name ? e.name : 'Error', msg = e && e.message != null ? e.message : e;
+    let where = ''; const m = e && e.stack && String(e.stack).match(/([^\/\s()]+):(\d+):\d+\)?\s*$/m); if (m) where = m[1].replace(/[?#].*$/, '') + ':' + m[2];
+    const rec = { t: new Date().toISOString(), m: errClean((ctx ? ctx + ': ' : '') + name + ': ' + msg) + (where ? ' @ ' + where : '') };
+    const log = JSON.parse(localStorage.getItem('journal.errlog') || '[]'); log.push(rec);
+    localStorage.setItem('journal.errlog', JSON.stringify(log.slice(-50)));
+    if (typeof renderErrLog === 'function') renderErrLog();
+  } catch (x) {}
+}
+window.addEventListener('error', (ev) => { logErr(ev.error || { name: 'Error', message: ev.message, stack: ev.filename ? '(' + ev.filename + ':' + ev.lineno + ':' + ev.colno + ')' : '' }, ''); });
+window.addEventListener('unhandledrejection', (ev) => { const r = ev.reason; logErr(r instanceof Error ? r : { name: 'Promise', message: r && r.message || r }, 'Promise'); });
 /* Tagesgrenze 4 Uhr: zwischen 0:00 und 3:59 zählt noch der Vortag (Eintrag-`date`, „Heute“, Zählwerk); `created` und Uhrzeiten bleiben echt */
 const DAY_SHIFT = 4 * 36e5;
 const dayKeyOf = (d) => keyOf(new Date(+d - DAY_SHIFT));

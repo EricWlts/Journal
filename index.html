@@ -133,8 +133,10 @@ try { var L = localStorage.getItem('journal.light') || 'auto', R = document.docu
         <div class="btns">
           <button class="btn" data-act="backup">Sicherung speichern</button>
           <label class="btn ghost"><input type="file" id="fileBackup" accept=".json,application/json" class="sr">Sicherung laden</label>
+          <button class="btn ghost" data-act="exportmd">Alle Einträge als Markdown</button>
         </div>
         <div class="note" id="noteBackup" aria-live="polite"></div>
+        <div class="note" id="noteMd" aria-live="polite"></div>
       </div>
       <div class="sect">
         <h2>Abgleich</h2>
@@ -172,6 +174,11 @@ try { var L = localStorage.getItem('journal.light') || 'auto', R = document.docu
       <div class="sect">
         <h2>Über diese App</h2>
         <p id="about"></p>
+      </div>
+      <div class="sect">
+        <h2>Fehlerprotokoll</h2>
+        <p id="errCount"></p>
+        <div class="btns"><button class="btn ghost" data-act="errcopy">Fehlerprotokoll kopieren</button><button class="btn ghost" data-act="errclear">leeren</button></div>
       </div>
     </div>
     <div class="fadebot" aria-hidden="true"></div>

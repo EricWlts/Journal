@@ -115,7 +115,7 @@ const Sync = {
       await this.cycle(verbose);
       this.meta.last = new Date().toISOString(); this.meta.err = null; this.saveMeta();
       this.status('Abgeglichen · ' + new Date().toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) + ' · ' + S.entries.length + ' Einträge');
-    } catch (e) { console.error(e); this.meta.err = { kind: this.kindOf(e), at: new Date().toISOString() }; this.saveMeta(); this.status(this.errorText(e)); if (verbose) toast('Abgleich fehlgeschlagen'); }
+    } catch (e) { logErr(e); this.meta.err = { kind: this.kindOf(e), at: new Date().toISOString() }; this.saveMeta(); this.status(this.errorText(e)); if (verbose) toast('Abgleich fehlgeschlagen'); }
     finally { this.busy = false; this.uploading = new Set(); syncHint(); if (this.again) { this.again = false; this.soon(400); } }
   },
   async cycle(verbose) {
