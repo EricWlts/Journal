@@ -7,14 +7,28 @@ export default (test, h) => {
     { id: 'k3', date: '2026-11-18', title: 'Guten Morgen.', text: '' },
   ];
   const info = (page, id) => page.evaluate((id) => { const r = document.querySelector('#list .row[data-id="' + id + '"]'), x = r.querySelector('.ex'), c = getComputedStyle(x);
-    return { ti: !!r.querySelector('.ti'), fam: c.fontFamily, fs: c.fontSize, lh: c.lineHeight, clamp: c.webkitLineClamp, t: x.textContent, it: c.fontStyle, h: r.offsetHeight, n: !!r.querySelector('.n'), tm: !!r.querySelector('.tm') }; }, id);
+    return { ti: !!r.querySelector('.ti'), fam: c.fontFamily, fs: c.fontSize, lh: c.lineHeight, clamp: c.webkitLineClamp, t: x.textContent, it: c.fontStyle, h: r.offsetHeight, n: !!r.querySelector('.n'), tm: !!r.querySelector('.tm'), tmShown: getComputedStyle(r.querySelector('.tm')).display !== 'none', nShown: getComputedStyle(r.querySelector('.n')).display !== 'none', wdShown: getComputedStyle(r.querySelector('.wd')).display !== 'none' }; }, id);
 
   test('Karten: kein Titel, Auszug Newsreader 15,5px / 22,475px, Clamp 2, gleiche Höhe', async ({ page }) => {
     await seed(page, E); await page.waitForTimeout(200);
     const a = await info(page, 'k1'); const b = await info(page, 'k2'); const c = await info(page, 'k3');
-    for (const r of [a, b, c]) { ok(!r.ti, 'Titelelement vorhanden'); ok(r.n && r.tm, 'Zahl/Uhrzeit fehlen'); ok(/Newsreader/.test(r.fam) && r.fs === '15.5px' && parseFloat(r.lh) === 22.475 && r.clamp === '2', JSON.stringify(r)); }
+    for (const r of [a, b, c]) { ok(!r.ti, 'Titelelement vorhanden'); ok(r.n && r.tm, 'Zahl/Uhrzeit fehlen'); ok(r.nShown && r.wdShown && !r.tmShown, 'erste Karte: Zahl + Wochentag, keine Uhrzeit: ' + JSON.stringify(r)); ok(/Newsreader/.test(r.fam) && r.fs === '15.5px' && parseFloat(r.lh) === 22.475 && r.clamp === '2', JSON.stringify(r)); }
     ok(a.h === b.h && b.h === c.h, 'Höhen ungleich: ' + [a.h, b.h, c.h]);
     ok(c.t === 'Guten Morgen.' && c.it === 'italic', 'nur Anrede kursiv: ' + JSON.stringify(c));
+  });
+
+  test('Karten: weitere Einträge desselben Tages zeigen die Uhrzeit statt Zahl; Höhe = linke Spalte bzw. zwei Textzeilen, oben/unten gleicher Rand', async ({ page }) => {
+    await seed(page, [...E, { id: 'k4', date: '2026-11-20', title: 'Zweiter', text: 'Noch ein Eintrag am selben Tag mit einem recht langen Text, der über zwei Zeilen läuft und noch weiter geht und weiter.' }]);
+    await page.waitForTimeout(250);
+    const r = await page.evaluate(() => { const g = (id) => { const row = document.querySelector('#list .row[data-id="' + id + '"]'), c = getComputedStyle(row), q = (s) => getComputedStyle(row.querySelector(s)).display,
+      d = row.querySelector('.d').getBoundingClientRect(), t = row.querySelector('.ex').getBoundingClientRect(), b = row.getBoundingClientRect();
+      return { cont: row.classList.contains('cont'), n: q('.n'), wd: q('.wd'), tm: q('.tm'), pt: c.paddingTop, pb: c.paddingBottom, h: b.height, colH: Math.max(d.height, t.height) + parseFloat(c.paddingTop) + parseFloat(c.paddingBottom), fv: getComputedStyle(row.querySelector('.tm')).fontVariantNumeric, fn: getComputedStyle(row.querySelector('.n')).fontVariantNumeric }; };
+      return { a: g('k1'), b: g('k4'), c: g('k3') }; });
+    const cont = r.a.cont ? r.a : r.b, first = r.a.cont ? r.b : r.a;
+    ok(cont.cont && cont.n === 'none' && cont.wd === 'none' && cont.tm !== 'none', 'Folgekarte: ' + JSON.stringify(cont));
+    ok(!first.cont && first.tm === 'none' && first.n !== 'none', 'erste Karte: ' + JSON.stringify(first));
+    for (const x of [r.a, r.b, r.c]) ok(x.pt === x.pb && Math.abs(x.h - x.colH) < 1.5, 'Höhe/Ränder: ' + JSON.stringify(x));
+    ok(/tabular/.test(cont.fv) && !/tabular/.test(first.fn), 'Ziffern: ' + cont.fv + ' / ' + first.fn);
   });
 
   test('Karten: Auszug nach Anrede bzw. mit der ersten Zeile', async ({ page }) => {

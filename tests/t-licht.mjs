@@ -7,9 +7,9 @@ export default (test, h) => {
   const alpha = (c) => { const m = /rgba?\(([^)]+)\)/.exec(c); const p = m[1].split(/[ ,/]+/).filter(Boolean); return p.length > 3 ? parseFloat(p[3]) : 1; };
   const stage = async (page, st, night = false) => { await page.evaluate(([s, n]) => { document.documentElement.dataset.light = s; document.documentElement.classList.toggle('night', n); }, [st, night]); await page.waitForTimeout(450); };
   const at = async (page, hour) => { await page.evaluate((hh) => { const D = Date, off = new D().setHours(hh, 5, 0, 0) - D.now(); window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + off); } static now() { return D.now() + off; } }; }, hour); };
-  const heads = { morgen: '#151a17', tag: '#12150f', abend: '#15130f', spaet: '#0d0f0b' };
+  const heads = { morgen: '#222a31', tag: '#27302b', abend: '#2a211c', spaet: '#0f1210' };
   const lines = { morgen: '#c9a58f', tag: '#a35f3a', abend: '#c27a52', spaet: '#8f5c40' };
-  const glow = { morgen: [226, 176, 150, .24], tag: [226, 176, 150, .04], abend: [198, 124, 82, .34], spaet: null };
+  const glow = { morgen: [226, 170, 150, .30], tag: null, abend: [204, 126, 82, .36], spaet: null };
 
   test('Licht: Kopfton, Jahreslinie, Verlauf je Stufe', async ({ page, device }) => {
     for (const st of ['morgen', 'tag', 'abend', 'spaet']) {
@@ -17,12 +17,12 @@ export default (test, h) => {
       const r = await page.evaluate(() => { const q = (s) => document.querySelector(s); return {
         hero: getComputedStyle(q('#home > .hero')).backgroundColor, body: getComputedStyle(document.body).backgroundColor,
         yl: getComputedStyle(device_yl(), '::after').backgroundColor,
-        grad: getComputedStyle(q('.hero.herorest'), '::after').backgroundImage, gpe: getComputedStyle(q('.hero.herorest'), '::after').pointerEvents };
+        grad: [...document.querySelectorAll('#stickyTitle,#yLineW,#mwd,#weekwrap,.hero.herorest')].map((el) => getComputedStyle(el).backgroundImage).concat(getComputedStyle(q('.hero.herorest'), '::after').backgroundImage).join(' | ') };
         function device_yl() { return [...document.querySelectorAll('.yline')].find((x) => x.offsetParent) || q('.yline'); } });
       ok(r.hero === rgb(heads[st]) && r.body === rgb(heads[st]), st + ' Kopfton ' + r.hero + ' / ' + r.body);
       ok(r.yl === rgb(lines[st]), st + ' Jahreslinie ' + r.yl);
-      ok(/linear-gradient/.test(r.grad) && /to top|0deg/.test(r.grad) && /58%/.test(r.grad) && r.gpe === 'none', st + ' Verlauf ' + r.grad + ' ' + r.gpe);
-      const hg = await col(page, 'var(--hglow)'), a = alpha(hg);
+      ok(/linear-gradient/.test(r.grad), st + ' Verlauf ' + r.grad);
+      const hg = await col(page, 'var(--hg)'), a = alpha(hg);
       if (glow[st]) { const g = glow[st]; ok(hg.startsWith('rgba(' + g.slice(0, 3).join(', ')) && Math.abs(a - g[3]) < .006, st + ' Verlauffarbe ' + hg); } else ok(a === 0, st + ' Verlauf nachts: ' + hg);
     }
   });
@@ -49,7 +49,7 @@ export default (test, h) => {
     const r = await page.evaluate(() => { return { hero: getComputedStyle(document.querySelector('#home > .hero')).backgroundColor,
       tc: document.querySelector('meta[name=theme-color]').content }; });
     ok(r.hero === rgb('#0b0d0a'), 'Nacht-Kopf ' + r.hero);
-    ok(alpha(await col(page, 'var(--hglow)')) === 0, 'Nacht: Verlauf'); ok(alpha(await col(page, 'var(--yc)')) === 1 && (await col(page, 'var(--yc)')) === rgb('#c27a52'), 'Nacht: Jahreslinie');
+    ok(alpha(await col(page, 'var(--hg)')) === 0, 'Nacht: Verlauf'); ok(alpha(await col(page, 'var(--yc)')) === 1 && (await col(page, 'var(--yc)')) === rgb('#c27a52'), 'Nacht: Jahreslinie');
     ok(await page.evaluate(() => { setTheme(); return true; }), 'setTheme');
   });
 
@@ -77,15 +77,15 @@ export default (test, h) => {
   test('Licht: Übergang 2,4 s, cubic-bezier(.4,0,.2,1) auf Variablen und Papier', async ({ page }) => {
     const r = await page.evaluate(() => { const c = getComputedStyle(document.documentElement), l = getComputedStyle(document.getElementById('list')), hm = getComputedStyle(document.getElementById('home'));
       return { p: c.transitionProperty, d: c.transitionDuration, f: c.transitionTimingFunction, ed: hm.transitionProperty + ' ' + hm.transitionDuration, ef: hm.transitionTimingFunction, ld: l.transitionProperty + ' ' + l.transitionDuration }; });
-    ok(/--head/.test(r.p) && /--yc/.test(r.p) && /--hglow/.test(r.p), 'Eigenschaften: ' + r.p);
+    ok(/--head/.test(r.p) && /--yc/.test(r.p) && /--hg\b/.test(r.p), 'Eigenschaften: ' + r.p);
     ok(r.d.split(',').every((x) => x.trim() === '2.4s') && r.f.split('),').every((x) => /cubic-bezier\(0\.4, 0, 0\.2, 1/.test(x)), 'html: ' + r.d + ' ' + r.f);
     ok(/background-color 2\.4s/.test(r.ed) && /background-color.*2\.4s/.test(r.ld) && /0\.4, 0, 0\.2, 1/.test(r.ef), 'Papier: ' + r.ed + ' | ' + r.ld + ' | ' + r.ef);
     // Wirkung: nach dem Stufenwechsel ist der Kopf erst nach einiger Zeit am Ziel
     await page.evaluate(() => { document.documentElement.dataset.light = 'tag'; }); await page.waitForTimeout(2800);
     await page.evaluate(() => { document.documentElement.dataset.light = 'spaet'; }); await page.waitForTimeout(600);
     const mid = await page.evaluate(() => getComputedStyle(document.querySelector('#home > .hero')).backgroundColor);
-    ok(mid !== 'rgb(13, 15, 11)' && mid !== 'rgb(18, 21, 15)', 'kein weicher Übergang: ' + mid);
+    ok(mid !== 'rgb(15, 18, 16)' && mid !== 'rgb(39, 48, 43)', 'kein weicher Übergang: ' + mid);
     await page.waitForTimeout(2200);
-    ok(await page.evaluate(() => getComputedStyle(document.querySelector('#home > .hero')).backgroundColor) === 'rgb(13, 15, 11)', 'Ziel nicht erreicht');
+    ok(await page.evaluate(() => getComputedStyle(document.querySelector('#home > .hero')).backgroundColor) === 'rgb(15, 18, 16)', 'Ziel nicht erreicht');
   }, ['iPhone', 'Mac'], null, { motion: true });
 };

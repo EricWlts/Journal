@@ -308,8 +308,8 @@ function applyLight() {
 function setTheme() {
   const tc = document.querySelector('meta[name="theme-color"]'); if (!tc) return;
   const night = document.documentElement.classList.contains('night');
-  const HEAD = { morgen: '#151a17', tag: '#12150f', abend: '#15130f', spaet: '#0d0f0b' }; /* Ton des dunklen Kopfs je Lichtstufe (Zielwert, kein Zwischenwert des Übergangs) */
-  let c = night ? '#0b0d0a' : HEAD[document.documentElement.dataset.light] || '#12150f';
+  const HEAD = { morgen: '#222a31', tag: '#27302b', abend: '#2a211c', spaet: '#0f1210' }; /* Ton des dunklen Kopfs je Lichtstufe (Zielwert, kein Zwischenwert des Übergangs) */
+  let c = night ? '#0b0d0a' : HEAD[document.documentElement.dataset.light] || '#27302b';
   if (isDesktop()) c = $('app').classList.contains('a4') ? (night ? '#060705' : '#161a14') : getComputedStyle(document.documentElement).getPropertyValue('--paper').trim() || '#eeece6';
   if (tc.content !== c) tc.content = c;
 }

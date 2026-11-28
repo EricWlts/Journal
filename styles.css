@@ -1,7 +1,7 @@
 /* Journal – alle Stile der App (Farben, Startseite, Kalender, Eintrag, Mac-Layout, iPhone-Gesten) */
 :root{
   --paper:#eeece6; --stone:#e3e2dc; --ink:#26302b; --ink2:#4a554e; --muted:#5d6a62; --olive:#506055; --line:#cfd0c8;
-  --night:#12150f; --linen:#f2f3ef; --mist:#b1bdb3; --dim:#8d998f; --nline:#3b4740; --empty:#d4d4cb;
+  --night:#12150f; --linen:#f2f3ef; --mist:#c2ccc4; --dim:#8d998f; --nline:#3b4740; --empty:#d4d4cb;
   --serif:'Instrument Serif', Georgia, 'Times New Roman', serif;
   --sans:'Manrope', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --safe-t:env(safe-area-inset-top, 0px); --safe-b:env(safe-area-inset-bottom, 0px);
@@ -46,11 +46,11 @@ label:focus-within{outline:2px solid var(--olive);outline-offset:2px}
 /* shared type */
 .title{margin:8px 0 0;height:64px;display:flex;align-items:baseline;gap:12px;font-family:var(--serif);font-weight:400;white-space:nowrap}
 .title .t{font-size:64px;line-height:64px;letter-spacing:-.015em}
-.title .y{font-size:44px;line-height:1;font-style:italic;color:var(--dim)}
+.title .y{font-size:44px;line-height:1;font-style:italic;color:var(--mist)}
 .kicker{font-size:12px;font-weight:500;letter-spacing:.18em;text-transform:uppercase;color:var(--olive)}
 .iconbtn{width:44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:50%}
 .count{font-family:var(--serif);font-size:30px;line-height:1;font-variant-numeric:tabular-nums}
-.count .of{color:var(--dim)}
+.count .of{color:var(--mist)}
 
 /* home */
 #home{background:linear-gradient(var(--head) 0 50%, var(--paper) 50% 100%)}
@@ -137,7 +137,7 @@ html.night .yline .ym{background:rgba(242,243,239,.38)}
 .ylay.o .yz{left:var(--ox);top:var(--oy);width:var(--ow);height:var(--oh)}
 .ylay.pre .yz{opacity:0;transform:translate3d(var(--ax,0px),var(--ay,0px),0) scale(.9);
   transition:left .9s var(--sheet) var(--sdl,0s), top .9s var(--sheet) var(--sdl,0s), width .9s var(--sheet) var(--sdl,0s), height .9s var(--sheet) var(--sdl,0s), opacity var(--t2) var(--ease), transform var(--t4) var(--sheet)}
-.ylay .yz i{display:grid;place-items:center;position:relative;width:var(--ms);height:var(--ms);border-radius:50%;font-style:normal;font-weight:600;font-size:var(--mfs);line-height:1;font-variant-numeric:tabular-nums;color:var(--mist);
+.ylay .yz i{display:grid;place-items:center;position:relative;width:var(--ms);height:var(--ms);border-radius:50%;font-style:normal;font-weight:600;font-size:var(--mfs);line-height:1;font-variant-numeric:lining-nums proportional-nums;color:var(--mist);
   transition:width .9s var(--sheet) var(--sdl,0s), height .9s var(--sheet) var(--sdl,0s), font-size var(--t3) var(--ease), background-color var(--t3) var(--ease), color var(--t3) var(--ease), box-shadow var(--t3) var(--ease)}
 .ylay .yz.e i{background:var(--linen);color:var(--night)}
 .ylay .yz.f i{color:var(--ys)}
@@ -160,7 +160,7 @@ html.night .yline .ym{background:rgba(242,243,239,.38)}
 .ylay.pre .yh{pointer-events:none}
 .ylay .yh:active{background:rgba(242,243,239,.08)}
 @media (hover:hover) and (pointer:fine){ .ylay .yh:hover{background:rgba(242,243,239,.06)} }
-.ylay .ymk,.ymk{position:absolute;left:0;right:0;top:var(--mky,2px);height:14px;font-size:12px;font-weight:500;line-height:14px;color:var(--mist);font-variant-numeric:tabular-nums;opacity:0;pointer-events:none;transition:opacity var(--t2) var(--ease)}
+.ylay .ymk,.ymk{position:absolute;left:0;right:0;top:var(--mky,2px);height:14px;font-size:12px;font-weight:500;line-height:14px;color:var(--mist);font-variant-numeric:lining-nums proportional-nums;opacity:0;pointer-events:none;transition:opacity var(--t2) var(--ease)}
 .ymk span{position:absolute;top:0;transform:translateX(-50%)}
 .ylay.o:not(.pre) .ymk{opacity:1;transition:opacity var(--t3) var(--ease) .3s}
 .yseg{visibility:hidden;position:relative;display:inline-grid;grid-template-columns:1fr 1fr;height:32px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--nline);opacity:0;pointer-events:none;transform:scale(.96);
@@ -208,11 +208,11 @@ html.night .yline .ym{background:rgba(242,243,239,.38)}
 .weekpanel{flex:0 0 33.3333%;padding:0 24px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
 .wday{display:flex;flex-direction:column;align-items:center;gap:8px}
 .wday .wd{font-size:12px;font-weight:500;letter-spacing:.1em;color:var(--mist)}
-.dot{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+.dot{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;font-variant-numeric:lining-nums proportional-nums}
 .dark .is-entry .dot{background:var(--linen);color:var(--night)}
 
 .dark .is-missed .dot{font-weight:400;color:var(--linen)}
-.dark .is-future .dot{font-weight:400;color:var(--dim)}
+.dark .is-future .dot{font-weight:400;color:var(--mist)}
 .dark .is-today .dot{color:var(--linen)}
 .herofoot{display:flex;justify-content:space-between;align-items:center;height:40px;font-size:13px;gap:16px}
 .herofoot .linkbtn{height:auto;padding:14px 0;align-items:baseline}
@@ -436,7 +436,7 @@ html.night .scrub i{color:#6f7a71}
 .sep{padding:28px 0 6px}
 .row{display:flex;gap:18px;padding:18px 0;border-bottom:1px solid var(--line);width:100%;text-align:left;content-visibility:auto;contain-intrinsic-size:auto 104px}
 .row .d{width:34px;flex-shrink:0;display:flex;flex-direction:column;gap:4px}
-.row .n{font-family:var(--serif);font-size:32px;line-height:.95;font-variant-numeric:tabular-nums}
+.row .n{font-family:var(--serif);font-size:32px;line-height:.95;font-variant-numeric:lining-nums proportional-nums}
 .row .wd{font-size:12px;font-weight:500;letter-spacing:.12em;color:var(--muted)}
 .row .tx{display:flex;flex-direction:column;gap:4px;min-width:0;flex:1}
 .row .mt,.row .tm{display:none}
@@ -452,7 +452,7 @@ html.night .scrub i{color:#6f7a71}
 /* Einträge als ruhige Karten (iPhone + Mac); gewählter/eben geöffneter Eintrag als dunkle Fläche wie der Kopf */
 .list{padding-left:12px;padding-right:12px;padding-top:10px}
 #list .sep{padding-left:12px;padding-right:12px}
-:is(#list,.rep) .row{position:relative;overflow:hidden;padding:15px 12px 16px;border-bottom:0;border-radius:10px;gap:16px;margin-bottom:6px;background:var(--card);
+:is(#list,.rep) .row{position:relative;overflow:hidden;padding:14px 12px;border-bottom:0;border-radius:10px;gap:16px;margin-bottom:6px;background:var(--card);
     transition:background-color .38s var(--ease), color .38s var(--ease)}
 :is(#list,.rep) .row::before{display:none}
 #list .mgroup > .row:first-child::before,#list .sep + .row::before{opacity:0}
@@ -460,20 +460,21 @@ html.night .scrub i{color:#6f7a71}
 :is(#list,.rep) .row.is-current::before,:is(#list,.rep) .row.is-current + .row::before{opacity:0}
 :is(#list,.rep) .row.is-current :is(.n,.ex){color:var(--linen)}
 :is(#list,.rep) .row.is-current :is(.wd,.mt){color:var(--mist)}
-:is(#list,.rep) .row .mt{display:flex;align-items:center;gap:8px;flex:none;align-self:flex-start;margin-top:3px;font-size:12px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+:is(#list,.rep) .row .mt{display:flex;align-items:center;gap:8px;flex:none;align-self:flex-start;margin-top:3px;font-size:12px;font-weight:500;color:var(--muted);font-variant-numeric:lining-nums proportional-nums}
 :is(#list,.rep) .row .ph{display:flex;align-items:center;gap:3px}
 :is(#list,.rep) .row .tx{flex-direction:row;align-items:flex-start;gap:10px}
 :is(#list,.rep) .row .ex{flex:1;min-width:0;font-family:'Newsreader',Georgia,serif;font-size:15.5px;line-height:1.45;color:var(--ink);-webkit-line-clamp:2;overflow-wrap:break-word}
 :is(#list,.rep) .row .ex.sal{font-style:italic}
-:is(#list,.rep) .row .d{min-height:67px;gap:2px}
+:is(#list,.rep) .row .d{gap:2px} /* Höhe der Karte = höhere von linker Spalte und zwei Textzeilen, oben und unten gleich viel Rand */
 :is(#list,.rep) .row .n{font-size:28px}
-/* mehrere Einträge am selben Tag: Datum nur bei der ersten Karte, danach nur die Uhrzeit; Karten eines Tages rücken zusammen, zwischen Tagen etwas mehr Luft */
+/* mehrere Einträge am selben Tag: Zahl und Wochentag nur bei der ersten Karte (ohne Uhrzeit), danach nur die Uhrzeit; Karten eines Tages rücken zusammen, zwischen Tagen etwas mehr Luft */
 :is(#list,.rep) .row.cont{margin-top:-3px}
 :is(#list,.rep) .row.newday{margin-top:6px}
 :is(#list,.rep) .row.cont .n,:is(#list,.rep) .row.cont .wd{display:none}
-:is(#list,.rep) .row.cont .tm{margin-top:5px}
+:is(#list,.rep) .row.cont .tm{margin-top:0}
+:is(#list,.rep) .row:not(.cont) .tm{display:none} /* Uhrzeit nur bei weiteren Einträgen desselben Tages */
 :is(#list,.rep) .row .d{width:40px}
-:is(#list,.rep) .row .tm{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--dimtext);font-variant-numeric:tabular-nums} /* Datum, Tag und Uhrzeit zusammen */
+:is(#list,.rep) .row .tm{display:block;margin-top:0;font-size:12px;font-weight:500;color:var(--dimtext);font-variant-numeric:tabular-nums} /* Uhrzeit, Tag und Uhrzeit zusammen */
 :is(#list,.rep) .row.is-current .tm{color:var(--mist)}
 /* hell: der gewählte Eintrag ist leiser – er liegt wie das offene Blatt hell auf, mit feinem Tinten-Rand (Nacht bleibt dunkel) */
 html:not(.night) :is(#list,.rep) .row.is-current{background:#3a3e3b} /* gefüllt wie vorher, eine Spur heller als die Tinte */
@@ -560,7 +561,7 @@ html:not(.night) :is(#list,.rep) .row.is-current{background:#3a3e3b} /* gefüllt
 .yrow{height:22px;width:100%}
 .ylab{width:32px;flex-shrink:0;font-size:12px;font-weight:500;letter-spacing:.06em;color:var(--muted);text-align:left}
 .ydots{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr)) 7px repeat(7,minmax(0,1fr)) 7px repeat(7,minmax(0,1fr)) 7px repeat(7,minmax(0,1fr)) 7px repeat(3,minmax(0,1fr));align-items:center;justify-items:center}
-.yhead .ydots{font-size:12px;font-weight:500;color:var(--muted);font-variant-numeric:tabular-nums}
+.yhead .ydots{font-size:12px;font-weight:500;color:var(--muted);font-variant-numeric:lining-nums proportional-nums}
 .yd{width:6px;height:6px;border-radius:50%}
 .yd.e{background:var(--ink)} .yd.m{background:var(--empty)} .yd.t{width:8px;height:8px;box-shadow:0 0 0 1.5px var(--ink) inset} .yd.f{width:2px;height:2px;background:#b9bbb2}
 .otd{margin-top:22px;padding-top:18px;border-top:1px solid var(--line);display:flex;flex-direction:column;gap:8px;text-align:left;width:100%}
@@ -580,11 +581,11 @@ html:not(.night) :is(#list,.rep) .row.is-current{background:#3a3e3b} /* gefüllt
 .edate{display:flex;flex-direction:column;gap:2px;min-width:0}
 .edate .wd{font-size:15px;font-weight:600;color:var(--ink)}
 .edate .dn,.edate .dtm{display:none}
-.edate .dt{font-size:13px;font-weight:500;color:var(--olive);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.edate .dt{font-size:13px;font-weight:500;color:var(--olive);font-variant-numeric:lining-nums proportional-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:959px){ /* iPhone: kompakte Fassung der Mac-Randspalte – große Tageszahl, daneben Wochentag und Monat · Uhrzeit */
   .enav{height:60px}
   .edate{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:12px;row-gap:3px;align-items:end}
-  .edate .dn{display:block;grid-column:1;grid-row:1 / span 2;align-self:center;font-family:var(--serif);font-size:42px;line-height:.9;letter-spacing:-.015em;color:var(--ink);font-variant-numeric:lining-nums}
+  .edate .dn{display:block;grid-column:1;grid-row:1 / span 2;align-self:center;font-family:var(--serif);font-size:42px;line-height:.9;letter-spacing:-.015em;color:var(--ink);font-variant-numeric:lining-nums proportional-nums}
   .edate .wd{grid-column:2;grid-row:1;font-size:11px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--olive)}
   .edate .dt{display:none}
   .edate .dtm{display:block;grid-column:2;grid-row:2;align-self:start;font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -662,18 +663,34 @@ html.night{--dimtext:#8d998f;--copper:#c27a52;--card:rgba(242,243,239,.045);--ca
    Alles hängt an fünf Variablen auf html (registriert, damit sie in 2,4 s weich übergehen); die Stufe setzt das Skript im <head> schon vor dem ersten Bild. */
 @property --head{syntax:'<color>';inherits:true;initial-value:#12150f}
 @property --yc{syntax:'<color>';inherits:true;initial-value:#a35f3a}
-@property --hglow{syntax:'<color>';inherits:true;initial-value:rgba(226,176,150,.04)}
-html{--head:#12150f;--yc:#a35f3a;--hglow:rgba(226,176,150,.04);
-  transition:--head 2.4s cubic-bezier(.4,0,.2,1), --yc 2.4s cubic-bezier(.4,0,.2,1), --hglow 2.4s cubic-bezier(.4,0,.2,1)}
-html[data-light="morgen"]{--head:#151a17;--yc:#c9a58f;--hglow:rgba(226,176,150,.24)}
-html[data-light="abend"]{--head:#15130f;--yc:#c27a52;--hglow:rgba(198,124,82,.34)}
-html[data-light="spaet"]{--head:#0d0f0b;--yc:#8f5c40;--hglow:rgba(198,124,82,0)}
-html.night{--head:#0b0d0a;--yc:#c27a52;--hglow:rgba(198,124,82,0)}
+@property --hg{syntax:'<color>';inherits:true;initial-value:rgba(226,170,150,0)}
+html{--head:#12150f;--yc:#a35f3a;--hg:rgba(226,170,150,0);
+  transition:--head 2.4s cubic-bezier(.4,0,.2,1), --yc 2.4s cubic-bezier(.4,0,.2,1), --hg 2.4s cubic-bezier(.4,0,.2,1)}
+html[data-light="morgen"]{--head:#222a31;--yc:#c9a58f;--hg:rgba(226,170,150,.30)}
+html[data-light="tag"]{--head:#27302b;--hg:rgba(226,170,150,0)}
+html[data-light="abend"]{--head:#2a211c;--yc:#c27a52;--hg:rgba(204,126,82,.36)}
+html[data-light="spaet"]{--head:#0f1210;--yc:#8f5c40;--hg:rgba(204,126,82,0)}
+html.night{--head:#0b0d0a;--yc:#c27a52;--hg:rgba(204,126,82,0)}
+/* Verlauf über die ganze Kopfhöhe (iPhone): jedes Stück des Kopfs zeichnet denselben Verlauf, verschoben um seinen Abstand --o zur Kopfoberkante (Stapel: Titel, Jahreslinie, Wochentage, Woche; Höhe --hgH).
+   Unten am stärksten, nach oben auslaufend; unterhalb des Stapels (herorest, Monatsfläche) bleibt der volle Ton – so gibt es keine Kanten zwischen den Stücken, auch beim Scrollen und Einklappen, und es wird nichts gemessen. */
+.stickytitle,.ylinew,.mwd,.weekwrap,.wkext,.herorest{--hgH:calc(var(--tb, 80px) + 92px);--grad:linear-gradient(to bottom, rgba(0,0,0,0) calc(var(--o, 0px) * -1), var(--hg) calc(var(--hgH) - var(--o, 0px)))}
+.stickytitle{--o:0px;background-image:var(--grad)}
+.ylinew{--o:var(--tb, 80px);background-image:var(--grad)}
+.mwd{--o:calc(var(--tb, 80px) + 16px);background-image:var(--grad)}
+.weekwrap{--o:calc(var(--tb, 80px) + 44px);background:var(--grad) 0 0 / 100% 48px no-repeat, linear-gradient(var(--head), var(--head)) 0 0 / 100% 48px no-repeat}
+.weekwrap.yr{background:var(--grad) 0 0 / 100% 100% no-repeat, linear-gradient(var(--head), var(--head))}
+.wkext{--o:calc(var(--tb, 80px) + 92px);background-image:var(--grad)}
+.herorest{--o:calc(var(--tb, 80px) + 92px);background-image:var(--grad)}
 /* Filmkorn (statisch, 5,5 %) auf allen dunklen Kopf-Flächen; eigene Ebene hinter dem Inhalt */
 .hero{position:relative;isolation:isolate}
 :is(.hero,.stickytitle,.ylinew,.mwd,.weekwrap,.wkext)::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;opacity:.055;background:url(icons/grain.png) 0 0 / 128px 128px repeat}
-/* leiser Verlauf am unteren Rand des Kopfs (unten Farbe, bei 58 % Höhe verschwunden) */
-.hero:is(.herorest,.calhero)::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(to top, var(--hglow), transparent 58%)}
+/* Mac und Kalenderseite: ein Stück pro Karte – Verlauf am Fuß (unten Farbe, bei 58 % Höhe verschwunden) */
+.calhero::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(to top, var(--hg), transparent 58%)}
+@media (min-width:960px){.herorest,.stickytitle{background-image:none}
+  /* Mac: die dunkle Karte besteht aus .hero (48px) + .stickytitle (72px) + .herorest (wächst/schrumpft mit Ansicht und Einfahren). Der Verlauf hängt an der Unterkante von .herorest und reicht um die feste Höhe der beiden oberen Stücke (--above) darüber hinaus:
+     eine einzige Fläche über die ganze Karte, unten am stärksten, oben ausgelaufen – folgt jeder Höhe ohne Messen. .herorest liegt dafür über dem Titel (z 7), der Verlauf ist dort noch fast durchsichtig. */
+  .hero.herorest{--above:120px;z-index:7}
+  .hero.herorest::after{content:'';position:absolute;left:0;right:0;bottom:0;top:calc(var(--above) * -1);z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(to top, var(--hg), rgba(0,0,0,0))}}
 html.night .row.is-current,html.night :is(#list,.rep) .row.is-current{background:#2b322c}
 html.night .light .is-entry .dot{color:var(--night)}
 html.night :is(.btn:not(.ghost),.fxseg button[aria-checked="true"],.done span,.floatbtn,.toast){background:var(--linen);color:var(--night)}
@@ -869,7 +886,7 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
   .app.a4 .entry .eact{opacity:0;pointer-events:none} /* beim Schreiben in der Mitte: nur Papier und Text */ /* beim Schreiben nur Text – der Mülleimer kommt, wenn die Maus übers Blatt fährt */ /* fest in der oberen rechten Blattecke, unabhängig vom Text */ /* Mülleimer endet genau am rechten Rand des Satzspiegels */
   .entry .edate{grid-column:1;grid-row:1 / span 2;align-self:start;position:static;flex-direction:column;align-items:flex-start;gap:0;
     padding:4px 24px 6px 0;border-right:1px solid var(--line);text-align:left}
-  .entry .edate .dn{display:block;order:-1;font-family:var(--serif);font-size:68px;line-height:.86;letter-spacing:-.015em;color:var(--ink);font-variant-numeric:lining-nums}
+  .entry .edate .dn{display:block;order:-1;font-family:var(--serif);font-size:68px;line-height:.86;letter-spacing:-.015em;color:var(--ink);font-variant-numeric:lining-nums proportional-nums}
   .entry .edate .wd{margin-top:14px;font-size:12px;font-weight:600;letter-spacing:.18em;text-transform:uppercase;color:var(--olive)}
   .entry .edate .dt{display:none}
   .entry .edate .dtm{display:block;margin-top:6px;font-size:13px;font-weight:500;line-height:1.55;letter-spacing:.03em;color:var(--muted);white-space:pre-line}
@@ -969,7 +986,8 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
 .dsearch input,.field input{caret-color:var(--copper)}
 ::selection{background:rgba(163,95,58,.22)}
 html.night ::selection{background:rgba(194,122,82,.22)}
-.tm,.row .wd,.edate,.row .mt,.otd .go,.stats .count,.count{font-variant-numeric:tabular-nums}
+.tm,.stats .count,.count,.edate .dtm{font-variant-numeric:tabular-nums}
+.edate,.row .wd,.row .mt,.otd .go{font-variant-numeric:lining-nums proportional-nums}
 .ebody{font-variant-numeric:oldstyle-nums}
 .title,.stickytitle,.entry .title,h1,h2,h3{text-wrap:balance}
 .ebody,.row .ex,.otd .ti,p{text-wrap:pretty}
@@ -999,7 +1017,7 @@ html.night .ebody{color:#d3d9d1}
 .eimp[hidden]{display:none}
 .eimp .ig{overflow:hidden;max-height:90px;transition:max-height var(--t4) var(--sheet), opacity var(--t3) var(--ease), filter var(--t3) var(--ease), margin var(--t4) var(--sheet)}
 .ik{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px;font-size:9.5px;font-weight:600;letter-spacing:.2em;color:var(--olive);text-transform:uppercase}
-.ino{font-family:var(--serif);font-style:italic;font-weight:400;font-size:15px;letter-spacing:0;text-transform:none;color:var(--dimtext);font-variant-numeric:tabular-nums}
+.ino{font-family:var(--serif);font-style:italic;font-weight:400;font-size:15px;letter-spacing:0;text-transform:none;color:var(--dimtext);font-variant-numeric:lining-nums proportional-nums}
 .pbox{height:98px;overflow:hidden;font-family:var(--serif);font-size:25px;line-height:1.28;letter-spacing:-.008em;text-wrap:balance;color:var(--ink);
   transition:height var(--t4) var(--sheet), font-size var(--t4) var(--sheet), color var(--t4) var(--ease)}
 .pbox.sm{font-size:21.5px}
@@ -1038,7 +1056,7 @@ html.night .ebody{color:#d3d9d1}
 .emem .mk{display:block;font-family:var(--serif);font-style:italic;font-size:14px;color:var(--dimtext)}
 .emem .mt2{display:block;font-family:var(--serif);font-size:20px;line-height:1.2;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .emem .mx{display:block;font-size:13px;line-height:1.6;color:var(--ink2);margin-top:10px;text-wrap:pretty;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
-.emem .mw{display:block;font-size:11px;color:var(--dimtext);margin-top:8px;font-variant-numeric:tabular-nums}
+.emem .mw{display:block;font-size:11px;color:var(--dimtext);margin-top:8px;font-variant-numeric:lining-nums proportional-nums}
 .emem .mw:empty{display:none}
 html.night .emem{box-shadow:0 0 0 1px var(--hair)}
 @media (min-width:960px){ .emem{right:auto;width:460px;bottom:40px} }
@@ -1157,7 +1175,7 @@ html.night .wrow[aria-checked="true"] .fsw::after{background:#1d221c}
   .lp-pv.small .inner{opacity:0;transition:opacity var(--t1) var(--ease)}
   .lp-pv.gone{opacity:0}
   .lp-hd{display:flex;align-items:flex-end;gap:12px}
-  .lp-dn{font-family:var(--serif);font-size:40px;line-height:.85;font-variant-numeric:tabular-nums}
+  .lp-dn{font-family:var(--serif);font-size:40px;line-height:.85;font-variant-numeric:lining-nums proportional-nums}
   .lp-dl{line-height:1.35;min-width:0}
   .lp-dl b{display:block;font-size:10.5px;font-weight:600;letter-spacing:.18em;color:var(--olive)}
   .lp-dl i{display:block;font-family:var(--serif);font-size:15px;color:var(--muted)}
