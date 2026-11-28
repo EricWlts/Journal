@@ -1,11 +1,11 @@
 # CODEMAP
 
-Stand: 2026-11-28. Zeilen per grep -n ermittelt, Stichproben mit sed geprüft. Skript-Reihenfolge: `<script src>` in index.html (Zeilen 194–205): core, home, calendar, side, entry, save, nav, ui, gestures, io, sync, start.
+Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zeilen – vor Änderungen per grep -n prüfen). Zeilen per grep -n ermittelt, Stichproben mit sed geprüft. Skript-Reihenfolge: `<script src>` in index.html (Zeilen 194–205): core, home, calendar, side, entry, save, nav, ui, gestures, io, sync, start.
 
 ## Dateien
 - `index.html` (207): HTML-Gerüst, Ansichten (Start, Kalender, Eintrag, Einstellungen), Kopf-Skript `lightStage` (Zeilen 8–19), Skript-Einbindung
 - `styles.css` (1298): alle Stile, Nacht-Palette, iPhone- und Mac-Layout, Animationen, Verlässlichkeit (Abschnitt G), Störfälle (H)
-- `fonts/fonts.css` (plus `fonts/*.woff2`): Schriften (Instrument Serif, Manrope, Newsreader), lokal eingebunden
+- `fonts/fonts.css` (plus `fonts/*.woff2`): Schriften (Instrument Serif, Newsreader), lokal eingebunden
 - `icons/` (u. a. `grain.png`, Filmkorn-Kachel): App-Symbole, Filmkorn
 - `js/core.js` (183): Helfer, Fehlerbehandlung (`errClean`, `logErr`), Tagesgrenze, `toast`, IndexedDB (DB), Zustand S, Suche-Leuchten, Zählwerk, Titel und Auszug (`cardExcerpt`)
 - `js/home.js` (337): Startseite: Liste, Woche, Monat, Jahreslinie (`updateYearLine`, `yMonthShow`, `yMonthLink`)
@@ -19,7 +19,7 @@ Stand: 2026-11-28. Zeilen per grep -n ermittelt, Stichproben mit sed geprüft. S
 - `js/io.js` (260): ZIP lesen und schreiben (`crc32`, `makeZip`), Day-One-Import, Sicherung, Markdown-Export, Fehlerprotokoll, Info
 - `js/sync.js` (236): Abgleich mit GitHub (Sync, Zustandsanzeige `syncHint`, `applyRemote`)
 - `js/start.js` (33): Start (läuft zuletzt)
-- `sw.js` (42): Service Worker, Cache-Version `journal-v118` (Zeile 2), Dateiliste `SHELL` (Zeile 3)
+- `sw.js` (42): Service Worker, Cache-Version `journal-v119` (Zeile 2), Dateiliste `SHELL` (Zeile 3)
 - `impulse.json`: Tagesimpulse (im SW-Cache)
 - `tests/`: Playwright-Tests `run.mjs`, `t-*.mjs` (u. a. t-alltag, t-stoerfall, t-export, t-umbruch, t-woche, t-jahr, t-kopf, t-kontrast, t-anim), `shots.mjs` mit Bildern in `tests/shots/`, `perf.mjs` mit `PERF.md`, `ANIMATIONEN.md`, Hilfen `helpers.mjs`, `mock-github.mjs`, `server.mjs`
 
@@ -127,3 +127,12 @@ Stand: 2026-11-28. Zeilen per grep -n ermittelt, Stichproben mit sed geprüft. S
 - Fehlerprotokoll in den Einstellungen: index.html 179–181, `renderErrLog`/`copyErrLog` (io.js).
 - Export: `exportMarkdown`, `makeZip`, `crc32` (io.js), Aktion `exportmd` (nav.js:246).
 - Tests: `tests/t-alltag.mjs`, `t-stoerfall.mjs`, `t-export.mjs`, `t-umbruch.mjs`; Bilder für Sichtprüfung über `tests/shots.mjs` nach `tests/shots/`.
+
+## premium-5 (28.11.2026)
+- index.html Kopf-Skript: `sunPlace` (Ort aus `journal.loc` oder Zeitzone), `sunTimes` (Auf-/Untergang, eigene Rechnung), `lightStage` (Tag/Dämmerung/Abend/Spät)
+- nav.js: `applyLight` (jede Minute), `toggleLocation` (Aktion `setloc`), `LIGHTS`; Aktion `syncnow` verbindet bei neuem Schlüssel
+- styles.css: `:root` + `html[data-light=…]` Stufenvariablen (Abschnitt „L · Licht nach der Sonne“), registrierte Farbvariablen (`@property --paper/--sheetbg/--ink/--dimtext/--line`), Block „N · Einstellungen“ und „O · Heute-Karte und Plus im Kopf“ am Dateiende, Ziffern-Regeln „O · zwei Schriften“
+- home.js: `todayCardHTML`; Kalender-Zeichen rein per CSS (`.dot::before` Ring, `.dot::after` Eintragspunkt, `--mk`)
+- start.js: Aufräumen verwaister Schlüssel (`journal.fx`, `journal.sunday`, `journal.write.mem`, „hell“)
+- io.js: `renderAbout` liest die Version aus sw.js
+- Tests: t-licht (Sonne Leer, Papierkontrast), t-kopf (Heute-Karte, Kopf-Plus, Titel-Tipp), t-woche (Kalender-Zeichen)

@@ -253,9 +253,10 @@ $('fileBackup').addEventListener('change', async (ev) => {
 });
 async function renderAbout() {
   syncHint(); renderErrLog();
-  let persisted = false; try { persisted = navigator.storage && await navigator.storage.persisted(); } catch (e) {}
-  let ver = ''; try { ver = (await caches.keys()).filter((k) => /^journal-v/.test(k)).sort().pop() || ''; } catch (e) {}
-  $('about').textContent = 'Journal' + (ver ? ' · Version ' + ver.replace('journal-v', '') : '') + ' · ' + S.entries.length + ' Einträge auf diesem Gerät. ' + (Sync.on() ? 'Der Abgleich ist eingerichtet.' : (persisted ? 'Der Speicher ist dauerhaft geschützt.' : 'Mach ab und zu eine Sicherung, bis der Abgleich eingerichtet ist.'));
+  let ver = ''; try { ver = ((await (await fetch('sw.js', { cache: 'no-cache' })).text()).match(/journal-v(\d+)/) || [])[1] || ''; } catch (e) {} /* eine Quelle: VERSION in sw.js */
+  $('about').textContent = 'Journal' + (ver ? ' · Version ' + ver : '');
   if (Sync.on()) { $('syncToken').placeholder = 'Gespeichert – nur zum Ändern neu eingeben'; }
+  if (!Sync.on()) Sync.status('Noch nicht verbunden – Schlüssel eintragen, dann „Jetzt abgleichen“.');
+  else if (!(Sync.meta && Sync.meta.last)) Sync.status('Noch kein Abgleich.');
   if (Sync.meta && Sync.meta.last && Sync.on() && !Sync.busy) Sync.status('Stand des letzten Abgleichs: ' + new Date(Sync.meta.last).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }));
 }

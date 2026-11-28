@@ -394,7 +394,7 @@ html.night .scrub i{color:#8a7f71}
 .sidecal .wdhead span{color:var(--mist)}
 .sidecal .cell{height:44px}
 .sidecal .cell .dot{width:36px;height:36px;font-size:14px;transition:transform var(--t1) var(--ease)}
-.sidecal .is-today .dot{font-weight:600;color:var(--linen)}
+.sidecal .is-today .dot{color:var(--linen)}
 /* Kalender-Zeichen (Woche, Monat, iPhone + Mac): Eintrag = kleiner Punkt unten im Tagesfeld (kein gefüllter Kreis), heute = Kupferring, gewählter anderer Tag = heller Ring.
    Ringe liegen INNEN im 36/38px-Kreis (inset) und können nie vom Kopf oder vom Einfahren abgeschnitten werden; sie blenden/wachsen nur über opacity/transform. */
 .dot{position:relative;--mk:38px}
@@ -409,7 +409,7 @@ html.night .scrub i{color:#8a7f71}
   opacity:0;pointer-events:none;transition:opacity var(--t2) var(--ease)}
 .is-entry .dot::after{opacity:.75}
 .light .dot::after{background:var(--ink)}
-.is-now .dot{font-weight:600}
+
 .sidecal .yd.e.n{box-shadow:0 0 0 1.5px var(--night), 0 0 0 2.5px var(--linen)}
 .yd.e.n{box-shadow:0 0 0 1.5px var(--paper), 0 0 0 2.5px var(--ink)}
 .todaypulse{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 1.5px var(--cu);pointer-events:none}
@@ -1309,3 +1309,5 @@ html.night #list .row.todaycard{box-shadow:inset 0 0 0 1px rgba(244,239,229,.16)
 .headplus.on{opacity:1;transform:none;pointer-events:auto}
 @media (min-width:960px){.headplus{display:none}}
 @media (max-width:959px){#home.plustop .topbar .newbtn{display:flex}}
+#settings .field span{font-size:13px;letter-spacing:0;text-transform:none;color:var(--dimtext)} /* Feldname leise, nicht als zweite Überschrift */
+:is(.dark,.light,.sidecal) :is(.wday,.mday,.cell) .dot{font-weight:400} /* O: alle Kalenderzahlen gleich normal – Eintrag = Punkt, heute = Ring */
