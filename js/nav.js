@@ -18,7 +18,7 @@ function applyStack() {
   $('home').classList.toggle('set-open', top === 'settings');
   const under = S.stack[S.stack.length - 2]; // iPhone: unter dem Eintrag liegt die vorige Ansicht als zurückgetretenes Blatt
   for (const v of VIEWS) $(v).classList.toggle('under-sheet', !isDesktop() && top === 'entry' && v === under);
-  document.querySelectorAll('.floatbtn.away').forEach((b) => b.classList.remove('away'));
+  document.querySelectorAll('.floatbtn.afar').forEach((b) => b.classList.remove('afar'));
   if (S.hideRail && !isDesktop()) S.hideRail();
   if (S.syncTop) S.syncTop();
   if (isDesktop()) updateSideSel();

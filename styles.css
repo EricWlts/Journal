@@ -57,7 +57,7 @@ label:focus-within{outline:2px solid var(--olive);outline-offset:2px}
 #home > .hero:first-of-type{padding-bottom:0}
 .herorest{padding-top:0;padding-bottom:8px;display:flow-root}
 .stickytitle{position:sticky;top:var(--safe-t);z-index:6;background:var(--head);color:var(--linen);padding:0 24px}
-.stickytitle .title{margin:0;padding-top:8px;height:72px;position:relative;z-index:1;clip-path:inset(-40px -40px -14px -40px)} /* Rollen endet an der Kante der dunklen Fläche – Unterlängen bleiben sichtbar */
+.stickytitle .title{margin:0;padding-top:8px;height:72px;position:relative;z-index:1;clip-path:inset(-40px -64px -14px -40px)} /* Rollen endet an der Kante der dunklen Fläche – Unterlängen bleiben sichtbar */
 .stickytitle::after{content:'';position:absolute;left:0;right:0;top:100%;height:28px;opacity:0;transition:opacity .2s var(--ease);pointer-events:none;
   background:linear-gradient(var(--head), var(--head)) left top / 100% 14px no-repeat,
              radial-gradient(circle at 100% 100%, transparent 13.5px, var(--head) 14px) left bottom / 14px 14px no-repeat,
@@ -111,11 +111,11 @@ html.night .yline .ym{background:rgba(242,243,239,.38)}
 #home.ylock > .herorest,#home.ylock > .list{transition:transform .9s var(--sheet)}
 .weekwrap.mfade .weektrack{animation:mfade .22s var(--ease)} @keyframes mfade{from{opacity:0}to{opacity:1}}
 .otdy{display:none;padding:6px 24px 22px;background:var(--paper)} #home.yr .otdy{display:block;animation:softin .4s var(--ease) .25s backwards} .otdy .otd{margin-top:8px}
-.weekwrap::after{content:'';position:absolute;left:0;right:0;top:100%;height:28px;opacity:0;transition:opacity var(--t1) var(--ease);pointer-events:none;
-  background:linear-gradient(var(--head), var(--head)) left top / 100% 14px no-repeat,
-             radial-gradient(circle at 100% 100%, transparent 13.5px, var(--head) 14px) left bottom / 14px 14px no-repeat,
-             radial-gradient(circle at 0 100%, transparent 13.5px, var(--head) 14px) right bottom / 14px 14px no-repeat} /* die Liste läuft mit runden Ecken unter der eingeklappten Woche durch */
-.weekwrap.pinned::after{opacity:1}
+.weekwrap::after{content:'';position:absolute;left:0;right:0;top:100%;height:16px;opacity:0;pointer-events:none;
+  background:radial-gradient(circle at 100% 100%, transparent 15.5px, var(--head) 16px) left top / 16px 16px no-repeat,
+             radial-gradient(circle at 0 100%, transparent 15.5px, var(--head) 16px) right top / 16px 16px no-repeat} /* nur die beiden Außenecken: die Liste behält ihre 16px-Rundung fest unter dem Kopf, die Karten laufen dahinter durch und werden von der runden Kante beschnitten; keine gerade dunkle Fläche */
+.weekwrap.mopen::after{transform:translate3d(0,calc(var(--p) * var(--hch, 240px) * -1),0)} /* hängt an der Unterkante der dunklen Fläche (.wkext), nicht an der Höhe des Blocks */
+.weekwrap.capped::after{opacity:1}
 .wkmini,.yrmini{position:absolute;right:24px;top:100%;margin-top:-6px;z-index:2;height:20px;padding:0 10px 0 7px;border-radius:10px;display:flex;align-items:center;gap:5px;background:var(--head);color:var(--linen);
   box-shadow:inset 0 0 0 1px rgba(242,243,239,.2);font-family:var(--serif);font-style:italic;font-size:15px;line-height:1;opacity:0;transform:translate3d(0,-6px,0) scale(.92);pointer-events:none;
   transition:opacity var(--t1) var(--ease), transform var(--t2) var(--sheet)} /* eingeklappt: kleine Heute-Kapsel am unteren Rand des Kopfs, damit man auch beim Scrollen zurück zu heute kommt */
@@ -199,7 +199,7 @@ html.night .yline .ym{background:rgba(242,243,239,.38)}
 .mday .dot{transition:transform var(--t1) var(--ease)}
 .mday:active .dot{transform:scale(.9)}
 #weektrack .dot,#weektrack .is-sel .dot{box-shadow:none}
-#weektrack .dot::before{content:'';position:absolute;inset:-4px;border-radius:50%;box-shadow:0 0 0 1px var(--linen);opacity:0;transform:scale(.86);
+#weektrack .dot::before{content:'';position:absolute;inset:-3px;border-radius:50%;box-shadow:0 0 0 1px var(--linen);opacity:0;transform:scale(.86);
   transition:opacity var(--t1) var(--ease), transform var(--t3) var(--sheet);pointer-events:none;will-change:transform,opacity} /* Ring = eigene Ebene: nur opacity/scale, kein Schatten-Übergang */
 #weektrack .is-sel .dot::before{opacity:1;transform:none;transition:opacity var(--t2) var(--ease), transform var(--t3) var(--sheet)}
 #weektrack .dot::after{top:calc(100% + 4px)}
@@ -227,7 +227,7 @@ html.night .yline .ym{background:rgba(242,243,239,.38)}
   box-shadow:0 16px 32px -14px rgba(8,10,8,.6), 0 2px 6px rgba(8,10,8,.12), inset 0 0 0 1px rgba(242,243,239,.07);
   transition:transform .18s var(--ease), bottom .3s var(--sheet)}
 .floatbtn:active{transform:scale(.92)}
-.floatbtn.away{transform:translateY(calc(100% + 40px));opacity:0;pointer-events:none;transition:transform .35s var(--sheet), opacity .25s var(--ease)}
+.floatbtn.afar{transform:translateY(calc(100% + 40px));opacity:0;pointer-events:none;transition:transform .35s var(--sheet), opacity .25s var(--ease)}
 .floatbtn svg{position:absolute;transition:opacity .22s var(--ease), transform .3s var(--sheet)}
 .floatbtn svg{position:static}
 #entry.is-typing .floatbtn{transform:translateY(calc(100% + 40px));opacity:0;pointer-events:none;transition:transform .35s var(--sheet), opacity .2s var(--ease)}
@@ -242,7 +242,8 @@ html.night .yline .ym{background:rgba(242,243,239,.38)}
   #entry .enav{top:var(--vvtop, 0px)}
   .view.is-under.under-sheet{transform:translate3d(0,10px,0) scale(.94);border-radius:14px;transform-origin:50% 0;--dim:.28}
   #home > .herorest{padding-bottom:28px}
-  #home > .list{position:relative;z-index:1;margin-top:-20px;border-radius:14px 14px 0 0}
+  #home > .list{position:relative;z-index:1;margin-top:-20px;border-radius:16px 16px 0 0}
+  .stickytitle .title .y{padding-right:.12em} /* kursive Ziffern: der Überhang der 7 gehört zur Box, auch rechts nie beschnitten */
   #calendar .calhero{padding-bottom:20px}
   #calendar .calbody{position:relative;margin-top:-20px;border-radius:14px 14px 0 0}}
 .homeplus.off{opacity:0;transform:scale(.8);pointer-events:none;transition:opacity .2s var(--ease), transform .3s var(--sheet)}

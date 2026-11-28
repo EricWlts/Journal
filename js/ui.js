@@ -127,9 +127,9 @@ for (const v of ['home', 'calendar', 'entry', 'settings']) {
   view.addEventListener('scroll', () => {
     if (v === 'home' && isDesktop()) return;
     const y = view.scrollTop, atEnd = y + view.clientHeight >= view.scrollHeight - 8;
-    if (typing()) btn.classList.remove('away');
-    else if (y > last + 6 && y > 40 && !atEnd) btn.classList.add('away');
-    else if (y < last - 6 || atEnd || y <= 40) btn.classList.remove('away');
+    if (typing()) btn.classList.remove('afar');
+    else if (y > last + 6 && y > 40 && !atEnd) btn.classList.add('afar');
+    else if (y < last - 6 || atEnd || y <= 40) btn.classList.remove('afar');
     last = y;
   }, { passive: true });
 }
@@ -228,7 +228,7 @@ function setTitleNow(label) {
 }
 function linkTitle(next, p) {
   const h = $('homeTitle'), n = $('homeTitleNext');
-  if (next && n.dataset.l !== next) { const [m, y] = next.split('|'); n.innerHTML = titleHTML(m, y); n.dataset.l = next; }
+  if (next && n.dataset.l !== next) { const [m, y] = next.split('|'); n.innerHTML = titleHTML(m, y); n.dataset.l = next; if (!isDesktop()) fitStuck($('stickyTitle').classList.contains('stuck')); } // der nachrückende Titel bekommt gleich die Skalierung des eingeklappten Kopfs
   const e = p * p * (3 - 2 * p), D = 34; // weich beschleunigen und abbremsen
   h.style.translate = e ? '0 ' + (-e * D).toFixed(1) + 'px' : ''; h.style.opacity = e ? String(Math.max(0, 1 - e * 1.5).toFixed(3)) : '';
   n.style.translate = '0 ' + ((1 - e) * D).toFixed(1) + 'px'; n.style.opacity = next ? String(Math.max(0, (e - 0.25) / 0.75).toFixed(3)) : '0';
@@ -265,7 +265,10 @@ function linkTitle(next, p) {
     // was unter den Monatsblock gleitet, blendet weich aus – keine halben Ringe oder Punkte unter dem Monat
     const wkr = wk.getBoundingClientRect(), blockBottom = Math.max(barRect.bottom, S.yr || S.yrT ? wkr.bottom : wkr.top + 48 + (S.mOpen ? (S.hch || HM_CH) * (1 - p) : 0));
     const heroR = home.querySelector(':scope > .herorest'); // Band mit runden Ecken erst, wenn Zählzeile und Kapsel ganz unter dem Block sind
-    const pin = p > 0.999 && !!heroR && heroR.getBoundingClientRect().bottom <= blockBottom + 28;
+    // runde Außenecken unter dem Block (.capped) genau dann, wenn die echte Kante der Liste unter den Block geschoben ist – dann deckt sich ihre Rundung mit den Ecken
+    const listTop = $('list').getBoundingClientRect().top, cap = !S.yr && !S.yrT && !!heroR && listTop <= blockBottom + 0.5;
+    if (cap !== wk.classList.contains('capped')) wk.classList.toggle('capped', cap);
+    const pin = p > 0.999 && cap;
     if (pin !== wk.classList.contains('pinned')) { wk.classList.toggle('pinned', pin); hmPill(); }
     for (const [el, pt_, pb] of [[$('todayLine'), 0, 0], [document.querySelector('#home .herofoot'), 6, 6]]) {
       if (!el) continue; const r = el.getBoundingClientRect(), t0 = r.top + pt_, b0 = r.bottom - pb;
