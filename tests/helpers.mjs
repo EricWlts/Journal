@@ -64,7 +64,10 @@ export async function seed(page, list) {
 export const visibleEntries = (page) => page.evaluate(() => S.entries.filter((e) => !e.deleted));
 // focus: false -> nur öffnen; sonst zusätzlich ins Feld tippen/klicken, falls die App den Fokus nicht selbst setzt
 export async function openNew(page, device) {
-  if (device === 'iPhone') await page.locator('#homePlus').tap(); else await page.keyboard.press('Control+n');
+  if (device === 'iPhone') { // Heute-Karte (heute noch nichts) oder Plus im Kopf (sichtbar, wenn die Karte weg ist)
+    const card = await page.evaluate(() => { const c = document.querySelector('#list .todaycard'); if (!c) return false; const r = c.getBoundingClientRect(); return r.bottom > 120 && r.top < innerHeight - 20; });
+    await (card ? page.locator('#list .todaycard') : page.locator('#headPlus')).tap();
+  } else await page.keyboard.press('Control+n');
   await page.waitForFunction(() => S.stack[S.stack.length - 1] === 'entry' && document.getElementById('entry').classList.contains('is-top'), null, { timeout: 4000 });
 }
 export async function newEntryViaUI(page, device) {

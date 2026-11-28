@@ -15,7 +15,7 @@
     if (isDesktop()) return L.getBoundingClientRect().top;
     const bar = $('stickyTitle'); return bar.getBoundingClientRect().bottom + (bar.classList.contains('stuck') ? 14 : 0);
   }
-  const ok = () => { const sc = SC(); return (isDesktop() ? S.stack[0] === 'home' : S.stack.length === 1 && S.stack[0] === 'home') && sc.scrollHeight > sc.clientHeight + 4 && L.querySelector('.row'); };
+  const ok = () => { const sc = SC(); return (isDesktop() ? S.stack[0] === 'home' : S.stack.length === 1 && S.stack[0] === 'home') && sc.scrollHeight > sc.clientHeight + 4 && L.querySelector('.row:not(.todaycard)'); };
   function geo() {
     const sc = SC(), ch = sc.clientHeight, sh = sc.scrollHeight;
     if (isDesktop()) { const r = L.getBoundingClientRect(); top = r.top + 4; H = r.height - 8; th = Math.max(36, H * ch / sh); R.style.transform = 'translate3d(' + Math.round(r.right - 15) + 'px,' + Math.round(top) + 'px,0)'; }
@@ -34,7 +34,7 @@
     // Zielposition: die erste Karte des Jahres steht knapp unter der Kante (iPhone: unter dem eingeklappten Kopf)
     const st = getComputedStyle($('stickyTitle')), stuckEdge = isDesktop() ? 0 : (parseFloat(st.top) || 0) + $('stickyTitle').offsetHeight + 14 - HOME.getBoundingClientRect().top;
     const base = sc.getBoundingClientRect().top - sc.scrollTop; let last = '', lastPos = -99, h = '';
-    for (const row of L.querySelectorAll('.row')) {
+    for (const row of L.querySelectorAll('.row:not(.todaycard)')) {
       if (!row.offsetParent) continue; const yr = row.dataset.date.slice(0, 4); if (yr === last) continue; last = yr;
       const target = Math.min(Math.max(0, row.getBoundingClientRect().top - base - 8 - stuckEdge), sh - ch), pos = target / (sh - ch) * (H - th) + th / 2;
       if (pos - lastPos < 24) continue; lastPos = pos;
@@ -45,7 +45,7 @@
   function show(ms) { if (!ok()) return; R.classList.add('on'); clearTimeout(hideT); hideT = setTimeout(() => { if (!drag && !near) R.classList.remove('on', 'legend'); }, ms || 2600); }
   function rowAtEdge() {
     if (isDesktop()) return topRowOfList();
-    const e = edge() + 6; for (const r of L.querySelectorAll('.row')) { const b = r.getBoundingClientRect(); if (b.bottom > e) return r; } return null;
+    const e = edge() + 6; for (const r of L.querySelectorAll('.row:not(.todaycard)')) { const b = r.getBoundingClientRect(); if (b.bottom > e) return r; } return null;
   }
   function month(cy) {
     const row = rowAtEdge(); if (row) { const d = parseKey(row.dataset.date), t = MONTHS[d.getMonth()] + ' <i>' + d.getFullYear() + '</i>'; if (t !== mTxt) { mTxt = t; M.innerHTML = t; } }
@@ -130,6 +130,7 @@ window.addEventListener('resize', () => { resetTrack($('weektrack')); resetTrack
 /* runder Knopf weicht beim Runterscrollen aus und kommt beim Hochscrollen zurück */
 for (const v of ['home', 'calendar', 'entry', 'settings']) {
   const view = $(v), btn = view.querySelector('.floatbtn'); let last = 0;
+  if (!btn) continue; // Startseite hat keinen runden Knopf mehr (Plus sitzt im Kopf)
   view.addEventListener('scroll', () => {
     if (v === 'home' && isDesktop()) return;
     const y = view.scrollTop, atEnd = y + view.clientHeight >= view.scrollHeight - 8;
@@ -143,7 +144,7 @@ for (const v of ['home', 'calendar', 'entry', 'settings']) {
 /* iPhone: im weichen Auslauf unten ein kleiner Pfeil nach oben – erscheint, sobald man ein Stück gescrollt hat, und bringt einen ganz nach oben */
 (function toTop() {
   const UP = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18.5V6M6.5 11.5L12 6l5.5 5.5"/></svg>';
-  const views = ['home', 'settings'].map((v) => {
+  const views = ['settings'].map((v) => {
     const view = $(v), b = document.createElement('button'); b.className = 'totop'; b.setAttribute('aria-label', 'Nach oben'); b.tabIndex = -1; b.innerHTML = UP;
     view.appendChild(b);
     const upd = () => { const on = !isDesktop() && view.scrollTop > Math.max(500, view.clientHeight * 0.9) && S.stack[S.stack.length - 1] === v && !typing(); if (on !== b.classList.contains('on')) { b.classList.toggle('on', on); b.tabIndex = on ? 0 : -1; } };
@@ -209,7 +210,7 @@ for (const v of ['home', 'calendar', 'entry', 'settings']) {
 function fitStuck(stuck) { // eingeklappt: Titel so weit verkleinern, dass er die Lupe nicht berührt
   for (const h of [$('homeTitle'), $('homeTitleNext')]) {
     const t = h.querySelector('.t'), y = h.querySelector('.y'); if (!t || !y) continue;
-    const w = t.offsetWidth + 12 + y.offsetWidth, room = $('stickyTitle').clientWidth - 24 - 58;
+    const w = t.offsetWidth + 12 + y.offsetWidth, room = $('stickyTitle').clientWidth - 24 - 58 - 44; /* Lupe + Plus im Kopf */
     const k = stuck && w > room ? Math.max(0.7, room / w) : 1;
     h.style.scale = k < 1 ? k.toFixed(3) : '';
   }
@@ -224,7 +225,7 @@ function listMonthAt(edge) { // aktueller Monat an der Kante + der nächste klei
     if (top <= edge) cur = s.dataset.month;
     else { if (top < edge + Z) { next = s.dataset.month; p = 1 - (top - edge) / Z; } break; }
   }
-  if (!cur) { const r = L.querySelector('.row'); cur = r ? r.dataset.date.slice(0, 7) : null; }
+  if (!cur) { const r = L.querySelector('.row:not(.todaycard)'); cur = r ? r.dataset.date.slice(0, 7) : null; }
   return { cur: cur && monthLabel(cur), next: next && monthLabel(next), p };
 }
 function setTitleNow(label) {
@@ -270,6 +271,12 @@ function linkTitle(next, p) {
     }
     // was unter den Monatsblock gleitet, blendet weich aus – keine halben Ringe oder Punkte unter dem Monat
     const wkr = wk.getBoundingClientRect(), blockBottom = Math.max(barRect.bottom, S.yr || S.yrT ? wkr.bottom : wkr.top + 48 + (S.mOpen ? (S.hch || HM_CH) * (1 - p) : 0));
+    { // Plus im Kopf (iPhone): sichtbar, wenn heute schon etwas steht oder die Heute-Karte aus dem Bild ist
+      const card = $('list').querySelector('.todaycard'), hp = $('headPlus');
+      const on = !isDesktop() && !S.dsearch && !S.yr && !S.yrT && stuck && (!card || card.getBoundingClientRect().bottom <= blockBottom + 2);
+      home.classList.toggle('plustop', !isDesktop() && !card); // oben (Kopf noch nicht eingeklappt) und heute schon ein Eintrag: das Plus sitzt oben in der Leiste neben den Einstellungen
+      if (on !== hp.classList.contains('on')) { hp.classList.toggle('on', on); hp.tabIndex = on ? 0 : -1; }
+    }
     const heroR = home.querySelector(':scope > .herorest'); // Band mit runden Ecken erst, wenn Zählzeile und Kapsel ganz unter dem Block sind
     // runde Außenecken unter dem Block (.capped) genau dann, wenn die echte Kante der Liste unter den Block geschoben ist – dann deckt sich ihre Rundung mit den Ecken
     const listTop = $('list').getBoundingClientRect().top, cap = !S.yr && !S.yrT && !!heroR && listTop <= blockBottom + 0.5;
@@ -453,7 +460,12 @@ function scrollListTo(id, gentle) { // Wischen/Pfeile: Eintrag wandert nach oben
     clearTimeout(apply.t); apply.t = setTimeout(() => { cal.classList.remove('snapping'); cal.style.height = ''; h = full(); }, 570);
   };
   $('homeTitle').addEventListener('click', () => {
-    if (!isDesktop()) { if (S.yr) yrLeave(S.hm.m); else S.monthToggle(); return; } // iPhone: Woche ⇄ Monat, im Jahr zurück
+    if (!isDesktop()) {
+      if (S.yr) yrLeave(S.hm.m);
+      else if ($('home').scrollTop > 8) $('home').scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); // gescrollt: Tipp bringt die Liste nach oben
+      else S.monthToggle();
+      return;
+    } // iPhone: Woche ⇄ Monat, im Jahr zurück
     if ($('home').classList.contains('cal-in') || (h != null && h < full())) { // ausfahren, und zwar dort, wo die Liste gerade steht
       const row = topRowOfList();
       if (row) { const d = parseKey(row.dataset.date); if (S.side.mode === 'week') S.side.w = weekOf(d); else { S.side.y = d.getFullYear(); S.side.m = d.getMonth(); } }
@@ -484,9 +496,9 @@ const pressClear = (el) => { if (el && el.getAnimations) el.getAnimations().forE
     if (!el || !el.closest || el.closest('.rep,.lp-pv,.rail,#hapL')) return null;
     const day = el.closest('.wday,.cell,.mday'); if (day) { const d = day.querySelector('.dot'); return d ? [d, .92] : null; }
     const row = el.closest('.row,.otd,.yz'); if (row) return row.matches('.row.is-open,.row.swiping,.row.lp-press') ? null : [row, .98];
-    const b = el.closest('button,[data-act],.btn'); if (!b || b.disabled || b.matches('.newbtn,#hapL')) return null;
+    const b = el.closest('button,[data-act],.btn,label.wrow'); if (!b || b.disabled || b.matches('.newbtn,#hapL')) return null;
     if (b.matches('.iconbtn,.trash,.done,.calbtn,.totop,.back,.roundbtn')) return [b, .92];
-    if (b.matches('.trow,.tr,.sect [data-act="wset"]')) return [b, .98];
+    if (b.matches('.trow,.tr,.sect .wrow,.lseg button')) return [b, .98];
     return [b, .96];
   }
   function down(e) {

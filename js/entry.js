@@ -54,9 +54,9 @@ function tidyBody(b) { // erste Zeile in einen eigenen Absatz holen, sobald die 
 }
 
 /* ---------- Beim Schreiben: Tagesimpuls, Begrüßung, Heute vor einem Jahr ---------- */
-const WS = (() => { const d = { greet: true, imp: true, mem: true }; try { return Object.assign(d, JSON.parse(localStorage.getItem('journal.write') || '{}')); } catch (e) { return d; } })();
+const WS = (() => { const d = { greet: true, imp: true }; try { Object.assign(d, JSON.parse(localStorage.getItem('journal.write') || '{}')); } catch (e) {} d.mem = true; /* „Heute vor einem Jahr“ fest an (N) */ return d; })();
 function markW() { document.querySelectorAll('.wrow[data-k]').forEach((r) => r.setAttribute('aria-checked', WS[r.dataset.k] ? 'true' : 'false')); }
-function toggleW(k) { WS[k] = !WS[k]; try { localStorage.setItem('journal.write', JSON.stringify(WS)); } catch (e) {} markW(); if (k === 'greet') writeAids(); }
+function toggleW(k) { WS[k] = !WS[k]; try { localStorage.setItem('journal.write', JSON.stringify({ greet: WS.greet, imp: WS.imp })); } catch (e) {} markW(); if (k === 'greet') writeAids(); }
 let IMP = null;
 function loadImp() { if (IMP || loadImp.p) return; loadImp.p = fetch('impulse.json').then((r) => r.json()).then((j) => { if (Array.isArray(j) && j.length) { IMP = j; writeAids(); } }).catch(() => { loadImp.p = null; }); }
 const AID = { e: null, i: -1, mem: false }; // das neue Blatt, für das Impuls und Erinnerung gelten; i < 0 = Impuls des Tages

@@ -151,6 +151,6 @@ export default (test, h) => {
     await probe('#list .row[data-id="epress1"]', device === 'iPhone' ? 0.96 : 0.98, null, device === 'iPhone' ? 380 : 300); // iPhone: gedrückt halten gibt bis .96 nach
     await probe(device === 'iPhone' ? '#home .mday .dot, #home .wday .dot' : '#sidecal .wday .dot', 0.92);
     await probe('#home .setbtn', 0.92);
-    await probe(device === 'iPhone' ? '#homePlus' : '#home .sctabs .tab', 0.96);
+    await probe(device === 'iPhone' ? '#home .searchbtn' : '#home .sctabs .tab', device === 'iPhone' ? 0.92 : 0.96);
   }, ['iPhone', 'Mac'], null, { cdp: ['iPhone'], core: false });
 };

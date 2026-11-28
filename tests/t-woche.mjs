@@ -51,7 +51,7 @@ export default (test, h) => {
     await seed(page, many()); await page.waitForTimeout(400);
     await page.evaluate(() => { document.getElementById('home').scrollTop = 700; }); await page.waitForTimeout(300);
     const card = () => page.evaluate(() => { const r = [...document.querySelectorAll('#list .row')].find((x) => x.getBoundingClientRect().top > 330); return r ? r.dataset.id + '|' + Math.round(r.getBoundingClientRect().top) : null; });
-    const a = await card(); await tapTitle(page); await page.waitForTimeout(750); const b = await card();
+    const a = await card(); await page.evaluate(() => S.monthToggle()); await page.waitForTimeout(750); const b = await card(); // O: Titel-Tipp bei gescrollter Liste scrollt nach oben (eigener Test in t-kopf) – das Ausfahren weit unten bleibt als Code-Weg geprüft
     ok(a === b, 'Liste sprang: ' + a + ' → ' + b);
     let s = await st(page); ok(s.open && s.hp === 0, 'nicht offen: ' + JSON.stringify(s));
     await swipe(page, 200, 700, 300, 14); await page.waitForTimeout(900);
@@ -72,5 +72,34 @@ export default (test, h) => {
     await page.waitForTimeout(400); await page.evaluate(() => S.monthToggle()); await page.waitForFunction(() => S.mOpen && S.hp === 0, null, { timeout: 3000 });
     await page.evaluate(() => S.foldMonth()); await page.waitForFunction(() => !S.mOpen && S.hp === 1, null, { timeout: 3000 });
     ok((await st(page)).h === 48, 'Höhe nicht zurück'); ok(!errors.length, 'Konsolenfehler: ' + errors.join(' | '));
+  }, ['iPhone']);
+
+  test('Woche zuerst: Kalender-Zeichen – Eintrag = Punkt statt Kreis, heute immer Kupferring, anderer gewählter Tag heller Ring, Zukunft/außerhalb leiser', async ({ page, device }) => {
+    await seed(page, many()); await page.waitForTimeout(500);
+    if (device === 'iPhone') { await page.evaluate(() => S.monthToggle()); await page.waitForFunction(() => S.mOpen && S.hp === 0, null, { timeout: 3000 }); await page.waitForTimeout(500); }
+    const r = await page.evaluate(() => {
+      const root = document.getElementById(innerWidth >= 960 ? 'sidecal' : 'weekwrap'), cs = (e, p) => getComputedStyle(e, p), q = (s) => [...root.querySelectorAll(s)].find((c) => c.getBoundingClientRect().height > 0);
+      const ent = q('.is-entry:not(.is-now):not(.out)'), now = q('.is-now'), dot = ent.querySelector('.dot'), nd = now.querySelector('.dot');
+      const other = [...root.querySelectorAll('.is-entry:not(.is-now):not(.out)')].find((c) => c !== ent && c.getBoundingClientRect().height > 0);
+      const cr = ent.getBoundingClientRect(), a = cs(dot, '::after'), pr = dot.getBoundingClientRect();
+      const markBottom = pr.top + parseFloat(a.top) + 4;
+      return { bg: cs(dot).backgroundColor, ab: a.backgroundColor, ao: +a.opacity, aw: a.width, gap: Math.round(cr.bottom - markBottom), nowRing: cs(nd, '::before').boxShadow, nowO: +cs(nd, '::before').opacity,
+        selO: +cs(dot, '::before').opacity, nowAfter: +cs(nd, '::after').opacity, fut: (q('.is-future .dot') ? cs(q('.is-future .dot')).color : null) };
+    });
+    ok(r.bg === 'rgba(0, 0, 0, 0)', 'Eintragstag hat gefüllten Kreis: ' + r.bg);
+    ok(r.aw === '4px' && r.ao === 0.75 && /244, 239, 229/.test(r.ab), 'Eintragspunkt: ' + JSON.stringify(r));
+    ok(r.gap === 2, 'Punkt nicht 2px über Unterkante des Tagesfelds: ' + r.gap);
+    ok(r.nowO === 1 && /194, 122, 82/.test(r.nowRing) && /1\.5px/.test(r.nowRing), 'Heute ohne Kupferring: ' + r.nowRing + ' ' + r.nowO);
+    ok(r.selO === 0, 'nicht gewählter Tag trägt Ring');
+    if (r.fut) ok(/rgba\(244, 239, 229, 0\.5\)/.test(r.fut), 'Zukunft nicht Deckkraft .5: ' + r.fut);
+  }, ['iPhone', 'Mac']);
+
+  test('Woche zuerst: Suchtreffer leuchten über den Eintragspunkt, nicht über einen Kreis', async ({ page }) => {
+    await seed(page, many()); await page.waitForTimeout(400);
+    await page.evaluate(() => { S.hitDays = new Set(); document.getElementById('home').classList.add('sq'); });
+    await page.waitForTimeout(1500);
+    const r = await page.evaluate(() => { const d = [...document.querySelectorAll('#weektrack .mday.srow.is-entry .dot, #weektrack .mday.is-entry .dot')][0], c = getComputedStyle(d), a = getComputedStyle(d, '::after'); return { dot: c.boxShadow, after: a.boxShadow, o: +a.opacity }; });
+    ok(r.dot === 'none', 'Kreis leuchtet noch: ' + r.dot);
+    ok(r.after !== 'none' && r.o === 1, 'Eintragspunkt leuchtet nicht: ' + JSON.stringify(r));
   }, ['iPhone']);
 };

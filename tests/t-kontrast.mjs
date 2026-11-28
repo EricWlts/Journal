@@ -1,5 +1,5 @@
 // Kontrast im dunklen Kopf: alle Texte je Lichtstufe (WCAG, ≥ 4,5:1 gegen Kopfton + Verlaufsanteil an der Textposition).
-// Keine Ausnahmen: auch blasse Zukunftstage, Jahreszahl und „/y“ liegen ≥ 4,5:1.
+// Jahreszahl und „/y“ ≥ 4,5:1; Zukunftstage (Deckkraft .5, Eric 28.11.2026) ≥ 3:1.
 export default (test, h) => {
   const { ok } = h;
   const STAGES = [['tag', 'Tag', false], ['daemmerung', 'Dämmerung', false], ['abend', 'Abend', false], ['spaet', 'Spät', false], ['tag', 'Nachtmodus', true]];
@@ -47,7 +47,7 @@ export default (test, h) => {
     }
     return res;
   };
-  const limit = () => 4.5;
+  const limit = (x) => (x && /is-future|\bout\b/.test(x.par || '') ? 3 : 4.5); // Zukunftstage (Deckkraft .5) und Tage außerhalb des Monats (.28 im Übergang) sind bewusst leiser: Zukunft ≥ 3:1
   test('Kontrast: Kopftexte je Lichtstufe ≥ 4,5:1', async ({ page, device }) => {
     const today = new Date(); const k = (d) => d.toISOString().slice(0, 10);
     await h.seed(page, [{ id: 'c1', date: k(today), title: 'x', text: 'Heute' }, { id: 'c2', date: k(new Date(today - 86400000 * 3)), title: 'y', text: 'Früher' }]);

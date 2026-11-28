@@ -56,7 +56,7 @@
     const p = e.touches[0]; sx = p.clientX; sy = p.clientY; dx = dy = 0; W = innerWidth; H = innerHeight; mode = null; cand = null;
     samples = [{ t: performance.now(), x: sx, y: sy }];
     const top = S.stack[S.stack.length - 1];
-    const r = !isDesktop() && top === 'home' && sx >= 32 ? e.target.closest('.row') : null;
+    const r = !isDesktop() && top === 'home' && sx >= 32 ? e.target.closest('.row:not(.todaycard)') : null;
     rowEl = r && !$('confirm').classList.contains('show') ? r : null;
     if (S.openRow && S.openRow !== rowEl) closeRow();
     if (!isDesktop() && sx < 32 && S.stack.length > minStack() && top !== 'entry') cand = 'edge'; // Eintrag: zurück nach unten, nicht zur Seite
@@ -292,7 +292,7 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
     cancelPress(); if (LP.ph !== 'idle' || ev.touches.length !== 1 || isDesktop()) return;
     const top = S.stack[S.stack.length - 1]; if (top !== 'home') return;
     const p = ev.touches[0]; if (p.clientX < 32) return;
-    const row = ev.target.closest && ev.target.closest('#list .row'); if (!row || S.openRow || $('confirm').classList.contains('show')) return;
+    const row = ev.target.closest && ev.target.closest('#list .row:not(.todaycard)'); if (!row || S.openRow || $('confirm').classList.contains('show')) return;
     LP.ph = 'press'; LP.row = row; LP.x = p.clientX; LP.y = p.clientY;
     LP.tp = setTimeout(() => { if (LP.ph === 'press') { row.classList.add('lp-press'); if (window.pressDeeper) pressDeeper(row, .96); } }, 120);
     LP.tm = setTimeout(() => peek(row), 480);
@@ -306,7 +306,7 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
   document.addEventListener('touchstart', () => { if (LP.hold && LP.ph !== 'idle' && LP.ph !== 'press') { LP.hold = false; LP.until = 0; } }, true);
   document.addEventListener('touchend', lift, true); document.addEventListener('touchcancel', lift, true);
   document.addEventListener('click', (ev) => { if (LP.hold || performance.now() < LP.until) { ev.preventDefault(); ev.stopPropagation(); } }, true); // der Klick nach dem langen Druck öffnet nichts
-  document.addEventListener('contextmenu', (ev) => { if (!isDesktop() && ev.target.closest && ev.target.closest('#list .row')) ev.preventDefault(); });
+  document.addEventListener('contextmenu', (ev) => { if (!isDesktop() && ev.target.closest && ev.target.closest('#list .row:not(.todaycard)')) ev.preventDefault(); });
   document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && LP.ph === 'open') { ev.stopPropagation(); close(); } }, true);
 })();
 (function caret() {
@@ -390,10 +390,9 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
     g.acc += e.deltaX; clearTimeout(settleT); settleT = setTimeout(settle, 180);
     const dir = g.acc > 0 ? 1 : -1;
     if (g.area === 'side') { // Kalender folgt dem Finger, ab einem Viertel der Breite blättert er weiter
-      const tr = $('sctrack'), w = tr.parentElement.clientWidth, a = Math.abs(g.acc), sl = S.fx === 'slide';
-      const x = sl ? Math.max(-w, Math.min(w, -g.acc)) : -dir * 30 * (1 - 1 / (a / 110 + 1)); // Gleiten folgt 1:1, sonst ein weicher, gedämpfter Zug nur der Tage
-      if (sl) { tr.style.transition = 'none'; tr.style.transform = 'translate3d(' + trackX(tr, x) + 'px,0,0)'; }
-      else if (tr.children[1]) { const p = tr.children[1]; p.classList.add('dragging'); p.style.setProperty('--dx', x.toFixed(1) + 'px'); p.style.setProperty('--do', (1 - 0.6 * Math.min(1, a / (w * 0.25))).toFixed(3)); }
+      const tr = $('sctrack'), w = tr.parentElement.clientWidth, a = Math.abs(g.acc);
+      const x = -dir * 30 * (1 - 1 / (a / 110 + 1)); // weicher, gedämpfter Zug nur der Tage
+      if (tr.children[1]) { const p = tr.children[1]; p.classList.add('dragging'); p.style.setProperty('--dx', x.toFixed(1) + 'px'); p.style.setProperty('--do', (1 - 0.6 * Math.min(1, a / (w * 0.25))).toFixed(3)); }
       if (a > w * 0.25) { g.fired = true; shiftSide(dir, Math.round(Math.max(200, 380 * (1 - Math.abs(x) / w)))); }
     }
     else if (g.area === 'cal') { if (Math.abs(g.acc) > 90) { g.fired = true; shiftCal(dir); } }

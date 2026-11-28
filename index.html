@@ -64,7 +64,7 @@ try { var L = localStorage.getItem('journal.light') || 'auto', R = document.docu
       </div>
     </header>
     <div class="ptr" id="ptr" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle class="ptr-track" cx="15" cy="15" r="11"/><circle class="ptr-arc" cx="15" cy="15" r="11" pathLength="100"/></svg></div>
-    <div class="stickytitle dark" id="stickyTitle"><h1 class="title" id="homeTitle"></h1><div class="title titlenext" id="homeTitleNext" aria-hidden="true"></div><button class="iconbtn stickysearch" data-act="search" aria-label="Suchen" tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><svg class="i-x2" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="stickytitle dark" id="stickyTitle"><h1 class="title" id="homeTitle"></h1><div class="title titlenext" id="homeTitleNext" aria-hidden="true"></div><button class="iconbtn headplus" id="headPlus" data-act="today" aria-label="Neuer Eintrag" tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button><button class="iconbtn stickysearch" data-act="search" aria-label="Suchen" tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><svg class="i-x2" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="ylinew dark" id="yLineW"><div class="yline"><i class="ym"></i></div><button class="yrmini" id="yrMini" data-act="yrtoday" aria-label="Zurück zu diesem Jahr" tabindex="-1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Heute</button></div>
     <div class="mwd dark" id="mwd" aria-hidden="true"><span>MO</span><span>DI</span><span>MI</span><span>DO</span><span>FR</span><span>SA</span><span>SO</span><div class="ymk" id="yMarks"></div></div>
     <div class="weekwrap dark col" id="weekwrap"><div class="wkext" aria-hidden="true"></div><div class="weektrack" id="weektrack"></div><div class="ylay pre" id="yearlay"></div><button class="wkmini" id="wkMini" data-act="thisweek" aria-label="Zurück zu heute" tabindex="-1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Heute</button></div>
@@ -86,9 +86,7 @@ try { var L = localStorage.getItem('journal.light') || 'auto', R = document.docu
     <div class="otdy" id="otdY"></div>
     <div class="list" id="list"></div>
     <div class="listfade" aria-hidden="true"></div>
-    <div class="fabwrap"><button class="fab" data-act="today"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span id="fabLabel">Heute schreiben</span></button></div>
     <div class="fadebot" aria-hidden="true"></div>
-    <button class="floatbtn homeplus" data-act="today" id="homePlus" aria-label="Neuer Eintrag" title="Neuer Eintrag (⌘N)"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button>
   </section>
 
   <!-- Kalender -->
@@ -140,64 +138,45 @@ try { var L = localStorage.getItem('journal.light') || 'auto', R = document.docu
   <section class="view is-off" id="settings" aria-label="Einstellungen">
     <div class="page wide">
       <div class="pnav"></div>
-      <h1 class="title"><span class="t">Import</span><span class="y">Day One</span></h1>
-      <div class="sect" style="border-top-color:var(--line)">
-        <p>In Day One unter Einstellungen › Import/Export als <b>Day One JSON (.zip)</b> exportieren, mit Medien. Dann die Datei hier auswählen. In Day One bleibt alles, wie es ist.</p>
-        <div class="btns"><label class="btn"><input type="file" id="fileDayOne" accept=".zip,application/zip" class="sr">ZIP-Datei auswählen</label></div>
-        <div class="note" id="noteDayOne" aria-live="polite"></div>
-      </div>
+      <h1 class="title"><span class="t">Einstellungen</span></h1>
       <div class="sect">
-        <h2>Sicherung</h2>
-        <p>Deine Einträge liegen auf diesem Gerät. Eine Sicherung ist eine einzelne Datei mit allem, auch den Fotos. Damit kannst du Einträge auf ein anderes Gerät bringen.</p>
-        <div class="btns">
-          <button class="btn" data-act="backup">Sicherung speichern</button>
-          <label class="btn ghost"><input type="file" id="fileBackup" accept=".json,application/json" class="sr">Sicherung laden</label>
-          <button class="btn ghost" data-act="exportmd">Alle Einträge als Markdown</button>
-        </div>
-        <div class="note" id="noteBackup" aria-live="polite"></div>
-        <div class="note" id="noteMd" aria-live="polite"></div>
-      </div>
-      <div class="sect">
-        <h2>Abgleich</h2>
-        <p>iPhone und MacBook gleichen ihre Einträge über ein privates GitHub-Repository ab, das nur dir gehört. Neue Einträge erscheinen automatisch auf dem anderen Gerät.</p>
-        <div class="note syncwarn" id="syncWarn" role="status" hidden></div>
-        <label class="field"><span>Repository</span><input id="syncRepo" placeholder="EricWlts/journal-daten" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
-        <label class="field"><span>Zugangsschlüssel</span><input id="syncToken" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
-        <div class="btns"><button class="btn" data-act="syncsave">Verbinden</button><button class="btn ghost" data-act="syncnow">Jetzt abgleichen</button></div>
-        <div class="note" id="noteSync" aria-live="polite"></div>
+        <h2>Licht</h2>
+        <div class="lseg" role="radiogroup" aria-label="Licht"><button role="radio" data-act="setlight" data-light="auto">Automatisch</button><button role="radio" data-act="setlight" data-light="tag">Tag</button><button role="radio" data-act="setlight" data-light="daemmerung">Dämmerung</button><button role="radio" data-act="setlight" data-light="abend">Abend</button><button role="radio" data-act="setlight" data-light="spaet">Spät</button><button role="radio" data-act="setlight" data-light="nacht">Nacht</button></div>
+        <div class="wsets"><button class="wrow" id="locBtn" data-act="setloc" role="switch"><span><span class="wl">Genauer nach meinem Standort</span><span class="ws">Einmal gefragt, gerundet, bleibt auf diesem Gerät</span></span><span class="fsw"></span></button></div>
       </div>
       <div class="sect">
         <h2>Beim Schreiben</h2>
-        <p>Was auf einem neuen, leeren Blatt erscheinen soll.</p>
         <div class="wsets">
-          <button class="wrow" data-act="wset" data-k="greet" role="switch"><span><span class="wl">Anrede vorschlagen</span><span class="ws">Blass auf dem leeren Blatt – Tab oder Antippen übernimmt sie</span></span><span class="fsw"></span></button>
           <button class="wrow" data-act="wset" data-k="imp" role="switch"><span><span class="wl">Tagesimpuls</span><span class="ws">Jeden Tag eine neue Frage</span></span><span class="fsw"></span></button>
-          <button class="wrow" data-act="wset" data-k="mem" role="switch"><span><span class="wl">Heute vor einem Jahr</span><span class="ws">Erinnerung unten auf dem Blatt</span></span><span class="fsw"></span></button>
+          <button class="wrow" data-act="wset" data-k="greet" role="switch"><span><span class="wl">Anrede vorschlagen</span><span class="ws">Blass auf dem leeren Blatt</span></span><span class="fsw"></span></button>
         </div>
       </div>
       <div class="sect">
-        <h2>Licht</h2>
-        <p>Mit der Tageszeit wird das Papier morgens etwas frischer und abends wärmer. Nacht dreht die Farben für das Schreiben im Dunkeln um.</p>
-        <div class="fxseg" role="radiogroup" aria-label="Licht"><button role="radio" data-act="setlight" data-light="auto">Tageszeit</button><button role="radio" data-act="setlight" data-light="hell">Hell</button><button role="radio" data-act="setlight" data-light="nacht">Nacht</button></div>
-      </div>
-      <div class="sect fxsect">
-        <h2>Übergänge</h2>
-        <p>Wie der Kalender in der Seitenleiste beim Blättern wechselt. Probier es direkt links mit den Pfeilen aus.</p>
-        <div class="fxseg" role="radiogroup" aria-label="Übergang"><button role="radio" data-act="setfx" data-fx="fade">Überblenden</button><button role="radio" data-act="setfx" data-fx="slide">Gleiten</button><button role="radio" data-act="setfx" data-fx="roll">Rollen</button></div>
+        <h2>Abgleich</h2>
+        <div class="note syncwarn" id="syncWarn" role="status" hidden></div>
+        <input id="syncRepo" type="hidden" value="EricWlts/journal-daten">
+        <label class="field"><span>Zugangsschlüssel</span><input id="syncToken" type="password" placeholder="github_pat_…" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></label>
+        <p class="note" id="noteSync" aria-live="polite"></p>
+        <div class="wsets"><button class="wrow arow" data-act="syncnow"><span class="wl">Jetzt abgleichen</span><svg class="ar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button></div>
       </div>
       <div class="sect">
-        <h2>Papierkorb</h2>
+        <h2>Deine Daten</h2>
+        <div class="wsets">
+          <button class="wrow arow" data-act="backup"><span class="wl">Sicherung speichern</span><svg class="ar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <label class="wrow arow"><input type="file" id="fileBackup" accept=".json,application/json" class="sr"><span class="wl">Sicherung laden</span><svg class="ar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></label>
+          <button class="wrow arow" data-act="exportmd"><span class="wl">Alle Einträge als Markdown</span><svg class="ar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+          <label class="wrow arow"><input type="file" id="fileDayOne" accept=".zip,application/zip" class="sr"><span><span class="wl">Aus Day One importieren</span><span class="ws">Day One JSON (.zip) mit Medien</span></span><svg class="ar" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></label>
+        </div>
+        <div class="note" id="noteBackup" aria-live="polite"></div>
+        <div class="note" id="noteMd" aria-live="polite"></div>
+        <div class="note" id="noteDayOne" aria-live="polite"></div>
+        <h3 class="sub">Papierkorb</h3>
         <div id="trashList" aria-live="polite"></div>
         <p class="trashnote">Einträge bleiben 30 Tage hier.</p>
       </div>
-      <div class="sect">
-        <h2>Über diese App</h2>
+      <div class="sfoot">
         <p id="about"></p>
-      </div>
-      <div class="sect">
-        <h2>Fehlerprotokoll</h2>
-        <p id="errCount"></p>
-        <div class="btns"><button class="btn ghost" data-act="errcopy">Fehlerprotokoll kopieren</button><button class="btn ghost" data-act="errclear">leeren</button></div>
+        <p><span id="errCount"></span> <button class="tlink" data-act="errcopy">Fehlerprotokoll kopieren</button> · <button class="tlink" data-act="errclear">leeren</button></p>
       </div>
     </div>
     <div class="fadebot" aria-hidden="true"></div>

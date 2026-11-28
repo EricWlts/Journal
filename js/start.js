@@ -3,6 +3,10 @@
 /* ---------- start ---------- */
 (async function start() {
   try { await DB.open(); splitEntries(await DB.all('entries')); } catch (e) { logErr(e); toast('Speicher nicht verfügbar'); }
+  /* N · verwaiste Einstellungen aufräumen: Übergangsart, alte Sonnenzeiten, Schalter „Heute vor einem Jahr“, Wahl „Hell“ */
+  try { localStorage.removeItem('journal.fx'); localStorage.removeItem('journal.sunday');
+    const w = JSON.parse(localStorage.getItem('journal.write') || 'null'); if (w && 'mem' in w) { delete w.mem; localStorage.setItem('journal.write', JSON.stringify(w)); }
+    if (localStorage.getItem('journal.light') === 'hell') localStorage.setItem('journal.light', 'tag'); } catch (e) {}
   reindex(); await restoreDraft().catch(() => {});
   const t = today(); S.cal.y = S.side.y = t.getFullYear(); S.cal.m = S.side.m = t.getMonth();
   renderHome();

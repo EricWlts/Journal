@@ -30,7 +30,7 @@ Zeilen gelten für styles.css (css) bzw. js/ (js); gleichartige Zeilen sind zusa
 | css:186-189 | .wkpill, #home .list/.fadebot | Jahr, Licht | t2/t3, 2,4 s | opacity, background-color | ok |
 | css:200-205, 400-412 | .dot, .dot::before (Auswahl-Ring, Heute-Punkt) | Tag wählen | t1-t3 | transform, opacity | ok; statisches will-change entfernt |
 | css:219, 229-235 | .calbtn, .floatbtn | Tippen, Tastatur | t1/t2 | transform, opacity, war bottom → translate | umgestellt (Tastaturabstand) |
-| css:251 | .homeplus.off | Mac Plus aus | t1/t2 | opacity, transform | ok |
+| css:Ende | .headplus(.on) | Plus im Kopf ein/aus | t2 | opacity, transform | ok |
 | css:264-267 | glowin (Suchlicht) | Suche | t4 | box-shadow, klein | stehen: einmalig, nur Punkte (≤ 14 px), @keyframes mit Verzögerung |
 | css:278-281 | chipin, .qchip | Suchvorschläge erscheinen | t3 | opacity, transform, filter(3px) | stehen: kleine Chips (≈ 80×28 px, höchstens 6), einmaliges Einblenden; ohne Unschärfe wirken sie hart eingeschoben |
 | css:222-223, 574, 626 | softin (.soft-in, #otd.swap, .dsearch stuck) | Inhalt neu | t3/t2 | opacity, transform | stehen: Inhaltswechsel, kein Zustand |

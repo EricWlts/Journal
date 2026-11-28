@@ -254,7 +254,8 @@ $('fileBackup').addEventListener('change', async (ev) => {
 async function renderAbout() {
   syncHint(); renderErrLog();
   let persisted = false; try { persisted = navigator.storage && await navigator.storage.persisted(); } catch (e) {}
-  $('about').textContent = S.entries.length + ' Einträge auf diesem Gerät. ' + (Sync.on() ? 'Der Abgleich ist eingerichtet.' : (persisted ? 'Der Speicher ist dauerhaft geschützt.' : 'Mach ab und zu eine Sicherung, bis der Abgleich eingerichtet ist.'));
-  if (Sync.on()) { $('syncRepo').value = Sync.cfg.repo; $('syncToken').placeholder = 'Gespeichert – nur zum Ändern neu eingeben'; }
-  if (Sync.meta && Sync.meta.last && Sync.on() && !Sync.busy) Sync.status('Zuletzt abgeglichen: ' + new Date(Sync.meta.last).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }));
+  let ver = ''; try { ver = (await caches.keys()).filter((k) => /^journal-v/.test(k)).sort().pop() || ''; } catch (e) {}
+  $('about').textContent = 'Journal' + (ver ? ' · Version ' + ver.replace('journal-v', '') : '') + ' · ' + S.entries.length + ' Einträge auf diesem Gerät. ' + (Sync.on() ? 'Der Abgleich ist eingerichtet.' : (persisted ? 'Der Speicher ist dauerhaft geschützt.' : 'Mach ab und zu eine Sicherung, bis der Abgleich eingerichtet ist.'));
+  if (Sync.on()) { $('syncToken').placeholder = 'Gespeichert – nur zum Ändern neu eingeben'; }
+  if (Sync.meta && Sync.meta.last && Sync.on() && !Sync.busy) Sync.status('Stand des letzten Abgleichs: ' + new Date(Sync.meta.last).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }));
 }

@@ -60,7 +60,7 @@ async function diff(a, b) { // PNG-Vergleich im Browser (Canvas), ohne Zusatzpak
 const srv = await startServer(); await launch();
 const cmpCtx = await (await import('./helpers.mjs')).newPlainContext(); const cmpPage = await cmpCtx.newPage(); await cmpPage.goto('about:blank');
 let ok = 0, total = 0;
-for (const theme of ['hell', 'nacht']) for (const v of VIEWS) {
+for (const theme of ['tag', 'nacht']) for (const v of VIEWS) {
   const name = `${v.n}-${theme}`; total++;
   const env = await open(v.dev, srv.url, { fixedTime: FIXED, light: theme, dsf: 2 }); const { page } = env;
   try {

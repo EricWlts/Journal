@@ -22,7 +22,7 @@ export default (test, h) => {
     const wk = document.getElementById('weekwrap'), sel = wk.querySelectorAll('.mpanel')[1].querySelector('.is-sel'); if (!sel) return null;
     const d = sel.querySelector('.dot'), r = d.getBoundingClientRect(), w = wk.getBoundingClientRect(), mw = document.getElementById('mwd').getBoundingClientRect();
     const p = S.hp == null ? 1 : S.hp, vis = w.top + 48 + (wk.classList.contains('mopen') ? (S.hch || 240) * (1 - p) : 0);
-    return { top: r.top - 4, bot: r.bottom + 4, cx: r.left + r.width / 2, cy: r.top + r.height / 2, head: mw.bottom, vis, op: +getComputedStyle(sel).opacity * +getComputedStyle(d, '::before').opacity, p };
+    return { top: r.top, bot: r.bottom, cx: r.left + r.width / 2, cy: r.top + r.height / 2, head: mw.bottom, vis, op: +getComputedStyle(sel).opacity * +getComputedStyle(d, '::before').opacity, p };
   });
 
   test('Kopf: Ring um den gewählten Tag ist beim Einklappen per Scroll vollständig sichtbar', async ({ page, errors }) => {
@@ -33,11 +33,11 @@ export default (test, h) => {
       await scrollTo(page, y); const g = await ringGeo(page); if (!g || g.op < 0.9) continue;
       ok(g.top >= g.head - 0.01 && g.bot <= g.vis + 0.01 + 4, `Ring außerhalb des Kopfs bei ${y}: ${JSON.stringify(g)}`); // Ring (Box inkl. 1px Linie) liegt zwischen Kopfunterkante und sichtbarem Block
       const px = await grab(page, { x: Math.max(0, g.cx - 30), y: Math.max(0, g.cy - 30), width: 60, height: 60 });
-      const R = 21.5, c = { x: Math.max(0, g.cx - 30) + 30 - (g.cx - Math.max(0, g.cx - 30) - 30), y: 0 };
+      const R = 17.2, c = { x: Math.max(0, g.cx - 30) + 30 - (g.cx - Math.max(0, g.cx - 30) - 30), y: 0 };
       const x0 = Math.max(0, g.cx - 30), y0 = Math.max(0, g.cy - 30);
       for (const [nm, dx, dy] of [['oben', 0, -R], ['unten', 0, R], ['links', -R, 0], ['rechts', R, 0]]) {
         let m = 0; for (let ex = -0.7; ex <= 0.7; ex += 0.35) for (let ey = -0.7; ey <= 0.7; ey += 0.35) m = Math.max(m, px.lum(g.cx + dx + ex, g.cy + dy + ey));
-        ok(m > hl + 90, `Ring ${nm} bei ${y} beschnitten (Helligkeit ${m.toFixed(0)}, Kopf ${hl.toFixed(0)}, Geo ${JSON.stringify(g)})`);
+        ok(m > hl + 60, `Ring ${nm} bei ${y} beschnitten (Helligkeit ${m.toFixed(0)}, Kopf ${hl.toFixed(0)}, Geo ${JSON.stringify(g)})`);
       } checked++;
     }
     ok(checked >= 5, 'zu wenige Positionen geprüft: ' + checked);
@@ -47,7 +47,7 @@ export default (test, h) => {
   test('Kopf: Ring bleibt beim Ein- und Ausfahren per Titel-Tipp vollständig sichtbar', async ({ page }) => {
     await h.seed(page, days(40, 3, [new Date().getFullYear(), new Date().getMonth(), new Date().getDate()])); await page.waitForTimeout(400);
     await page.evaluate(() => { window.__g = []; (function f() { const wk = document.getElementById('weekwrap'), sel = wk.querySelectorAll('.mpanel')[1].querySelector('.is-sel'); if (sel) { const d = sel.querySelector('.dot'), r = d.getBoundingClientRect(), w = wk.getBoundingClientRect(), mw = document.getElementById('mwd').getBoundingClientRect(), p = S.hp == null ? 1 : S.hp;
-      window.__g.push({ top: r.top - 4, bot: r.bottom + 4, head: mw.bottom, vis: w.top + 48 + (wk.classList.contains('mopen') ? (S.hch || 240) * (1 - p) : 0), op: +getComputedStyle(sel).opacity * +getComputedStyle(d, '::before').opacity, p }); } window.__r = requestAnimationFrame(f); })(); });
+      window.__g.push({ top: r.top, bot: r.bottom, head: mw.bottom, vis: w.top + 48 + (wk.classList.contains('mopen') ? (S.hch || 240) * (1 - p) : 0), op: +getComputedStyle(sel).opacity * +getComputedStyle(d, '::before').opacity, p }); } window.__r = requestAnimationFrame(f); })(); });
     await page.evaluate(() => S.monthToggle()); await page.waitForTimeout(900); await scrollTo(page, 60); await page.evaluate(() => S.monthToggle()); await page.waitForTimeout(900); await page.evaluate(() => S.monthToggle()); await page.waitForTimeout(900);
     const g = await page.evaluate(() => { cancelAnimationFrame(window.__r); return window.__g; });
     ok(g.length > 30, 'zu wenige Bilder: ' + g.length);
@@ -80,18 +80,58 @@ export default (test, h) => {
       const px = await grab(page, { x: 0, y: g.bottom - 8, width: 390, height: 16 });
       for (const dy of [-1]) for (let x = 2; x < 388; x += 3) if (Math.abs(x - g.dx) > 8) ok(Math.abs(px.lum(x, g.bottom + dy) - hl) < 22, `Lücke/Durchscheinen über der Kante bei ${y}: x ${x}, dy ${dy}, Helligkeit ${px.lum(x, g.bottom + dy).toFixed(0)}`);
       for (const x of [1.5, 388.5]) ok(Math.abs(px.lum(x, g.bottom + 2) - hl) < 22, `Außenecke 2px unter der Kopfkante nicht Kopffarbe bei ${y}: x ${x}, ${px.lum(x, g.bottom + 2).toFixed(0)}`);
-      ok(px.lum(195, g.bottom + 6) > hl + 60, `Mitte unter der Kante nicht Papier/Karte bei ${y}`);
+      { let m = 0; for (let x = 40; x < 350; x += 4) m = Math.max(m, px.lum(x, g.bottom + 6)); ok(m > hl + 60, `Mitte unter der Kante nicht Papier/Karte bei ${y}`); } // hellste Stelle der Zeile: Textzeilen der Karten dürfen dort liegen
     }
     ok(n >= 3, 'zu wenige gekappte Zustände: ' + n); ok(!errors.length, 'Konsolenfehler: ' + errors.join(' | '));
   }, ['iPhone'], null, M);
 
-  test('Kopf: Plus-Knopf weicht beim Scrollen nach unten ohne am linken Rand zu erscheinen', async ({ page }) => {
-    await h.seed(page, days(40, 3, [new Date().getFullYear(), new Date().getMonth(), new Date().getDate()])); await page.waitForTimeout(400);
-    await page.evaluate(() => { window.__l = []; (function f() { const r = document.getElementById('homePlus').getBoundingClientRect(); window.__l.push([r.left, +getComputedStyle(document.getElementById('homePlus')).opacity]); window.__r = requestAnimationFrame(f); })(); });
-    for (const y of [150, 400, 700, 300, 0]) { await scrollTo(page, y); await page.waitForTimeout(450); }
-    const l = await page.evaluate(() => { cancelAnimationFrame(window.__r); return window.__l; });
-    ok(l.length > 20, 'zu wenige Bilder'); const bad = l.filter((x) => x[0] < 200);
-    ok(!bad.length, 'Knopf stand am linken Rand: ' + JSON.stringify(bad[0]));
+  const dk = (off) => { const d = new Date(); d.setDate(d.getDate() - off); return d.toLocaleDateString('sv-SE'); };
+  const fill = (n, skipToday) => Array.from({ length: n }, (_, i) => ({ id: 'k' + i, date: dk(i + (skipToday ? 1 : 0)), title: 'Tag ' + i, text: 'Text ' + i + ' lang genug für eine Karte am Deich und noch ein Stück mehr, damit zwei Zeilen entstehen', created: new Date(Date.now() - (i + (skipToday ? 1 : 0)) * 864e5).toISOString(), modified: new Date().toISOString() }));
+  const plusOn = (page) => page.evaluate(() => +getComputedStyle(document.getElementById('headPlus')).opacity > 0.99);
+
+  test('Heute-Karte: da ohne heutigen Eintrag, weg mit; kein Plus-Kreis mehr', async ({ page, device }) => {
+    await h.seed(page, fill(12, true)); await page.waitForTimeout(400);
+    ok(await page.locator('#list .todaycard').count() === 1, 'Heute-Karte fehlt');
+    ok(!(await page.locator('#list .todaycard[data-id]').count()), 'Karte hat data-id');
+    ok((await page.locator('#list .todaycard .ex').innerText()).startsWith('Heute schreiben'), 'Text falsch');
+    ok(await page.evaluate(() => getComputedStyle(document.querySelector('#list .todaycard')).backgroundColor === 'rgba(0, 0, 0, 0)'), 'Karte hat Füllton');
+    ok(!(await page.locator('#homePlus, .fabwrap, .homeplus').count()), 'alter Plus-Kreis noch da');
+    await h.seed(page, fill(12, false)); await page.waitForTimeout(400);
+    ok(await page.locator('#list .todaycard').count() === 0, 'Heute-Karte trotz heutigem Eintrag');
+  }, ['iPhone', 'Mac'], null, M);
+
+  test('Kopf-Plus: sichtbar nur wenn Karte aus dem Bild oder heute ein Eintrag da ist; öffnet neues Blatt', async ({ page }) => {
+    await h.seed(page, fill(40, true)); await page.waitForTimeout(500);
+    ok(!(await plusOn(page)), 'Plus sichtbar, obwohl Karte im Bild');
+    await scrollTo(page, 500); await page.waitForTimeout(450);
+    ok(await plusOn(page), 'Plus fehlt, obwohl Karte aus dem Bild');
+    await scrollTo(page, 0); await page.waitForTimeout(450);
+    ok(!(await plusOn(page)), 'Plus bleibt sichtbar, Karte wieder im Bild');
+    await scrollTo(page, 500); await page.waitForTimeout(450);
+    await page.locator('#headPlus').tap(); await page.waitForTimeout(700);
+    ok(await page.evaluate(() => S.stack[S.stack.length - 1] === 'entry' && !S.cur.id), 'kein neues Blatt');
+    await h.seed(page, fill(40, false)); await page.waitForTimeout(500); await scrollTo(page, 500); await page.waitForTimeout(450);
+    ok(await plusOn(page), 'Plus fehlt, obwohl heute ein Eintrag existiert');
+    await scrollTo(page, 0); await page.waitForTimeout(450);
+    ok(!(await plusOn(page)) && await page.locator('#home .topbar .newbtn').isVisible(), 'oben: Kopf-Plus müsste aus, Plus in der Leiste an sein'); await scrollTo(page, 500); await page.waitForTimeout(450);
+    const r = await page.evaluate(() => { const p = document.getElementById('headPlus').getBoundingClientRect(), s = document.querySelector('.stickysearch').getBoundingClientRect(), t = document.querySelector('#homeTitle .y, #homeTitle').getBoundingClientRect(); return [document.getElementById('headPlus').offsetWidth, document.getElementById('headPlus').offsetHeight, p.left >= s.right - 0.5 ? 'x' : (p.right <= s.left + 0.5 ? 'ok' : 'x')]; });
+    ok(r[0] === 44 && r[1] === 44 && r[2] === 'ok', 'Maße/Lage Plus: ' + r);
+  }, ['iPhone'], null, M);
+
+  test('Titel-Tipp bei gescrollter Liste scrollt nach oben; oben fährt er den Monat aus', async ({ page }) => {
+    await h.seed(page, fill(40, true)); await page.waitForTimeout(500);
+    await scrollTo(page, 700); await page.waitForTimeout(300);
+    await page.locator('#stickyTitle #homeTitle').tap(); await page.waitForTimeout(1200);
+    ok(await page.evaluate(() => document.getElementById('home').scrollTop <= 8), 'nicht oben: ' + await page.evaluate(() => document.getElementById('home').scrollTop));
+    ok(await page.evaluate(() => !S.mOpen), 'Monat ging beim ersten Tipp auf');
+    await page.locator('#stickyTitle #homeTitle').tap(); await page.waitForTimeout(900);
+    ok(await page.evaluate(() => S.mOpen), 'Monat fuhr oben nicht aus');
+  }, ['iPhone'], null, M);
+
+  test('Wochenzeile: Tipp auf heute öffnet gleich (neues Blatt ohne Eintrag)', async ({ page }) => {
+    await h.seed(page, fill(12, true)); await page.waitForTimeout(500);
+    await page.locator('#weektrack .mday.srow.is-now').first().tap(); await page.waitForTimeout(800);
+    ok(await page.evaluate(() => S.stack[S.stack.length - 1] === 'entry' && !S.cur.id), 'kein neues Blatt');
   }, ['iPhone'], null, M);
 
   test('Kopf: Ecken unter dem Kopf tragen denselben Verlauf wie das Stück darüber (Morgen, Abend)', async ({ page, errors }) => {

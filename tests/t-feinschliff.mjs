@@ -18,7 +18,7 @@ export default (test, h) => {
       return out;
     });
     const t = r.filter((x) => /is-today/.test(x[0])); ok(t.length, 'kein heutiger Tag ohne Eintrag gefunden');
-    ok(t.every((x) => x[1] === 'rgb(242, 243, 239)'), 'Farbe heute: ' + JSON.stringify(t));
+    ok(t.every((x) => x[1] === 'rgb(244, 239, 229)'), 'Farbe heute: ' + JSON.stringify(t));
   });
 
   test('Feinschliff: Auszug endet nie auf „.…“', async ({ page }) => {
@@ -45,10 +45,10 @@ export default (test, h) => {
     ok(g.gap <= 18.5, 'Lücke ' + g.gap.toFixed(1) + ' px');
   });
 
-  test('Feinschliff: Tastatur-Fokusrahmen kupfer, Maus ohne', async ({ page, device }) => {
+  test('Feinschliff: Tastatur-Fokusrahmen sichtbar (warm, nicht kupfer – Kupfer nur an drei Stellen), Maus ohne', async ({ page, device }) => {
     await page.keyboard.press('Tab'); await page.waitForTimeout(100);
     const r = await page.evaluate(() => { const a = document.activeElement; const cs = getComputedStyle(a); return { tag: a.tagName, w: cs.outlineWidth, st: cs.outlineStyle, c: cs.outlineColor, o: cs.outlineOffset, fv: a.matches(':focus-visible') }; });
     ok(r.fv && r.st === 'solid' && /^1(\.5)?px$/.test(r.w) && r.o === '2px', 'Rahmen: ' + JSON.stringify(r));
-    ok(/^rgb\(163, 95, 58\)$|^rgba\(24[0-3], 24[0-3], 23[6-9], 0\.[67]\d*\)$/.test(r.c), 'Rahmenfarbe: ' + r.c);
+    ok(!/163, 95, 58|194, 122, 82/.test(r.c) && /^rgba?\(/.test(r.c) && !/, 0\)$/.test(r.c), 'Rahmenfarbe: ' + r.c);
   }, ['Mac']);
 };

@@ -22,7 +22,6 @@ function applyStack() {
   if (S.hideRail && !isDesktop()) S.hideRail();
   if (S.syncTop) S.syncTop();
   if (isDesktop()) updateSideSel();
-  $('homePlus').classList.toggle('off', isDesktop() && top !== 'entry');
   if (top === 'home' && S.homeDirty) renderHome();
 }
 function go(v) {
@@ -108,9 +107,9 @@ function sfReset() { // sofort in den Ruhezustand (z. B. wenn der Eintrag anders
   SF.on = SF.running = SF.closing = SF.drag = false;
 }
 function sfSettle() { SF.running = false; if (SF.row) { SF.row.style.visibility = ''; SF.row = null; } if (!SF.closing) sfEnd(); }
-function sfOpen(row, id) { // true, wenn die Karte zum Blatt wächst
+function sfOpen(row, id, draft) { // true, wenn die Karte zum Blatt wächst (draft: neues, noch leeres Blatt aus der Heute-Karte)
   if (!sfMotion()) return false;
-  const e = S.entries.find((x) => x.id === id); if (!e) return false;
+  const e = draft || S.entries.find((x) => x.id === id); if (!e) return false;
   pressClear(row); // Drück-Skalierung weg, sonst stimmt das Ausgangsrechteck nicht
   const ent = $('entry'), sf = $('sf'), app = $('app'), H = app.clientHeight, r = row.getBoundingClientRect();
   if (r.bottom < 60 || r.top > H - 20 || !r.width) return false;
@@ -218,7 +217,6 @@ document.addEventListener('click', (ev) => {
   else if (a === 'impnext') impNext();
   else if (a === 'memtoggle') { AID.mem = !AID.mem; writeAids(); }
   else if (a === 'wset') toggleW(b.dataset.k);
-  else if (a === 'setfx') { S.fx = b.dataset.fx; try { localStorage.setItem('journal.fx', S.fx); } catch (e) {} markFx(); }
   else if (a === 'trashcur') { if (S.cur && S.cur.id && hasContent(S.cur)) askDelete(S.cur.id); else syncTrash(); }
   else if (a === 'ctxopen') { const id = S.ctxId; hideCtx(); if (id) { S.navList = null; openEntryById(id); } }
   else if (a === 'ctxdel') { const id = S.ctxId; hideCtx(); if (id) askDelete(id); }
@@ -233,7 +231,13 @@ document.addEventListener('click', (ev) => {
         if (!isDesktop() && b.matches('#list .row')) { if (SF.on) sfEnd(); if (sfOpen(b, id)) return; }
     deskFade(() => { openEntryById(id); caretEnd(); }, id);
   }
-  else if (a === 'today') newEntry();
+  else if (a === 'today') {
+    if (!isDesktop() && b.matches('#list .todaycard') && S.stack[S.stack.length - 1] === 'home') { // iPhone: die Karte wird zum neuen Blatt
+      const k = keyOf(today()); saveCur(true); S.navList = null; if (SF.on) sfEnd();
+      if (sfOpen(b, null, draftFor(k))) { focusEnd($('eBody')); return; }
+    }
+    newEntry();
+  }
   else if (a === 'entryback') {
     if (typing()) { document.activeElement.blur(); saveCur(); if (isDesktop()) { renderHome(); toast('Gespeichert'); } }
     else if (!isDesktop() && S.stack[S.stack.length - 1] === 'entry') sfClose();
@@ -241,8 +245,7 @@ document.addEventListener('click', (ev) => {
   }
   else if (a === 'done') { if (document.activeElement) document.activeElement.blur(); if (S.cur && hasContent(S.cur)) haptic(); saveCur(); if (isDesktop()) { renderHome(); toast('Gespeichert'); } }
   else if (a === 'back') back();
-  else if (a === 'syncsave') Sync.connect($('syncRepo').value, $('syncToken').value);
-  else if (a === 'syncnow') Sync.run(true);
+  else if (a === 'syncnow') { const t = $('syncToken').value.trim(); if (t) Sync.connect($('syncRepo').value, t); else Sync.run(true); } /* neuer Schlüssel im Feld = verbinden, sonst abgleichen */
   else if (a === 'backup') exportBackup();
   else if (a === 'exportmd') exportMarkdown();
   else if (a === 'errcopy') copyErrLog();
@@ -327,6 +330,7 @@ function applyLight() {
   const lb = $('locBtn'); if (lb) { const own = window.sunPlace().own; lb.setAttribute('aria-checked', !!own); }
 }
 /* „Genauer nach meinem Standort“: einmal fragen, auf eine Nachkommastelle runden, nur lokal speichern; nochmal tippen = vergessen. Sonst fragt die App nirgends nach dem Standort. */
+$('syncToken').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.value.trim()) { e.preventDefault(); e.target.blur(); Sync.connect($('syncRepo').value, e.target.value.trim()); } });
 function toggleLocation() {
   if (window.sunPlace().own) { try { localStorage.removeItem('journal.loc'); } catch (e) {} applyLight(); return; }
   if (!navigator.geolocation) { toast('Standort ist hier nicht verfügbar.'); return; }
@@ -349,13 +353,10 @@ function setTheme() {
 window.addEventListener('resize', () => setTheme());
 applyLight(); setInterval(applyLight, 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) applyLight(); });
-function markFx() { document.querySelectorAll('.fxseg button').forEach((x) => x.setAttribute('aria-checked', x.dataset.fx === S.fx)); }
-try { S.fx = localStorage.getItem('journal.fx') || 'fade'; } catch (e) { S.fx = 'fade'; }
 markW(); loadImp();
-markFx();
 function hideCtx() { const c = $('ctxmenu'); c.classList.remove('show'); S.ctxId = null; setTimeout(() => { if (!c.classList.contains('show')) c.hidden = true; }, 300); }
 document.addEventListener('contextmenu', (e) => { // Mac: Rechtsklick auf einen Eintrag
-  const row = e.target.closest && e.target.closest('#list .row'); if (!row || !isDesktop()) return;
+  const row = e.target.closest && e.target.closest('#list .row:not(.todaycard)'); if (!row || !isDesktop()) return;
   e.preventDefault(); S.ctxId = row.dataset.id; const c = $('ctxmenu'); c.hidden = false;
   const x = Math.min(e.clientX, innerWidth - c.offsetWidth - 8), y = Math.min(e.clientY, innerHeight - c.offsetHeight - 8);
   c.style.left = x + 'px'; c.style.top = y + 'px'; void c.offsetWidth; c.classList.add('show'); c.querySelector('button').focus({ preventScroll: true });

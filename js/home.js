@@ -18,6 +18,10 @@ function chipsHTML() {
   const w = chipWords(); if (!w.length) return '';
   return '<div class="qchips" aria-label="Vorschläge">' + w.map((x, i) => '<button class="qchip" data-act="qchip" data-w="' + esc(x) + '" style="--i:' + i + '">' + esc(x) + '</button>').join('') + '</div>';
 }
+function todayCardHTML(t) {
+  return '<button class="row todaycard" data-act="today" aria-label="Heute schreiben"><span class="d"><span class="n">' + t.getDate() + '</span><span class="wd">' + WD[mondayIdx(t)] +
+    '</span></span><span class="tx"><span class="ex">Heute schreiben …</span></span></button>';
+}
 function renderHome() {
   const t = today();
   const q = S.dsearch ? $('dq').value.trim().toLowerCase() : '';
@@ -54,10 +58,8 @@ function renderHome() {
     listHTML = html + (lastMonth ? '</div>' : '');
   }
   if (S.dsearch && !q && !isDesktop() && S.entries.length) listHTML = chipsHTML() + '<p class="qhint">Titel und Text werden durchsucht.</p>' + listHTML; // iPhone: Vorschläge über der Liste
+  if (!S.dsearch && !S.byDate.has(keyOf(t))) listHTML = todayCardHTML(t) + listHTML; // heute noch nichts: Karte „Heute schreiben …“ oben (ohne data-id, zählt nirgends mit)
   if (listHTML !== S.listHTML) { L.innerHTML = listHTML; S.listHTML = listHTML; }
-  const tk = keyOf(t);
-  $('fabLabel').textContent = S.byDate.has(tk) ? 'Heute weiterschreiben' : 'Heute schreiben';
-  $('homePlus').setAttribute('aria-label', $('fabLabel').textContent);
   markCurrentRow();
   S.homeDirty = false;
   if (S.updateHomeTitle) S.updateHomeTitle();
@@ -260,6 +262,7 @@ function hmSelect(k) { // Auswahl ohne Neuaufbau: der Ring (eigene Ebene) blende
 }
 function hmPick(k) { // Tipp auf einen Tag: auswählen; ist er schon gewählt, öffnet das zweite Tippen den Tag
   if (trackBusy) return;
+  if (k === keyOf(today())) { if (S.byDate.has(k)) deskFade(() => openDay(k), S.byDate.get(k)[0].id); else newEntry(); return; } // heute: gleich öffnen (Eintrag oder neues Blatt)
   if (S.hm.sel === k) { deskFade(() => openDay(k), (S.byDate.get(k) || [{}])[0].id || 'draft' + k); return; }
   hmSelect(k); hmPill(); haptic();
 }
@@ -283,7 +286,7 @@ function hmFollow(k) { // zurück aus einem Eintrag: die Auswahl geht auf dessen
 function hmMove(dir, after, col) {
   const tr = $('weektrack'); if (trackBusy) return;
   const nx = hmNext(dir, col);
-  if (S.fx === 'slide' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const p = tr.children[1]; if (p) { p.classList.remove('dragging'); p.style.removeProperty('--dx'); p.style.removeProperty('--do'); }
     slideTrack(tr, dir, () => { S.hm = nx; renderHomeMonth(); if (after) after(); }, 400); return;
   }
@@ -292,17 +295,17 @@ function hmMove(dir, after, col) {
   const dx = parseFloat(old.style.getPropertyValue('--dx')) || 0, dop = old.style.getPropertyValue('--do') ? parseFloat(old.style.getPropertyValue('--do')) : 1;
   const clone = old.cloneNode(true); clone.classList.remove('dragging'); clone.style.removeProperty('--dx'); clone.style.removeProperty('--do');
   const ghost = document.createElement('div'); ghost.className = 'morphghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.appendChild(clone); vp.appendChild(ghost);
-  if (!S.listLinked) animTitle(MONTHS[nx.m] + '|' + nx.y, dir, S.fx === 'roll');
+  if (!S.listLinked) animTitle(MONTHS[nx.m] + '|' + nx.y, dir);
   S.hm = nx; renderHomeMonth();
-  const np = tr.children[1], E = 'cubic-bezier(0.32, 0.72, 0, 1)', roll = S.fx === 'roll';
+  const np = tr.children[1], E = 'cubic-bezier(0.32, 0.72, 0, 1)';
   const cells = (p) => [...p.querySelectorAll('.mday')].map((c, i) => ({ dot: c.querySelector('.dot'), col: i % 7, row: Math.floor(i / 7), vis: c.classList.contains('srow') })).filter((c) => c.dot && (!col || c.vis));
   const order = (c) => (dir > 0 ? c.col : 6 - c.col) + c.row * 0.35;
   for (const c of cells(clone)) {
-    const from = 'translate3d(' + dx + 'px,0,0)', tx = roll ? 'translate3d(' + dx + 'px,' + (-dir * 10) + 'px,0)' : 'translate3d(' + (dx - dir * 12) + 'px,0,0)';
+    const from = 'translate3d(' + dx + 'px,0,0)', tx = 'translate3d(' + (dx - dir * 12) + 'px,0,0)';
     c.dot.animate([{ opacity: dop, transform: from }, { opacity: 0, transform: tx }], { duration: 160, delay: order(c) * 14, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' });
   }
   for (const c of cells(np)) {
-    const tx = roll ? 'translate3d(0,' + (dir * 12) + 'px,0)' : 'translate3d(' + (dir * 16) + 'px,0,0)';
+    const tx = 'translate3d(' + (dir * 16) + 'px,0,0)';
     c.dot.animate([{ opacity: 0, transform: tx }, { opacity: 1, transform: 'none' }], { duration: 550, delay: 80 + order(c) * 28, easing: E, fill: 'backwards' });
   }
   if (after) setTimeout(after, 280);

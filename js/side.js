@@ -46,7 +46,7 @@ function animTitle(label, dir, vertical) { // Monat gleitet seitlich, Jahr rollt
     if ((el.dataset.to || el.textContent) === txt) continue;
     el.dataset.to = txt; el.getAnimations().forEach((a) => a.cancel()); unmask(el);
     if (still) { el.textContent = txt; continue; }
-    const vert = vertical || S.fx === 'roll', dist = S.fx === 'fade' ? 8 : 18;
+    const vert = vertical, dist = 8;
     const d = dir || 1, useX = axis === 'x' && dir && !vert;
     if (S.flipping) {
       unmask(el); el.textContent = txt;
@@ -99,13 +99,13 @@ function shiftSide(dir, ms) {
   const p = sidePeriod(dir); sideMove(dir, { y: p.y, m: p.m, w: p.w || 0 }, ms);
 }
 function sidePanelHTML(st) { return st.mode === 'week' ? weekPanelHTML(st.w) : '<div class="calpanel">' + (st.mode === 'month' ? monthGridHTML(st.y, st.m, true) : yearLayerHTML(st.y, 'd', 'sidepick', sideLW())) + '</div>'; }
-/* Wechsel des Zeitraums in der Seitenleiste – drei Varianten (Einstellungen › Übergänge):
-   fade = Überblenden mit kleinem Versatz, slide = Gleiten wie eine Seite, roll = senkrecht rollen wie ein Kapitel */
+/* Wechsel des Zeitraums in der Seitenleiste – ein fester Übergang:
+   fest: Überblenden mit kleinem Versatz */
 function sideMove(dir, next, ms, after) {
   if (trackBusy) return;
-  const target = Object.assign({}, S.side, next), fx = S.fx, tr = $('sctrack');
+  const target = Object.assign({}, S.side, next), tr = $('sctrack');
   if (!S.dsearch && !S.listTitle) animTitle(sideTitleOf(target), dir);
-  if (fx === 'slide' || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const nb = tr.children[dir > 0 ? 2 : 0]; if (nb) nb.outerHTML = sidePanelHTML(target); updateSideSel();
     slideTrack(tr, dir, () => { Object.assign(S.side, next); renderSide(); if (after) after(); }, ms || 440);
     return;
@@ -126,22 +126,19 @@ function sideMove(dir, next, ms, after) {
       if (year) { const pr = p.getBoundingClientRect(), out = []; p.querySelectorAll('.yz').forEach((c) => { const r = c.getBoundingClientRect(); out.push({ dot: c, col: Math.max(0, Math.min(6, (r.left - pr.left) / pr.width * 6.4)), row: Math.max(0, Math.min(2, (r.top - pr.top) / pr.height * 2)) }); }); return out; }
       return [...p.querySelectorAll('.wday, .mgrid > *')].map((c, i) => ({ dot: c.querySelector('.dot'), col: i % 7, row: Math.floor(i / 7) })).filter((c) => c.dot);
     };
-    const nc = cells(np), rows = Math.max(1, ...nc.map((c) => c.row + 1)), roll = fx === 'roll';
-    const order = (c) => roll ? (dir > 0 ? c.row : rows - 1 - c.row) + c.col * 0.15 : (dir > 0 ? c.col : 6 - c.col) + c.row * 0.35;
+    const nc = cells(np), rows = Math.max(1, ...nc.map((c) => c.row + 1));
+    const order = (c) => (dir > 0 ? c.col : 6 - c.col) + c.row * 0.35;
     ghost.style.opacity = String(o0);
     for (const c of cells(clone)) {
-      const from = 'translate3d(' + dx + 'px,0,0)', tx = roll ? 'translate3d(' + dx + 'px,' + (-dir * 10) + 'px,0)' : 'translate3d(' + (dx - dir * 12) + 'px,0,0)';
+      const from = 'translate3d(' + dx + 'px,0,0)', tx = 'translate3d(' + (dx - dir * 12) + 'px,0,0)';
       c.dot.animate([{ opacity: dop, transform: from }, { opacity: 0, transform: tx }],
         { duration: 160, delay: order(c) * 14, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' });
     }
     for (const c of nc) {
-      const tx = roll ? 'translate3d(0,' + (dir * 12) + 'px,0)' : 'translate3d(' + (dir * 16) + 'px,0,0)';
+      const tx = 'translate3d(' + (dir * 16) + 'px,0,0)';
       c.dot.animate([{ opacity: 0, transform: tx }, { opacity: 1, transform: 'none' }],
         { duration: 550, delay: 80 + order(c) * 28, easing: E, fill: 'backwards' });
     }
-  } else if (fx === 'roll') {
-    ghost.animate([{ opacity: o0, transform: 'translate3d(' + off + 'px,0,0)' }, { opacity: 0, transform: 'translate3d(' + off + 'px,' + (-dir * 34) + 'px,0)' }], { duration: 160, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' });
-    np.animate([{ opacity: 0, transform: 'translate3d(0,' + (dir * 38) + 'px,0)' }, { opacity: 1, transform: 'none' }], { duration: 550, delay: 150, easing: E, fill: 'backwards' });
   } else {
     ghost.animate([{ opacity: o0, transform: 'translate3d(' + off + 'px,0,0)' }, { opacity: 0, transform: 'translate3d(' + (off - dir * 18) + 'px,0,0)' }], { duration: 280, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)', fill: 'forwards' });
     np.animate([{ opacity: 0, transform: 'translate3d(' + (dir * 22) + 'px,0,0)' }, { opacity: 1, transform: 'none' }], { duration: 550, delay: 90, easing: E, fill: 'backwards' });

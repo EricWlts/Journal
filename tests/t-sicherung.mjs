@@ -38,9 +38,9 @@ export default (test, h) => {
     const base = new URL(page.url()).origin;
     await page.addStyleTag({ url: base + '/fonts/fonts.css' });
     const r = await page.evaluate(async () => {
-      await Promise.all(['16px Manrope', '500 16px Manrope', '600 16px Manrope', '16px "Instrument Serif"', 'italic 16px "Instrument Serif"', '16px Newsreader', 'italic 16px Newsreader'].map((f) => document.fonts.load(f)));
+      await Promise.all(['500 16px Newsreader', '16px "Instrument Serif"', 'italic 16px "Instrument Serif"', '16px Newsreader', 'italic 16px Newsreader'].map((f) => document.fonts.load(f)));
       await document.fonts.ready;
-      return ['16px Manrope', '16px "Instrument Serif"', '16px Newsreader', 'italic 16px Newsreader'].map((f) => document.fonts.check(f));
+      return ['500 16px Newsreader', '16px "Instrument Serif"', '16px Newsreader', 'italic 16px Newsreader'].map((f) => document.fonts.check(f));
     });
     ok(r.every(Boolean), 'Schriften nicht geladen: ' + r.join());
   }, ['Mac']);

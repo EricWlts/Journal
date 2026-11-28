@@ -16,11 +16,11 @@ export default (test, h) => {
     const want = (n - y0) / 864e5 / days * 100;
     ok(Math.abs(parseFloat(r.yp) - want) < 0.5, '--yp ' + r.yp + ' erwartet ' + want.toFixed(2));
     ok(/^Tag \d+ von 36[56]$/.test(r.title), 'Titel ' + r.title);
-    ok(r.h === '3px' && r.rad === '2px' && r.bg === 'rgba(242, 243, 239, 0.55)', 'Maße/Farbe ' + r.h + ' ' + r.rad + ' ' + r.bg);
+    ok(r.h === '3px' && r.rad === '2px' && r.bg === 'rgba(244, 239, 229, 0.55)', 'Maße/Farbe ' + r.h + ' ' + r.rad + ' ' + r.bg);
     const [y, m] = await shownMonth(page, device), e = expect(y, m, r.w);
     ok(Math.abs(r.x - e.x) <= 1 && Math.abs(r.bw - e.bw) <= 1, 'Lage ' + r.x.toFixed(1) + '/' + r.bw.toFixed(1) + ' erwartet ' + e.x.toFixed(1) + '/' + e.bw.toFixed(1));
     await page.evaluate(() => document.documentElement.classList.add('night')); await page.waitForTimeout(500);
-    const nb = (await meas(page)).bg; ok(/rgba\(242, 243, 239, 0\.\d+\)/.test(nb) && nb !== 'rgba(242, 243, 239, 0.55)', 'Nachtton ' + nb);
+    const nb = (await meas(page)).bg; ok(/rgba\(244, 239, 229, 0\.\d+\)/.test(nb) && nb !== 'rgba(244, 239, 229, 0.55)', 'Nachtton ' + nb);
     ok(!errors.length, 'Konsolenfehler: ' + errors.join(' | '));
   });
 
