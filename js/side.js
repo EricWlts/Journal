@@ -128,16 +128,15 @@ function sideMove(dir, next, ms, after) {
     };
     const nc = cells(np), rows = Math.max(1, ...nc.map((c) => c.row + 1)), roll = fx === 'roll';
     const order = (c) => roll ? (dir > 0 ? c.row : rows - 1 - c.row) + c.col * 0.15 : (dir > 0 ? c.col : 6 - c.col) + c.row * 0.35;
-    const blur = (v) => year ? 'blur(0)' : 'blur(' + v + 'px)';
     ghost.style.opacity = String(o0);
     for (const c of cells(clone)) {
       const from = 'translate3d(' + dx + 'px,0,0)', tx = roll ? 'translate3d(' + dx + 'px,' + (-dir * 10) + 'px,0)' : 'translate3d(' + (dx - dir * 12) + 'px,0,0)';
-      c.dot.animate([{ opacity: dop, transform: from, filter: blur(0) }, { opacity: 0, transform: tx, filter: blur(2) }],
+      c.dot.animate([{ opacity: dop, transform: from }, { opacity: 0, transform: tx }],
         { duration: 160, delay: order(c) * 14, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' });
     }
     for (const c of nc) {
       const tx = roll ? 'translate3d(0,' + (dir * 12) + 'px,0)' : 'translate3d(' + (dir * 16) + 'px,0,0)';
-      c.dot.animate([{ opacity: 0, transform: tx, filter: blur(1.5) }, { opacity: 1, transform: 'none', filter: blur(0) }],
+      c.dot.animate([{ opacity: 0, transform: tx }, { opacity: 1, transform: 'none' }],
         { duration: 550, delay: 80 + order(c) * 28, easing: E, fill: 'backwards' });
     }
   } else if (fx === 'roll') {

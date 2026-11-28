@@ -3,7 +3,7 @@
 // Je Richtung (hin / zurück) ein Messfenster = Dauer der Bewegung + 100 ms. Ausgabe: Markdown-Tabelle (stdout) und tests/PERF.md (Abschnitt „Aktuell“ wird ersetzt;
 // mit --save=vorher bzw. --save=nachher wird der gleichnamige Abschnitt geschrieben).
 //  · Layouts nach 1. Bild: Trace-Ereignisse „Layout“ (L) und „UpdateLayoutTree“ (S, Stil) NACH dem Ende des ersten Commit nach dem Auslöser
-//  · längstes Bild: größter rAF-Abstand nach dem ersten Bild; Bilder > 16,7 ms: Anzahl rAF-Abstände > 17,5 ms; längste Aufgabe: größte RunTask nach dem 1. Bild
+//  · längstes Bild: größter rAF-Abstand nach dem ersten Bild; Bilder > 16,7 ms: Anzahl rAF-Abstände > 17,5 ms; Main-Aufgaben: RunTask (Hauptfaden: Skript+Stil+Layout+Paint-Aufzeichnung+Commit; ohne Raster/Compositor) > 16 ms, Anzahl und längste, nach dem 1. Bild
 //  · 1. Bild: Auslöser bis Ende des ersten Commit (gesamt) / davon Handler (synchron) / Stil / Layout
 //  · Wert = schlechtester von 3 Wiederholungen. --stack schreibt zu jedem späten Layout den Auslöser (JS-Stapel) aus dem Trace.
 import fs from 'node:fs';
@@ -47,6 +47,7 @@ for (const sc of SC) {
   if (FILTER && !(sc.n + ' ' + sc.dev).toLowerCase().includes(FILTER.toLowerCase())) continue;
   const env = await open(sc.dev, srv.url, { motion: true }); const { page, ctx } = env;
   await seed(page, entries(await page.evaluate(() => keyOf(today())))); await page.waitForTimeout(3000);
+  if (process.env.INJECT) await page.addStyleTag({ content: process.env.INJECT }); // Experiment: CSS zusätzlich einspielen
   if (sc.setup) { await page.evaluate(`(async()=>{${sc.setup}})()`); await page.waitForTimeout(2500); }
   const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
   await page.evaluate(() => { window.__f = []; window.__on = false; let last = 0; const tick = (t) => { if (window.__on && last) window.__f.push([t, t - last]); last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
@@ -79,14 +80,14 @@ for (const sc of SC) {
       const toPage = (ts) => F.p0 + (ts - T0) / 1000, fcP = toPage(fcEnd);
       const gaps = F.fr.filter(([t, g]) => t - g >= fcP).map((x) => x[1]);
       const tasks = post.filter((e) => e.name === 'RunTask').map((e) => e.dur / 1000);
-      const r = { L: lay.length, S: sty.length, lay: Math.max(0, ...lay.map((e) => e.dur / 1000)), longest: Math.max(0, ...gaps), over: gaps.filter((g) => g > 17.5).length, task: Math.max(0, ...tasks),
+      const r = { L: lay.length, S: sty.length, lay: Math.max(0, ...lay.map((e) => e.dur / 1000)), longest: Math.max(0, ...gaps), over: gaps.filter((g) => g > 17.5).length, task: Math.max(0, ...tasks), tover: tasks.filter((t) => t > 16).length,
         first: (fcEnd - T0) / 1000, hand: F.hand, fS: sum(pre, 'UpdateLayoutTree'), fL: sum(pre, 'Layout') };
       if (STACK) { // Ursache je spätem Layout: umschließende JS-Ereignisse (FunctionCall/Timer/rAF) samt Installationsstelle des Timers
         const fr = (d) => ((d && d.stackTrace) || []).slice(0, 3).map((s) => s.functionName + ':' + s.url.split('/').pop() + ':' + s.lineNumber).join(' < ');
         const tin = new Map(events.filter((e) => e.name === 'TimerInstall').map((e) => [e.args.data.timerId, fr(e.args.data) + ' (' + e.args.data.timeout + 'ms)']));
         const raf = new Map(events.filter((e) => e.name === 'RequestAnimationFrame').map((e) => [e.args.data.id, fr(e.args.data)]));
         const js = events.filter((e) => e.ph === 'X' && /^(FunctionCall|TimerFire|FireAnimationFrame|EventDispatch|FireIdleCallback|XHRReadyStateChange|v8.callFunction)$/.test(e.name));
-        if (process.env.FIRST) { console.log('--- 1. Bild', tag); for (const e of pre.filter((x) => x.name === 'UpdateLayoutTree' && x.dur > 3000)) console.log('UpdateLayoutTree', Math.round(e.dur / 1000) + 'ms', 'Elemente', e.args && e.args.elementCount, '@' + Math.round((e.ts - T0) / 1000));
+        if (process.env.FIRST) { console.log('--- 1. Bild', tag); const sm = {}; for (const e of pre) if (/^(ParseHTML|Layout|UpdateLayoutTree|Paint|PrePaint|FunctionCall|EvaluateScript|v8.compile|MinorGC|MajorGC|HitTest|UpdateLayer|Layerize)$/.test(e.name)) sm[e.name] = (sm[e.name] || 0) + e.dur / 1000; console.log('Summe vor 1. Bild (ms):', Object.entries(sm).map(([k, v]) => k + '=' + Math.round(v)).join(' ')); for (const e of pre.filter((x) => x.name === 'UpdateLayoutTree' && x.dur > 3000)) console.log('UpdateLayoutTree', Math.round(e.dur / 1000) + 'ms', 'Elemente', e.args && e.args.elementCount, '@' + Math.round((e.ts - T0) / 1000));
           const cnt = {}; for (const e of events.filter((x) => x.ts >= T0 && x.ts < fcEnd && /StyleRecalcInvalidationTracking|StyleInvalidatorInvalidationTracking/.test(x.name))) { const d = e.args.data || {}; const k = e.name.slice(0, 18) + ' ' + d.reason + ' ' + (d.extraData || '') + ' <' + (d.nodeName || '').slice(0, 40) + '> ' + fr(d); cnt[k] = (cnt[k] || 0) + 1; }
           console.log(Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 14).map(([k, n]) => n + '× ' + k).join('\n')); }
         const tasks14 = post.filter((e) => e.name === 'RunTask' && e.dur > 14000).map((e) => { const kids = {}; for (const c of events) if (c.ph === 'X' && c !== e && c.tid === e.tid && c.ts >= e.ts && c.ts + c.dur <= e.ts + e.dur && /^(Layout|UpdateLayoutTree|PrePaint|Paint|Layerize|Commit|FunctionCall|TimerFire|FireAnimationFrame|EventDispatch|HitTest|ParseHTML|RunMicrotasks|v8.run|ProfileCall|GC|MajorGC|MinorGC|UpdateLayer|CompositeLayers|Animation|ScheduleStyleRecalculation)$/.test(c.name)) kids[c.name] = (kids[c.name] || 0) + c.dur / 1000; const fn = js.filter((j) => j.ts <= e.ts + e.dur && j.ts + j.dur >= e.ts && j.tid === e.tid && j.name !== 'EventDispatch').map((j) => { const d = (j.args && j.args.data) || {}; return j.name === 'TimerFire' ? 'Timer[' + tin.get(d.timerId) + ']' : j.name === 'FireAnimationFrame' ? 'rAF[' + raf.get(d.id) + ']' : (d.functionName || '?') + ':' + String(d.url || '').split('/').pop() + ':' + d.lineNumber; }).slice(0, 2).join(' | '); return 'TASK ' + Math.round(e.dur / 1000) + 'ms @' + Math.round((e.ts - T0) / 1000) + 'ms ' + Object.entries(kids).map(([k, v]) => k + '=' + Math.round(v)).join(' ') + ' ' + fn; });
@@ -101,13 +102,13 @@ for (const sc of SC) {
     }
   }
   for (const k of ['a', 'b']) { const a = agg[k]; if (!a) continue; const R = a.runs, mx = (f) => Math.max(...R.map((x) => x[f]));
-    results.push({ n: sc.n, dev: sc.dev, dir: a.name, L: mx('L'), S: mx('S'), longest: mx('longest'), over: mx('over'), task: mx('task'), first: mx('first'), hand: mx('hand'), fS: mx('fS'), fL: mx('fL'), late: R.flatMap((x) => x.late || []) }); }
+    results.push({ n: sc.n, dev: sc.dev, dir: a.name, L: mx('L'), S: mx('S'), longest: mx('longest'), over: mx('over'), task: mx('task'), tover: mx('tover'), first: mx('first'), hand: mx('hand'), fS: mx('fS'), fL: mx('fL'), late: R.flatMap((x) => x.late || []) }); }
   if (env.errors.length) notes.push(sc.n + ' ' + sc.dev + ': Konsolenfehler ' + env.errors.join(' | '));
   await ctx.close();
 }
 await shutdown(); srv.close();
-const head = '| Ablauf | Gerät | Richtung | Layout (L) / Stil (S) nach 1. Bild | längstes Bild ms | Bilder > 16,7 ms | längste Aufgabe ms | 1. Bild ms (Handler / Stil / Layout) |\n|---|---|---|---|---|---|---|---|\n';
-const table = head + results.map((r) => `| ${r.n} | ${r.dev} | ${r.dir} | ${r.L} / ${r.S} | ${f1(r.longest)} | ${r.over} | ${f1(r.task)} | ${f1(r.first)} (${f1(r.hand)} / ${f1(r.fS)} / ${f1(r.fL)}) |`).join('\n') + '\n';
+const head = '| Ablauf | Gerät | Richtung | Layout (L) / Stil (S) nach 1. Bild | längstes Bild ms | Bilder > 16,7 ms | Main-Aufgaben > 16 ms / längste ms | 1. Bild ms (Handler / Stil / Layout) |\n|---|---|---|---|---|---|---|---|\n';
+const table = head + results.map((r) => `| ${r.n} | ${r.dev} | ${r.dir} | ${r.L} / ${r.S} | ${f1(r.longest)} | ${r.over} | ${r.tover} / ${f1(r.task)} | ${f1(r.first)} (${f1(r.hand)} / ${f1(r.fS)} / ${f1(r.fL)}) |`).join('\n') + '\n';
 console.log(table); if (notes.length) console.log(notes.join('\n'));
 if (STACK) for (const r of results) if (r.late.length) console.log('## ' + r.n + ' ' + r.dev + ' ' + r.dir + '\n' + r.late.slice(0, 40).join('\n'));
 if (SAVE && !FILTER) {

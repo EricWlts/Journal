@@ -138,8 +138,8 @@ html.night .yline .ym{background:rgba(242,243,239,.38)}
 .ylay .yz{position:absolute;left:0;top:0;display:grid;place-items:center;pointer-events:none;width:var(--mw);height:var(--mh);translate:var(--mx) var(--my);
   transition:translate var(--t3) var(--sheet) var(--sdl,0s), opacity var(--t3) var(--ease) var(--edl,0s), transform var(--t3) var(--sheet) var(--edl,0s)} /* Lage nur per translate (Mitte des Feldes), Größe der Punkte per scale: kein Layout pro Frame */
 .ylay.o .yz{translate:calc(var(--ox) + var(--ow) / 2 - var(--mw) / 2) calc(var(--oy) + var(--oh) / 2 - var(--mh) / 2)}
-.ylay.pre .yz{opacity:0;transform:translate3d(var(--ax,0px),var(--ay,0px),0) scale(.9);
-  transition:translate var(--t3) var(--sheet) var(--sdl,0s), opacity var(--t2) var(--ease), transform var(--t3) var(--sheet)}
+.ylay .ymg{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;transition:opacity var(--t3) var(--ease) var(--edl,0s), transform var(--t3) var(--sheet) var(--edl,0s)}
+.ylay.pre .ymg{opacity:0;transform:translate3d(var(--ax,0px),var(--ay,0px),0);transition:opacity var(--t2) var(--ease), transform var(--t3) var(--sheet)} /* Ein- und Ausflug je Monatsgruppe (12 Ebenen), nicht je Tag (365) */
 .ylay .yz i{display:grid;place-items:center;position:relative;width:var(--ms);height:var(--ms);border-radius:50%;font-style:normal;font-weight:600;font-size:var(--mfs);line-height:1;font-variant-numeric:lining-nums proportional-nums;color:var(--mist);scale:1;
   transition:scale var(--t3) var(--sheet) var(--sdl,0s), background-color var(--t3) var(--ease), color var(--t3) var(--ease), box-shadow var(--t3) var(--ease)}
 .ylay .yz.e i{background:var(--linen);color:var(--night)}
@@ -184,7 +184,7 @@ html.night .yline .ym{background:rgba(242,243,239,.38)}
 .weekwrap.yrt{transition-duration:var(--t3)}
 .weekwrap.yr{height:var(--yh,472px)}
 #home.yr,#home.ylock{overflow:hidden}
-.snap,.snap *{transition:none !important}
+.snap,.snap:not(.ylay):not(.zmo) *,.ylay.snap .ymg,.ylay.snap .yl{transition:none !important} /* Ausgangslage ohne Übergang; Jahresebene/Monatsfeld: nur die Knoten, die sich dabei ändern (sonst rechnen 730 Tage zweimal neu) */
 .ylay.dragging .yz{transform:translate3d(var(--dx,0px),0,0);opacity:var(--do,1);transition:none}
 #home.yr .wkpill{opacity:0;pointer-events:none}
 .wkpill{transition:opacity var(--t3) var(--ease)}
@@ -362,11 +362,17 @@ html.night .scrub i{color:#6f7a71}
 .scp-a[data-dir="-1"]{box-shadow:inset -1px 0 rgba(242,243,239,.09)} /* feine Trennlinie – auch, wenn die Kapsel geschlossen ist */
 /* *Heute* „atmet“: im aktuellen Zeitraum ist die Kapsel nur ‹ ›; außerhalb öffnet sie sich in der Mitte und das Wort gleitet hinein.
    Die Kapsel steht rechtsbündig – daneben verschiebt sich nichts. */
-.scpill .scp-h{max-width:0;padding:0;overflow:hidden;white-space:nowrap;font-family:var(--serif);font-style:italic;font-size:17px;line-height:1;color:var(--linen) !important;
+.scpill .scp-h{width:var(--hw);padding:0;overflow:hidden;white-space:nowrap;font-family:var(--serif);font-style:italic;font-size:17px;line-height:1;color:var(--linen) !important;
   cursor:pointer;opacity:0;pointer-events:none;box-shadow:inset -1px 0 rgba(242,243,239,0);
-  transition:max-width .55s var(--sheet) .16s, padding .55s var(--sheet) .16s, opacity .28s var(--ease) .3s, box-shadow .28s var(--ease) .2s, background-color .16s var(--ease)}
-.scpill .scp-h.on{max-width:90px;padding:0 12px 0 11px;opacity:1;pointer-events:auto;box-shadow:inset -1px 0 rgba(242,243,239,.09);
-  transition:max-width .55s var(--sheet), padding .55s var(--sheet), opacity .16s var(--ease), box-shadow .28s var(--ease), background-color .16s var(--ease)}
+  transition:opacity .28s var(--ease) .3s, box-shadow .28s var(--ease) .2s, background-color .16s var(--ease)}
+.scpill .scp-h.on{opacity:1;pointer-events:auto;box-shadow:inset -1px 0 rgba(242,243,239,.09);
+  transition:opacity .16s var(--ease), box-shadow .28s var(--ease), background-color .16s var(--ease)}
+/* Die Kapsel hat ihre Breite (--hw) immer; sie öffnet sich per clip-path (Pille) und der linke Pfeil gleitet per transform – kein Layout je Bild */
+.scpill{--hw:60px}
+.scpill:not(.wkpill){clip-path:inset(0 0 0 var(--hw) round 8px);transition:clip-path .55s var(--sheet) .16s}
+.scpill:not(.wkpill):has(.scp-h.on){clip-path:inset(0 0 0 0 round 8px);transition:clip-path .55s var(--sheet)}
+.scpill:not(.wkpill) .scp-a[data-dir="-1"]{transform:translate3d(var(--hw),0,0);transition:color .28s var(--ease), background-color .16s var(--ease), transform .55s var(--sheet) .16s}
+.scpill:not(.wkpill):has(.scp-h.on) .scp-a[data-dir="-1"]{transform:none;transition:color .28s var(--ease), background-color .16s var(--ease), transform .55s var(--sheet)}
 .scp-h span{display:block;opacity:0;filter:blur(3px);transform:translate3d(8px,0,0);
   transition:opacity .28s var(--ease), filter .28s var(--ease), transform .55s var(--sheet)}
 .scp-h.dir-l span{transform:translate3d(-8px,0,0)} /* geht in die Richtung, in der heute liegt */
@@ -668,7 +674,7 @@ html.night{--dimtext:#8d998f;--copper:#c27a52;--card:rgba(242,243,239,.045);--ca
 /* Bewegungsgrößen der Startseite gelten nur für ihre Verbraucher (nicht vererbt): ein Wert pro Bild kostet so nur die Verbraucher (--p: Kopf, --pt: Liste), nicht jeden Knoten darunter (Jahresebene, Karten) */
 @property --p{syntax:'<number>';inherits:false;initial-value:1}
 @property --pt{syntax:'<length>';inherits:false;initial-value:0px}
-.wkext,.weektrack,.mpanel,.mday,.ptr svg,.ptr-arc,.weekwrap::after{--p:inherit} .ptr{--p:0}
+.mpanel:not(:nth-child(2)){--p:var(--ps,1)} .mpanel:nth-child(2),.wkext,.weektrack,.mday,.ptr svg,.ptr-arc,.weekwrap::after{--p:inherit} .ptr{--p:0}
 @property --dm{syntax:'<number>';inherits:false;initial-value:.12} /* Abdunkeln der Ansicht darunter: nicht vererbt, sonst rechnet jede Karte der Ansicht beim Öffnen eines Blatts ihren Stil neu */
 @property --head{syntax:'<color>';inherits:true;initial-value:#12150f}
 @property --yc{syntax:'<color>';inherits:true;initial-value:#a35f3a}
@@ -956,13 +962,17 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
   .scpill{height:36px;border-radius:9px}
   .scpill .scp-a{width:52px}
   .scpill .scp-h{font-size:18px}
-  .scpill .scp-h.on{max-width:120px;padding:0 20px 0 19px}
+  .scpill{--hw:80px}
   /* Woche: wie am Mac folgen beim Wischen nur die Tage gedämpft dem Finger, Wochentage bleiben stehen */
   /* Heute-Kapsel iPhone: schlank, ohne Pfeile (dort wischt man), ein Pfeil zeigt zu heute; nur sichtbar, wenn man woanders ist */
   .scpill.wkpill{background:none;box-shadow:none;border-radius:0;overflow:visible}
   .wkpill .scp-a{display:none}
-  .scpill.wkpill .scp-h{height:34px;border-radius:17px;font-size:19px;box-shadow:inset 0 0 0 1px rgba(242,243,239,0)}
-  .scpill.wkpill .scp-h.on{max-width:120px;padding:0 15px 0 11px;box-shadow:inset 0 0 0 1px rgba(242,243,239,.2)}
+  .scpill.wkpill{position:absolute;right:0;top:50%;margin-top:-17px;pointer-events:none} /* außerhalb des Flusses: öffnet sich per clip-path, nichts daneben rechnet neu */
+  .scpill.wkpill .scp-h{position:relative;width:auto;height:34px;padding:0 15px 0 11px;border-radius:17px;font-size:19px;box-shadow:none;clip-path:inset(0 0 0 100% round 17px);
+    transition:clip-path .55s var(--sheet) .16s, opacity .28s var(--ease) .3s, background-color .16s var(--ease)}
+  .scpill.wkpill .scp-h.on{clip-path:inset(0 0 0 0 round 17px);box-shadow:none;transition:clip-path .55s var(--sheet), opacity .16s var(--ease), background-color .16s var(--ease)}
+  .scpill.wkpill .scp-h::before{content:'';position:absolute;inset:0;border-radius:inherit;box-shadow:inset 0 0 0 1px rgba(242,243,239,.2);opacity:0;pointer-events:none;transition:opacity .28s var(--ease) .2s}
+  .scpill.wkpill .scp-h.on::before{opacity:1}
   .wkpill .scp-h span{display:flex;align-items:center;gap:6px}
   .wkpill .scp-h svg{transition:transform var(--t2) var(--sheet)}
   .wkpill .scp-h.dir-r svg{transform:rotate(180deg)}

@@ -24,13 +24,14 @@ function yearLayerBuild(y, kind, act, LW, id, pre) {
   let h = '<div class="ylay ' + (ov ? 'o' : 'm') + (kind === 'd' ? ' mac' : '') + (pre ? ' pre' : '') + '"' + (id ? ' id="' + id + '"' : '') + ' data-y="' + y + '" data-sig="' + yearSig(y, LW) + '" style="--mw:' + r(g.px) + 'px;--mh:' + r(g.py) + 'px;--ow:' + r(g.ow) + 'px;--oh:' + r(g.dh) + 'px">';
   for (let m = 0; m < 12; m++) {
     const first = mondayIdx(new Date(y, m, 1)), n = daysIn(y, m), cx = g.x0 + (m % g.cols) * g.sw, cy = Math.floor(m / g.cols) * g.sh + g.top;
+    h += '<span class="ymg" data-m="' + m + '">'; // Monatsgruppe: Einflug/Abflug läuft pro Monat (12 Übergänge statt 365)
     let mh = 0; // Treffer-Tage in diesem Monat (Suche): nur Monatsnamen mit Treffern bleiben hell
     for (let d = 1; d <= n; d++) {
       const k = first + d - 1, dd = new Date(y, m, d), st = dayState(dd), c = ({ 'is-entry': 'e', 'is-missed': 'm', 'is-today': 't', 'is-future': 'f' })[st] + (st === 'is-entry' && keyOf(dd) === tk ? ' n' : '');
       if (S.hitDays && st === 'is-entry') mh++;
       h += '<span class="yz ' + c + '" data-m="' + m + '" style="--mx:' + r(cx + (k % 7) * g.px) + 'px;--my:' + r(cy + g.lab + Math.floor(k / 7) * g.py) + 'px;--ox:' + r(g.x0 + g.oxd(d)) + 'px;--oy:' + r(g.oy(m)) + 'px;--sdl:' + (m * 22 + d * 2) + 'ms"><i>' + d + '</i></span>';
     }
-    h += '<span class="yl' + (y === t.getFullYear() && m === t.getMonth() ? ' now' : '') + (mh ? ' lit' : '') + '" data-m="' + m + '" style="--lmx:' + r(cx + 3) + 'px;--lmy:' + r(cy) + 'px;--lox:' + r(g.x0) + 'px;--loy:' + r(g.ly(m)) + 'px">' + MSHORT[m] + '</span>';
+    h += '</span><span class="yl' + (y === t.getFullYear() && m === t.getMonth() ? ' now' : '') + (mh ? ' lit' : '') + '" data-m="' + m + '" style="--lmx:' + r(cx + 3) + 'px;--lmy:' + r(cy) + 'px;--lox:' + r(g.x0) + 'px;--loy:' + r(g.ly(m)) + 'px">' + MSHORT[m] + '</span>';
   }
   for (let m = 0; m < 12; m++) {
     const cx = g.x0 + (m % g.cols) * g.sw, cy = Math.floor(m / g.cols) * g.sh + g.top;
@@ -50,10 +51,10 @@ function yearIdle() { // Mac: Jahresebenen (Vorjahr, dieses, Folgejahr) im Leerl
 }
 function yearPrep(lay, sel) { // Einflug aus dem gewählten Monat: er bleibt stehen, die anderen kommen von ihm aus nach außen (gestaffelt nach Abstand)
   const g = yearGeo(lay.classList.contains('mac') ? 'd' : 'p', lay.offsetWidth || (lay.classList.contains('mac') ? 456 : 390)), ov = lay.classList.contains('o'), sc = sel % g.cols, sr = Math.floor(sel / g.cols);
-  lay.querySelectorAll('.yz, .yl').forEach((el) => {
+  lay.querySelectorAll('.ymg, .yl').forEach((el) => {
     const m = +el.dataset.m, c = m % g.cols, r = Math.floor(m / g.cols), dist = ov ? Math.abs(m - sel) : Math.abs(c - sc) + Math.abs(r - sr);
     el.style.setProperty('--edl', (m === sel ? 480 : 140 + dist * (ov ? 36 : 60)) + 'ms');
-    if (el.classList.contains('yz')) {
+    if (el.classList.contains('ymg')) {
       el.style.setProperty('--ax', ((ov ? 0 : (sc - c) * g.sw) * 0.35).toFixed(1) + 'px'); el.style.setProperty('--ay', ((ov ? (sel - m) * g.rowP : (sr - r) * g.sh) * 0.35).toFixed(1) + 'px');
     }
   });

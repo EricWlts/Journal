@@ -257,7 +257,7 @@ function linkTitle(next, p) {
     const d0 = S.d0 = (hero ? Math.max(0, hero.offsetHeight - safeT) : 0); // so weit scrollt der obere Streifen weg, bevor der Monat einklappt
     const p = S.mCalc ? S.mCalc() : 1, pt = S.mPt ? S.mPt(p) : 0;
     if (p !== S.hpA || pt !== S.ptA) {
-      const was = (S.hpA == null ? 1 : S.hpA) > 0.999; S.hpA = S.hp = p; S.ptA = pt; wk.style.setProperty('--p', p.toFixed(4));
+      const was = (S.hpA == null ? 1 : S.hpA) > 0.999; S.hpA = S.hp = p; S.ptA = pt; wk.style.setProperty('--p', p.toFixed(4)); clearTimeout(S.psT); S.psT = setTimeout(() => $('weektrack').style.setProperty('--ps', p.toFixed(4)), 160); /* Nachbarfelder (außerhalb des Bildes) folgen erst nach der Bewegung */
       if (!S.yr && !S.yrT) home.style.setProperty('--pt', pt.toFixed(1) + 'px');
       const col = p > 0.5; if (col !== wk.classList.contains('col')) { wk.classList.toggle('col', col); hmPill(); }
       if ((p > 0.999) !== was) hmPill();

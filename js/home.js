@@ -225,7 +225,13 @@ function renderHomeMonth() { // Monat als Startseite: drei Felder (vorher · jet
   $('weektrack').innerHTML = monthPanelHTML(hmNext(-1, col)) + monthPanelHTML(hm) + monthPanelHTML(hmNext(1, col));
   resetTrack($('weektrack'));
   const hch = (hmRows(hm.y, hm.m) - 1) * 48;
-  if (S.hch !== hch) { S.hch = hch; $('weekwrap').style.setProperty('--hch', hch + 'px'); } // nur der offene Monat braucht die Höhe (gleitet per --sheet); in der Woche bleibt alles stehen
+  if (S.hch !== hch) {
+    const was = S.hch, w = $('weekwrap'); S.hch = hch;
+    if (was != null && S.mOpen && !S.yr && !isDesktop() && !matchMedia('(prefers-reduced-motion: reduce)').matches && w.animate) { // andere Zeilenzahl: Höhe sofort (kein Layout je Bild), die Liste gleitet per transform an den neuen Platz
+      w.style.transition = 'none'; w.style.setProperty('--hch', hch + 'px'); void w.offsetHeight; requestAnimationFrame(() => { w.style.transition = ''; });
+      for (const el of [document.querySelector('#home > .herorest'), $('list')]) if (el) el.animate([{ translate: '0 ' + (was - hch) + 'px' }, { translate: '0 0' }], { duration: 550, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
+    } else w.style.setProperty('--hch', hch + 'px');
+  } // nur der offene Monat braucht die Höhe (gleitet per --sheet); in der Woche bleibt alles stehen
   if (S.yr) { yrPhoneLayer(); const mp = $('weektrack').children[1], g = yearGeo('p', $('weekwrap').clientWidth || innerWidth); zInit([mp], () => { zoomVars(mp, hm.m, g, S.yl === 'overview'); mp.classList.add('zmo', 'zhide'); }); }
   else yrIdle();
 }
@@ -278,11 +284,11 @@ function hmMove(dir, after, col) {
   const order = (c) => (dir > 0 ? c.col : 6 - c.col) + c.row * 0.35;
   for (const c of cells(clone)) {
     const from = 'translate3d(' + dx + 'px,0,0)', tx = roll ? 'translate3d(' + dx + 'px,' + (-dir * 10) + 'px,0)' : 'translate3d(' + (dx - dir * 12) + 'px,0,0)';
-    c.dot.animate([{ opacity: dop, transform: from, filter: 'blur(0)' }, { opacity: 0, transform: tx, filter: 'blur(2px)' }], { duration: 160, delay: order(c) * 14, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' });
+    c.dot.animate([{ opacity: dop, transform: from }, { opacity: 0, transform: tx }], { duration: 160, delay: order(c) * 14, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' });
   }
   for (const c of cells(np)) {
     const tx = roll ? 'translate3d(0,' + (dir * 12) + 'px,0)' : 'translate3d(' + (dir * 16) + 'px,0,0)';
-    c.dot.animate([{ opacity: 0, transform: tx, filter: 'blur(1.5px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }], { duration: 550, delay: 80 + order(c) * 28, easing: E, fill: 'backwards' });
+    c.dot.animate([{ opacity: 0, transform: tx }, { opacity: 1, transform: 'none' }], { duration: 550, delay: 80 + order(c) * 28, easing: E, fill: 'backwards' });
   }
   if (after) setTimeout(after, 280);
   setTimeout(() => { ghost.remove(); trackBusy = false; }, 720);

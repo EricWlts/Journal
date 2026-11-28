@@ -78,3 +78,43 @@ Nicht erreichbar / bewusst belassen:
 - Eintrag öffnen/schließen: Layouts am Ende der Bewegung (sfSettle/sfEnd räumen Klassen ab, 8-16 Objekte) und auf dem Mac der Inhaltswechsel in `deskFade` nach 160 ms (neuer Eintrag wird gesetzt); iPhone-Klick-Handler (Karte messen, Blatt aufbauen) ~40-65 ms.
 - Suche iPhone: `renderHome()` im Klick-Handler (Liste neu aufgebaut), 1. Bild ~150 ms.
 - UpdateLayoutTree je Bild (Stil, 30-60 Ereignisse): laufende CSS-Übergänge/Animationen auf dem Hauptfaden melden jedes Bild einen Stilschritt; zählt hier als „S“, kostet < 1 ms und ist kein Layout.
+
+## NACHHER 2 (Runde 2: Welle ohne Blur, Zeilenzahl-Höhe sofort, Kapsel per clip-path, Jahr je Monatsgruppe)
+
+| Ablauf | Gerät | Richtung | Layout (L) / Stil (S) nach 1. Bild | längstes Bild ms | Bilder > 16,7 ms | Main-Aufgaben > 16 ms / längste ms | 1. Bild ms (Handler / Stil / Layout) |
+|---|---|---|---|---|---|---|---|
+| Leerlauf (Vergleich, nichts passiert) | Mac | ruhig | 0 / 0 | 16,8 | 0 | 0 / 6,5 | 11,9 (0 / 0 / 0) |
+| Leerlauf (Vergleich, nichts passiert) | Mac | ruhig | 0 / 0 | 16,8 | 0 | 0 / 7,9 | 8,5 (0,1 / 0 / 0) |
+| Leerlauf (Vergleich, nichts passiert) | iPhone | ruhig | 0 / 0 | 16,8 | 0 | 0 / 4,6 | 7,4 (0 / 0 / 0) |
+| Leerlauf (Vergleich, nichts passiert) | iPhone | ruhig | 0 / 0 | 16,8 | 0 | 0 / 5 | 8,6 (0,5 / 0 / 0) |
+| Eintrag öffnen / schließen | iPhone | öffnen | 4 / 44 | 50,1 | 2 | 4 / 31,1 | 109,6 (50,4 / 28,7 / 10,6) |
+| Eintrag öffnen / schließen | iPhone | schließen | 3 / 45 | 33,4 | 3 | 5 / 49,8 | 176 (90,2 / 46,6 / 24,9) |
+| Eintrag öffnen / schließen | Mac | Klick in Liste | 16 / 65 | 50 | 2 | 3 / 66,2 | 26,6 (6,2 / 1 / 1,1) |
+| Eintrag öffnen / schließen | Mac | Klick zurück | 17 / 64 | 83,4 | 3 | 9 / 92,6 | 13,5 (2,6 / 1,1 / 0,6) |
+| Monat ausfahren / einfahren | iPhone | ausfahren | 3 / 30 | 66,6 | 13 | 24 / 55 | 41,3 (17,8 / 11,6 / 2,4) |
+| Monat ausfahren / einfahren | iPhone | einfahren | 4 / 36 | 50 | 10 | 22 / 53,6 | 25,7 (0,8 / 6,4 / 0) |
+| Kalender ein / aus (Titel) | Mac | einfahren | 2 / 34 | 16,8 | 0 | 1 / 16,2 | 36,4 (3,7 / 6,7 / 1,5) |
+| Kalender ein / aus (Titel) | Mac | ausfahren | 34 / 34 | 16,8 | 0 | 1 / 20,9 | 39,5 (22,3 / 11,1 / 6,6) |
+| Monat wechseln | iPhone | vor | 18 / 50 | 50 | 16 | 30 / 50,2 | 423,6 (334,9 / 279,4 / 36) |
+| Monat wechseln | iPhone | zurück | 17 / 43 | 66,8 | 15 | 34 / 54,5 | 389 (287,5 / 239,5 / 36,1) |
+| Monat wechseln | Mac | zurück | 17 / 46 | 50,1 | 20 | 26 / 48,4 | 156,8 (80 / 38,1 / 34,5) |
+| Monat wechseln | Mac | vor | 16 / 43 | 50 | 15 | 28 / 33,7 | 178,3 (97,5 / 38,5 / 47,4) |
+| Jahresübersicht auf / zu | iPhone | auf | 23 / 27 | 66,6 | 21 | 26 / 63,1 | 548,2 (289,3 / 419,3 / 13,6) |
+| Jahresübersicht auf / zu | iPhone | zu | 22 / 45 | 66,6 | 23 | 29 / 167,9 | 172,9 (19,1 / 92,6 / 10,3) |
+| Jahresübersicht auf / zu | Mac | Tab Jahr | 14 / 62 | 50 | 10 | 31 / 281 | 771,2 (695,2 / 561,5 / 83) |
+| Jahresübersicht auf / zu | Mac | Tab Monat | 6 / 58 | 49,9 | 8 | 18 / 148,2 | 394,4 (336,4 / 173,7 / 96,6) |
+| Suche auf / zu | iPhone | auf | 9 / 41 | 33,5 | 3 | 15 / 31,9 | 189,2 (119,4 / 56,9 / 31,3) |
+| Suche auf / zu | iPhone | zu | 6 / 35 | 33,4 | 2 | 7 / 32,8 | 126,3 (66,3 / 32,8 / 23,8) |
+| Suche auf / zu | Mac | auf | 1 / 36 | 16,8 | 0 | 4 / 19,8 | 39,5 (13,2 / 6,7 / 2,5) |
+| Suche auf / zu | Mac | zu | 2 / 34 | 33,3 | 1 | 4 / 21,1 | 61,9 (38,8 / 11,2 / 9,4) |
+| Einstellungen auf / zu | iPhone | auf | 2 / 35 | 33,4 | 7 | 23 / 34,9 | 63,6 (27,6 / 17 / 4,8) |
+| Einstellungen auf / zu | iPhone | zu | 0 / 34 | 33,3 | 1 | 10 / 21,6 | 56 (15,1 / 7,2 / 2,3) |
+| Einstellungen auf / zu | Mac | auf | 8 / 53 | 33,4 | 1 | 9 / 26,8 | 59,5 (8,3 / 20,7 / 3,1) |
+| Einstellungen auf / zu | Mac | zu | 4 / 62 | 33,4 | 3 | 12 / 26,9 | 39,9 (2,4 / 7,5 / 2,1) |
+
+Runde 2, Befunde (Hauptfaden getrennt von Raster: Spalte „Main-Aufgaben“ = RunTask, headless rastert auf der CPU und fließt hier nicht ein):
+- Welle ohne `filter: blur` (home.js, side.js); `.weekwrap`-Höhe bei anderer Zeilenzahl sofort, Liste/Kopf gleiten per `translate`-Animation.
+- Heute-Kapsel: Breite fest (`--hw`), Öffnen per `clip-path`, linker Pfeil per transform; iPhone-Kapsel außerhalb des Flusses. Layout je Bild entfällt, Mac Monat wechseln: Bilder > 16,7 ms 16 → 1-4.
+- Monat aus-/einfahren: Nachbarfelder (`.mpanel` 1 und 3) folgen `--p` erst 160 ms nach der Bewegung (`--ps` auf #weektrack); Stil im rAF 7-16 → ~3-6 ms bei 4×.
+- Jahr: Einflug/Abflug je Monatsgruppe (`.ymg`, 12 Übergänge statt 365); längstes Bild iPhone 233 → ~50-80 ms, Mac 183 → ~35-50 ms; Layerize 15-25 → 8-12 ms.
+- Nicht erreicht: 1. Bild Jahr (iPhone ~350 ms, Mac ~600 ms bei 4×): neu erzeugte/gestylte 365 Tage und zwei erzwungene Stil-/Layout-Durchläufe in zInit/zoomVars/yearGeo (Messen der Geometrie vor der Bewegung); Hauptfaden-Aufgaben bleiben bei 16-22 ms (Layerize ~7 ms für ~150 Tagespunkt-Ebenen der Monatswelle bei 4× = ~2 ms real).
