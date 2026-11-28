@@ -1,6 +1,9 @@
 # Animationen – Durchsicht (Stand F, Teil 1)
 
-Zeitgeber (styles.css :root): --t1 .16 s, --t2 .28 s, --t3 .55 s, --t4 .82 s. Ausnahmen: Licht 2,4 s, Mac-Schreibmodus (.a4*) 1,1–2,2 s, Ladekreisel (Dauerschleife).
+Zeitgeber (styles.css :root): --t1 .16 s, --t2 .28 s, --t3 .55 s, --t4 .82 s. In styles.css stehen Dauern nur als var(--t1…--t4) (t-anim.mjs lehnt Literale ab). Ausnahmen: Licht 2,4 s (--head/--yc/--hg, background-color), Mac-Schreibmodus (.a4*) 1,1–2,2 s einschließlich zweier Rückwege, Ladekreisel (Dauerschleife):
+- `#entry.view` (Mac) `box-shadow 1,2 s`: Rückweg des tiefen Schreibmodus-Schattens (gehört zum .a4, das Blatt wird in 1,9 s hineingeschoben).
+- `.app::before` `opacity 1,3 s`: dunkler Verlauf hinter dem Schreibmodus (Ein-/Ausblenden gehört zum .a4).
+Budget Ende-zu-Ende (Verzögerungen und Zeitgeber eingerechnet, tests/t-anim.mjs): Eintrag öffnen/schließen (iPhone Karte ⇄ Blatt) ≤ 0,55 s, Jahresübersicht auf/zu ≤ 0,82 s.
 Bewertung: ok = schon transform/opacity und im System; umgestellt = in dieser Runde geändert; stehen = begründet belassen.
 Zeilen gelten für styles.css (css) bzw. js/ (js); gleichartige Zeilen sind zusammengefasst. Automatisch geprüft von tests/t-anim.mjs.
 
@@ -13,25 +16,25 @@ Zeilen gelten für styles.css (css) bzw. js/ (js); gleichartige Zeilen sind zusa
 | css:1215-1217 | #settings(.is-off/.is-top) (iPhone, wächst aus Regler) | Einstellungen | .28 / t3 | transform, opacity, border-radius | ok (Transition, kehrt um) |
 | css:52-53, 802-804 | .setbtn .kn (Regler-Knöpfe) | Einstellungen offen | t3 | transform | umgestellt: waren SVG-circle (SVG-Transformation = Layout je Bild), jetzt HTML-Elemente auf dem Kompositor |
 | css:96-98 | .yline .ym | Monatswechsel / Scroll-Kopplung | t4 (vorgegeben), t2 | transform, opacity | ok; will-change nur bei .ymL |
-| css:103-104, 180-182 | .weekwrap (Höhe Woche/Monat/Jahr) | Monat/Jahr | t3 | height | stehen: ein Kopfblock, Liste hält per transform (--pt); Umbau würde Sticky-Kopf neu aufbauen (Monat läuft per rAF auf --p/transform) |
+| css:103-104, 180-182 | .weekwrap (Höhe Woche/Monat/Jahr) | Monat/Jahr | t3 | height | stehen: Monat ⇄ Woche läuft schon per --p/transform (Höhe sofort, Liste per --pt). Nur Monat ⇄ Jahr animiert die Höhe (t3): die dunkle Fläche (Verlauf --hg, Korn, Ecken ::after) hängt am Kopfblock selbst; sofortige Höhe + transform der Liste würde die dunkle Fläche aufspringen lassen statt wachsen (Optikverlust), eine eigene .wkext-Ebene fürs Jahr bräuchte Verlauf/Korn/Ecken doppelt |
 | css:112 | #home.ylock > .herorest, .list | Jahr betreten/verlassen | .9 → t3 | transform | umgestellt (Dauer) |
-| css:130-131 | .zmo / .zmo.zhide | Jahr: Monat zoomt an seinen Platz | .9 → t3 | transform, opacity | umgestellt (Dauer) |
-| css:135-139 | .ylay .yz (365 Tagesfelder) | Jahr betreten, Monate ⇄ Übersicht | t3, Staffel ≤ .3 s | war left/top/width/height → translate | umgestellt |
+| css:130-131 | .zmo / .zmo.zhide | Jahr: Monat zoomt an seinen Platz | .9 → t3; Opacity t2/t1 mit Verzögerung t2/t3 | transform, opacity | umgestellt (Dauer; Ende ≤ t4) |
+| css:135-139 | .ylay .yz (365 Tagesfelder) | Jahr betreten, Monate ⇄ Übersicht | t3, Staffel ≤ .16 s (js/calendar.js --sdl 12 ms je Monat + 1 ms je Tag; --edl ≤ .16 s) | war left/top/width/height → translate | umgestellt; Staffel gekürzt, damit Ende ≤ t4 |
 | css:140-150 | .ylay .yz i (Punkte) | dito | t3 | war width/height/font-size → scale, color transparent; Ringbreite per 1/--k | umgestellt |
 | css:152-156 | .ylay .yl (Monatsnamen) | dito | t3 | war left/top → translate | umgestellt |
 | css:157-158 | .ylay .yh (Trefferflächen) | dito | – | war left/top/width/height | umgestellt: springt, unsichtbar |
-| css:132-134 | .ylay.pre | Sichtbarkeit nach Verlassen | 1 s Verzögerung | visibility | ok |
-| css:163-165, 178 | .ymk, .mwd | Jahr, Übersicht: Tageszahlen | t2/t3 | opacity | ok |
-| css:167-175 | .yseg, .ysk | Monate/Übersicht-Schalter | t2/t3 | opacity, transform | ok |
+| css:132-134 | .ylay.pre | Sichtbarkeit nach Verlassen | t4 Verzögerung (war 1 s) | visibility | ok |
+| css:163-165, 178 | .ymk, .mwd | Jahr, Übersicht: Tageszahlen | t2 + Verzögerung t2 | opacity | ok (Dauer t3 → t2, damit Verzögerung + Dauer ≤ t4) |
+| css:167-175 | .yseg, .ysk | Monate/Übersicht-Schalter | t2 + Verzögerung t2 / t3 | opacity, transform | ok (Dauer t3 → t2) |
 | css:120-124 | .wkmini, .yrmini | Heute-Kapsel | t1-t3 | opacity, transform | ok |
 | css:186-189 | .wkpill, #home .list/.fadebot | Jahr, Licht | t2/t3, 2,4 s | opacity, background-color | ok |
 | css:200-205, 400-412 | .dot, .dot::before (Auswahl-Ring, Heute-Punkt) | Tag wählen | t1-t3 | transform, opacity | ok; statisches will-change entfernt |
 | css:219, 229-235 | .calbtn, .floatbtn | Tippen, Tastatur | t1/t2 | transform, opacity, war bottom → translate | umgestellt (Tastaturabstand) |
 | css:251 | .homeplus.off | Mac Plus aus | t1/t2 | opacity, transform | ok |
 | css:264-267 | glowin (Suchlicht) | Suche | t4 | box-shadow, klein | stehen: einmalig, nur Punkte (≤ 14 px), @keyframes mit Verzögerung |
-| css:278-281 | chipin | Suchvorschläge erscheinen | t3 | opacity, transform, filter(3px) | stehen: kleine Chips, einmaliges Einblenden |
+| css:278-281 | chipin, .qchip | Suchvorschläge erscheinen | t3 | opacity, transform, filter(3px) | stehen: kleine Chips (≈ 80×28 px, höchstens 6), einmaliges Einblenden; ohne Unschärfe wirken sie hart eingeschoben |
 | css:222-223, 574, 626 | softin (.soft-in, #otd.swap, .dsearch stuck) | Inhalt neu | t3/t2 | opacity, transform | stehen: Inhaltswechsel, kein Zustand |
-| css:261-262, 617-630, 823-826 | .dsearch (Suchfeld wächst aus Lupe) | Suche auf/zu | t3 | war width → clip-path (paint) + opacity | umgestellt; unterbrechbar (Klasse .searching) |
+| css:261-262, 617-630, 823-826 | .dsearch (Suchfeld wächst aus Lupe) | Suche auf/zu | t3 | war width → clip-path (paint) + opacity, border-bottom-color | umgestellt; unterbrechbar (Klasse .searching). stehen (clip-path, border-bottom-color): das Feld wächst als Rechteck aus der Lupe, die Kante lässt sich mit transform nur als skaliertes Rechteck zeichnen (Text würde mitgestreckt); border-bottom-color ist eine 1-px-Linie |
 | css:626-628 | .stickysearch svg | Lupe ⇄ X | t2/t3 | opacity, transform | ok |
 | css:293-311 | .rail, .rail-t, .scrub | Scroll-Leiste | t1-t3 | opacity; .rail-t width/right (4 px) | stehen: winzig |
 | css:316-321 | [data-tip]::after (Hinweise) | Hover | t3/t4, Verzögerung .9 s | opacity, transform, filter blur(2px) | stehen: winziges Element, nur Mac-Hover; Dauer angeglichen |
@@ -51,20 +54,22 @@ Zeilen gelten für styles.css (css) bzw. js/ (js); gleichartige Zeilen sind zusa
 | css:1018-1055 | .eimp .ig, .pbox, .irl, .emem | Tippen auf leerem Blatt, Impuls | t3 (Wörter t4) | max-height, margin, height, font-size | stehen: einmalig je Blatt, kleine Kästen; t4 → t3 |
 | css:1025-1031 | .wq, .isrc, .irl | Impuls-Text wechselt | t2/t3/t4 | opacity, transform, filter(6px) | stehen: einzelne Wörter, automatisch |
 | css:1068-1069 | .fsw (Schalter) | Einstellungen | t3 | transform, background-color | ok |
-| css:1088-1152 | #entry.fx, #sf, .rep, #eDn, .enav::after (Karte → Blatt) | Eintrag öffnen/schließen | t4 → t3, Verzögerungen .16 | transform, opacity | umgestellt (Dauer; js/nav.js Zeitgeber 880/860/1400 → 620/620/1000); will-change nur in .fx |
+| css:1088-1152 | #entry.fx, #sf, .rep, #eDn, .enav::after, #eBody, #ePhotos, .dot-Spalte, #entryBtn (Karte → Blatt) | Eintrag öffnen/schließen | Bewegung t3; Inhalt: Verzögerung t1 + Dauer t2 (Ende .44 s); Schließen: Kartenkopie Verzögerung .24 + t2 (.52 s) | transform, opacity | umgestellt (Ende ≤ .55 s; js/nav.js Zeitgeber 880/860/1400 → 560/560/1000-Netz); sfNoTr setzt per .nt0 auch die Kinder ohne Übergang zurück (vorher liefen unsichtbar Übergänge .16 + .28 s nach dem Schließen nach); will-change nur in .fx |
 | css:1163-1200 | .lp-pv (Vorschau Gedrückt halten) | Halten, Schließen | t3 | war top/left/width/height → transform (translate+scale, Rundung elliptisch) | umgestellt; js/gestures.js cardState/put |
 | css:1163-1165 | .lp-dim | dito | t3 | war backdrop-filter blur 14px → dunkle Ebene, opacity | umgestellt |
 | css:1171-1173 | .lp-sh (neu) | dito | t3 | großer Schatten als eigene Ebene, opacity | umgestellt (war box-shadow-Übergang) |
 | css:1189-1195, 1160 | .lp-menu, .row.lp-press | dito | t1-t3 | opacity, transform | ok |
 | css:1216-1224 | prefers-reduced-motion | – | t1 | Überblendung | bleibt |
-| js/core.js:99-102 | animTitle/Ziffernrollen (WAAPI) | Zahlenwechsel | 460/240 → 550/280 | transform, opacity, filter(1.5px) | ok (Dauer) |
+| js/core.js:99-102 | Ziffernrollen (WAAPI) | Zahlenwechsel | 550/280 | transform, opacity, filter(1.5px) | stehen (filter): einzelne Ziffern (≈ 20×30 px), 1,5 px Unschärfe nur im Flug, Zählwerk; ohne sie wirkt das Rollen hart |
+| js/side.js:39-70, 74-79 | animTitle/wipe (Monatstitel Wischblende) | Monat/Jahr wechseln | aus 160 ms, ein 480 ms (war 240/280 + 680/550) | maskPosition (Paint), transform, filter(1.5px) | stehen: ein Wort in 64 px Serif, Maske per mask-position ist die Wischkante (Laufrichtung wie die Tage-Welle), transform/opacity allein kann sie nicht zeichnen; Dauer gekürzt, damit Titel ≤ t4 endet. Titel-filter vorher fälschlich „ok“ |
+| js/home.js:213-240 | yMonthShow/yMonthLink (Jahreslinie) | Monat wechseln, Scrollen | t4 / ohne Übergang | transform, opacity | ok: über eine Jahresgrenze Überblendung am alten/neuen Platz statt Quergleiten (.ymx Kopie, .ymj, --mo) |
 | js/gestures.js:79-157, 365-371 | Wisch-Loslassen | Finger loslassen | geschwindigkeitsabhängig 160-420 ms; feste Werte .28 | transform | ok: Dauer folgt dem Finger |
 | js/gestures.js:226-299 | Gedrückt halten | Halten | CSS | top/left/width/height nur Ruhelage, transform animiert | umgestellt |
 | js/gestures.js:170-173 | Plus-Drehung, Ring | Klick (Mac) | 620/760 → 550/820 | transform, opacity | ok |
 | js/save.js:172-190 | deskFade/switchEntry | Eintrag wechseln | 550/820 → 550/550, 160 | opacity, transform | umgestellt |
 | js/ui.js:329-358 | Monat ein/aus, Scroll-Tween (rAF) | Titel-Tipp | D = 550, startet am aktuellen --p | --p (transform) | ok, unterbrechbar |
 | js/ui.js:405-447 | listSync apply/calOpen | Mac Kalender | .55 | height | stehen (siehe css .scview) |
-| js/calendar.js:112-146, js/side.js:236-271 | yrEnter/yrLeave/sideZoom, yrMove, sideMove | Jahr, Monat wechseln | Timer 1250 → 1100; Wellen 600 → 550, 220 → 280 | Klassen + WAAPI transform/opacity/filter(2px) | ok (Timer angepasst) |
+| js/calendar.js:112-146, js/side.js:236-271 | yrEnter/yrLeave/sideZoom, yrMove, sideMove | Jahr, Monat wechseln | Timer 1250 → 1100 → 840; Wellen 600 → 550, 220 → 280 | Klassen + WAAPI transform/opacity/filter(2px) | ok (Timer angepasst) |
 | js/home.js:100-157, 281-288, js/side.js:53-151, 189 | hmMove/flipTrack/Daumenkino | Monat/Woche wechseln | Daumenkino-Takte (Ausnahme), Wellen t3 | transform, opacity | ok |
 | js/home.js:118, js/side.js:202 | todaypulse Ring | Heute | 1100 → 820 | transform, opacity | ok |
 | js/nav.js:264-287 | closeRow, closeConfirm, deleteEntry | Löschen | Timer 420/480 → 570; Zeile 280 | height, opacity (WAAPI) | stehen (height): Zeile verschwindet, Nachbarn rücken nach |

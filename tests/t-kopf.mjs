@@ -15,6 +15,7 @@ export default (test, h) => {
     return { lum: (x, y) => { const px = Math.max(0, Math.min(r.w - 1, Math.round((x - clip.x) * k))), py = Math.max(0, Math.min(r.h - 1, Math.round((y - clip.y) * k))), i = (py * r.w + px) * 4; return (r.d[i] + r.d[i + 1] + r.d[i + 2]) / 3; },
       max: (x, y) => { let m = 0; for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const v = this.lum; m = Math.max(m, 0); } return m; } };
   };
+  const pin = async (page, stage) => { await page.evaluate((st) => { const r = document.documentElement; r.style.transition = 'none'; r.dataset.light = st; void r.offsetWidth; }, stage); await page.waitForTimeout(80); };
   const headLum = (page) => page.evaluate(() => { const e = document.createElement('i'); e.style.cssText = 'position:fixed;background:var(--head);width:1px;height:1px'; document.body.appendChild(e); const c = getComputedStyle(e).backgroundColor.match(/\d+/g).map(Number); e.remove(); return (c[0] + c[1] + c[2]) / 3; });
 
   const ringGeo = (page) => page.evaluate(() => {
@@ -69,7 +70,7 @@ export default (test, h) => {
   }, ['iPhone'], null, M);
 
   test('Kopf: Liste hat 16px-Rundung oben, Kopf und Liste ohne Lücke und ohne durchscheinenden Text', async ({ page, errors }) => {
-    await h.seed(page, days(60, 2, [new Date().getFullYear(), new Date().getMonth(), new Date().getDate()])); await page.waitForTimeout(400); await hideRail(page);
+    await h.seed(page, days(60, 2, [new Date().getFullYear(), new Date().getMonth(), new Date().getDate()])); await page.waitForTimeout(400); await hideRail(page); await pin(page, 'tag'); // Lichtstufe fest (sonst hängt der Vergleich mit dem Kopfton von der Uhrzeit ab: Morgen/Abend haben den Verlauf --hg)
     ok(await page.evaluate(() => { const c = getComputedStyle(document.getElementById('list')); return c.borderTopLeftRadius === '16px' && c.borderTopRightRadius === '16px'; }), 'Liste ohne 16px-Rundung');
     const hl = await headLum(page); let n = 0;
     for (const y of [0, 100, 250, 290, 330, 400, 560, 800]) {
@@ -91,5 +92,21 @@ export default (test, h) => {
     const l = await page.evaluate(() => { cancelAnimationFrame(window.__r); return window.__l; });
     ok(l.length > 20, 'zu wenige Bilder'); const bad = l.filter((x) => x[0] < 200);
     ok(!bad.length, 'Knopf stand am linken Rand: ' + JSON.stringify(bad[0]));
+  }, ['iPhone'], null, M);
+
+  test('Kopf: Ecken unter dem Kopf tragen denselben Verlauf wie das Stück darüber (Morgen, Abend)', async ({ page, errors }) => {
+    await h.seed(page, days(60, 2, [new Date().getFullYear(), new Date().getMonth(), new Date().getDate()])); await page.waitForTimeout(400); await hideRail(page);
+    let n = 0;
+    for (const stage of ['morgen', 'abend']) {
+      await pin(page, stage);
+      for (const y of [250, 400, 800]) {
+        await scrollTo(page, y); await page.waitForTimeout(150);
+        const g = await page.evaluate(() => { const w = document.getElementById('weekwrap'); return { bottom: w.getBoundingClientRect().top + 48, capped: w.classList.contains('capped') }; });
+        if (!g.capped) continue; n++;
+        const px = await grab(page, { x: 0, y: g.bottom - 8, width: 390, height: 16 });
+        for (const x of [1.5, 388.5]) { const a = px.lum(x, g.bottom - 2), b = px.lum(x, g.bottom + 2); ok(Math.abs(a - b) < 9, `${stage} bei ${y}: flache Kante an der Ecke x ${x}: darüber ${a.toFixed(0)}, Ecke ${b.toFixed(0)}`); }
+      }
+    }
+    ok(n >= 4, 'zu wenige gekappte Zustände: ' + n); ok(!errors.length, 'Konsolenfehler: ' + errors.join(' | '));
   }, ['iPhone'], null, M);
 };

@@ -159,8 +159,8 @@ const Sync = {
 };
 async function applyRemote(updated, removed) {
   const cur = S.cur, onSheet = !!cur && S.stack.includes('entry');
-  // offenes Blatt ungespeichert, ungesichert oder gerade im Schreiben? Dann gewinnt die lokale Fassung.
-  const busy = !!cur && !!cur.id && (cur._dirty || isSaving(cur) || (cur._savedSig !== undefined && sigOf(cur) !== cur._savedSig) || (onSheet && typing()));
+  // offenes Blatt ungespeichert, im Speichern oder gerade im Schreiben? Dann gewinnt die lokale Fassung. (_dirty = nur noch nicht hochgeladen: gilt die Regel „zuletzt geändert gewinnt“, Zeile ~104 filtert ältere Remote-Fassungen schon heraus.)
+  const busy = !!cur && !!cur.id && (isSaving(cur) || (cur._savedSig !== undefined && sigOf(cur) !== cur._savedSig) || (onSheet && typing()));
   const nb = cur && cur.id && !busy && (removed.includes(cur.id) || updated.some((r) => r.id === cur.id && r.deleted)) ? (adjacentOf(-1) || adjacentOf(1)) : null;
   const before = cur ? sigOf(cur) : '', put = []; let curGone = false;
   const keep = [];

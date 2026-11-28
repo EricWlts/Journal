@@ -1,8 +1,7 @@
 // F · Bewegungssystem: alle Dauern nur aus --t1…--t4 (+ Ausnahmen), keine Layout-Eigenschaften in Übergängen (außer begründet)
 export default (test, h) => {
-  const { ok } = h;
-  const DUR = [0.16, 0.28, 0.55, 0.82, 2.4];
-  // erlaubte Ausnahmen: [Selektor-Muster, Grund]
+  const { ok, seed } = h;
+    // erlaubte Ausnahmen: [Selektor-Muster, Grund]
   const DUR_OK = [
     [/\.a4/, 'Mac-Schreibmodus: automatische, ruhige Inszenierung (1,1–2,2 s), kein Handgriff'],
     [/^#entry\.view$/, 'Mac-Blatt: Schatten-Rückweg 1,2 s gehört zum Schreibmodus'],
@@ -50,12 +49,35 @@ export default (test, h) => {
     for (const r of found.out) {
       for (const d of [r.td, r.ad]) for (const raw of (d || '').split(/,(?![^(]*\))/).map((x) => x.trim()).filter(Boolean)) {
         if (/var\(/.test(raw)) continue;
-        const v = sec(raw); if (!v || DUR.some((x) => Math.abs(x - v) < 1e-6) || DUR_OK.some(([re]) => re.test(r.sel))) continue;
+        const v = sec(raw); if (!v || Math.abs(v - 2.4) < 1e-6 || DUR_OK.some(([re]) => re.test(r.sel))) continue; // Literale nur für Licht (2,4 s) und die Ausnahmen; sonst var(--t1…--t4)
         bad.push(r.sel + ' ' + raw);
       }
       for (const p of (r.tp || '').split(',').map((x) => x.trim())) if (LAYOUT.test(p) && !LAYOUT_OK.some(([re]) => re.test(r.sel))) badL.push(r.sel + ' ' + p);
     }
-    ok(!bad.length, 'Dauern außerhalb des Systems: ' + bad.slice(0, 12).join(' | '));
+    ok(!bad.length, 'Dauern als Literale statt var(--t1…--t4) bzw. außerhalb des Systems: ' + bad.slice(0, 12).join(' | '));
     ok(!badL.length, 'Layout-Eigenschaften in Übergängen: ' + badL.slice(0, 12).join(' | '));
   });
+
+  // Dauern Ende-zu-Ende (inkl. Verzögerungen und Zeitgeber): vom Auslösen bis zum Ende aller laufenden Animationen (getAnimations) bzw. bis SF/Timer ruhen
+  const rec = () => { window.__rec = { t0: performance.now(), max: 0, who: '', on: true }; const f = () => { const R = window.__rec; if (!R.on) return;
+    for (const a of document.getAnimations()) { const e = a.effect; if (!e) continue; const ct = e.getComputedTiming(); if (ct.iterations === Infinity || ct.endTime > 2000) continue; // Dauerschleifen und das Licht (2,4 s) zählen nicht
+      const fin = (a.startTime != null ? a.startTime : performance.now() - (a.currentTime || 0)) + ct.endTime - R.t0; if (fin > R.max) { R.max = fin; const el = e.target; R.who = ((el && (el.id || el.className)) + '|' + (a.transitionProperty || a.animationName || 'waapi')).toString().slice(0, 40); } }
+    requestAnimationFrame(f); }; f(); };
+  const done = async (page, ms) => { await page.waitForTimeout(ms); return page.evaluate(() => { window.__rec.on = false; return { max: Math.round(window.__rec.max), who: window.__rec.who }; }); };
+  const many = () => Array.from({ length: 40 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return { id: 'a' + i, date: d.toLocaleDateString('sv-SE'), title: 'Tag ' + i, text: 'Wir waren am Deich und haben lange gesprochen. Danach gab es Tee und eine längere Geschichte über den Winter in Ostfriesland.' }; });
+  const FRAME = 70; // Messtoleranz: startTime wird erst im nächsten Bild gesetzt (Layout der Vorbereitung eingerechnet)
+  test('Dauern Ende-zu-Ende: Eintrag öffnen/schließen ≤ 0,55 s, Jahresübersicht auf/zu ≤ 0,82 s', async ({ page }) => {
+    await seed(page, many()); await page.waitForTimeout(900);
+    await page.evaluate(rec); await page.evaluate(() => document.querySelector('#list .row').click());
+    let r = await done(page, 1500); ok(r.max <= 550 + FRAME, 'Eintrag öffnen: ' + r.max + ' ms (' + r.who + ')');
+    ok(await page.evaluate(() => !SF.on), 'Zeitgeber: SF läuft nach 1,5 s noch (öffnen)');
+    await page.evaluate(rec); await page.evaluate(() => document.getElementById('entryBtn').click());
+    const t0 = Date.now(); await page.waitForFunction(() => !SF.on, null, { timeout: 4000 }); const settle = Date.now() - t0;
+    r = await done(page, 1200); ok(r.max <= 550 + FRAME, 'Eintrag schließen: ' + r.max + ' ms (' + r.who + ')'); ok(settle <= 600, 'Zeitgeber schließen: ' + settle + ' ms');
+    await page.evaluate(rec); await page.evaluate(() => document.querySelector('#home .calbtn').click());
+    r = await done(page, 1800); ok(r.max <= 820 + FRAME, 'Jahr auf: ' + r.max + ' ms (' + r.who + ')');
+    await page.evaluate(rec); await page.evaluate(() => document.querySelector('#home .calbtn').click());
+    r = await done(page, 1800); ok(r.max <= 820 + FRAME, 'Jahr zu: ' + r.max + ' ms (' + r.who + ')');
+    ok(await page.evaluate(() => !S.yrT && !S.yr), 'Zeitgeber Jahr hängt');
+  }, ['iPhone'], null, { motion: true });
 };

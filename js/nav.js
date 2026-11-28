@@ -6,7 +6,7 @@ function minStack() { return isDesktop() ? 2 : 1; }
 function applyStack() {
   const top = S.stack[S.stack.length - 1];
   if (top !== 'entry' && SF.on && !SF.closing) sfReset();
-  if (!isDesktop()) { const ap = $('app'); clearTimeout(SF.at); if (top === 'entry') ap.classList.add('sfx'); else SF.at = setTimeout(() => { if (S.stack[S.stack.length - 1] !== 'entry' && !SF.on) ap.classList.remove('sfx', 'card'); }, 800); }
+  if (!isDesktop()) { const ap = $('app'); clearTimeout(SF.at); if (top === 'entry') ap.classList.add('sfx'); else SF.at = setTimeout(() => { if (S.stack[S.stack.length - 1] !== 'entry' && !SF.on) ap.classList.remove('sfx', 'card'); }, 600); }
   for (const v of VIEWS) {
     const el = $(v); const i = S.stack.lastIndexOf(v);
     el.classList.remove('is-top', 'is-under', 'is-off', 'dragging'); el.style.transform = '';
@@ -93,7 +93,7 @@ function sfClear(ent) {
   for (const v of ['--rx', '--ry', '--ntf']) ent.style.removeProperty(v);
   const rep = ent.querySelector('.rep'); if (rep) rep.remove();
 }
-function sfNoTr(ent, fn) { ent.style.transition = 'none'; fn(); void ent.offsetWidth; ent.style.transition = ''; } // Rückkehr zum Ruhezustand ohne Übergang
+function sfNoTr(ent, fn) { ent.classList.add('nt0'); fn(); void ent.offsetWidth; ent.classList.remove('nt0'); } // Rückkehr zum Ruhezustand ohne Übergang
 function sfEnd() { // Ende der Bewegung (idempotent, auch als Zeitgeber-Netz): alles im selben Bild zurücksetzen – die echte Karte ist wieder da
   const ent = $('entry'); clearTimeout(SF.t);
   sfNoTr(ent, () => sfClear(ent));
@@ -123,7 +123,7 @@ function sfOpen(row, id) { // true, wenn die Karte zum Blatt wächst
     void ent.offsetWidth; void sf.offsetWidth; // Karte steht – ab hier läuft die Bewegung
     sfCl(null, ['nt', 'pre']);
   } catch (err) { console.warn(err); sfEnd(); if (S.stack[S.stack.length - 1] !== 'entry') { go('entry'); openEntry(e); } return true; }
-  SF.t = setTimeout(sfSettle, 620);
+  SF.t = setTimeout(sfSettle, 560);
   return true;
 }
 function sfClose() { // Zurück-Knopf oder Runterziehen: zur Karte des Eintrags, sonst nach unten
@@ -147,20 +147,20 @@ function sfClose() { // Zurück-Knopf oder Runterziehen: zur Karte des Eintrags,
     const p = sfRel(card, view); fr = { left: p.x, top: p.y - view.scrollTop, width: card.offsetWidth, height: card.offsetHeight };
     if (!(fr.top + fr.height > 120 && fr.top < H - 24 && fr.width > 0)) card = null;
   }
-  if (!card) { sfCl(['down'], ['nt', 'drag', 'far']); app.classList.remove('card'); ent.style.transform = ''; sf.style.transform = ''; SF.t = setTimeout(sfEnd, 600); return; }
-  try { sfRep(ent, card); sfGeo(ent, card, fr); } catch (err) { console.warn(err); sfCl(['down'], ['nt', 'drag', 'far']); ent.style.transform = ''; sf.style.transform = ''; SF.t = setTimeout(sfEnd, 600); return; }
+  if (!card) { sfCl(['down'], ['nt', 'drag', 'far']); app.classList.remove('card'); ent.style.transform = ''; sf.style.transform = ''; SF.t = setTimeout(sfEnd, 560); return; }
+  try { sfRep(ent, card); sfGeo(ent, card, fr); } catch (err) { console.warn(err); sfCl(['down'], ['nt', 'drag', 'far']); ent.style.transform = ''; sf.style.transform = ''; SF.t = setTimeout(sfEnd, 560); return; }
   card.style.visibility = 'hidden'; SF.row = card;
   if (settled) { void ent.offsetWidth; void sf.offsetWidth; }
   sfCl(['closing'], ['nt', 'drag', 'far']);
   ent.style.transform = ''; sf.style.transform = '';
-  SF.t = setTimeout(sfEnd, 620);
+  SF.t = setTimeout(sfEnd, 560);
 }
 function sfReopen() { // mitten im Schließen wieder getippt: das Blatt kehrt von der aktuellen Stelle um (Übergänge laufen von dort weiter)
   const ent = $('entry'); if (!SF.closing) return;
   clearTimeout(SF.t); SF.closing = false; SF.running = true;
   S.stack.push('entry'); applyStack();
   sfCl(null, ['closing', 'down']); ent.style.transform = ''; $('sf').style.transform = '';
-  SF.t = setTimeout(sfSettle, 620);
+  SF.t = setTimeout(sfSettle, 560);
 }
 $('entry').addEventListener('mousedown', (ev) => { if (SF.closing) ev.preventDefault(); }, true); // kein Fokus (Tastatur), wenn das Blatt nur umkehren soll
 $('entry').addEventListener('click', (ev) => { if (SF.closing) { ev.preventDefault(); ev.stopPropagation(); sfReopen(); } }, true);
@@ -182,7 +182,7 @@ function sfDragEnd(ent, under, commit) {
   if (commit) { sfClose(); return; }
   sfCl(null, ['drag', 'far']); under.classList.remove('dragging');
   ent.style.transform = ''; $('sf').style.transform = ''; under.style.transform = ''; under.style.removeProperty('--dm');
-  clearTimeout(SF.t); SF.t = setTimeout(sfEnd, 650);
+  clearTimeout(SF.t); SF.t = setTimeout(sfEnd, 560);
 }
 
 /* ---------- actions ---------- */

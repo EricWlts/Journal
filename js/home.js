@@ -202,21 +202,36 @@ function updateYearLine() {
   document.querySelectorAll('.yline').forEach((l) => { l.style.setProperty('--yp', yp); l.title = 'Tag ' + doy + ' von ' + days; });
 }
 const YM = { y: null, m: 0, linked: false, k: '' };
-const ymBox = (y, m) => ({ s: Math.round((new Date(y, m, 1) - new Date(y, 0, 1)) / 864e5), n: daysIn(y, m), d: yDays(y) });
-function ymApply(s, n, d) { // nur schreiben, wenn sich etwas ändert (kein Layout, nur Variablen)
-  const k = s.toFixed(3) + '|' + n.toFixed(3) + '|' + d; if (k === YM.k) return; YM.k = k;
-  document.querySelectorAll('.yline').forEach((l) => { l.style.setProperty('--mx', (s / 31).toFixed(4)); l.style.setProperty('--ms', (n / 31).toFixed(4)); l.style.setProperty('--yd', d); });
+const ymBox = (y, m) => ({ y, s: Math.round((new Date(y, m, 1) - new Date(y, 0, 1)) / 864e5), n: daysIn(y, m), d: yDays(y) });
+function ymApply(s, n, d, o) { // nur schreiben, wenn sich etwas ändert (kein Layout, nur Variablen); o = Deckkraft des Abschnitts
+  if (o == null) o = 1;
+  const k = s.toFixed(3) + '|' + n.toFixed(3) + '|' + d + '|' + o.toFixed(3); if (k === YM.k) return; YM.k = k;
+  document.querySelectorAll('.yline').forEach((l) => { l.style.setProperty('--mx', (s / 31).toFixed(4)); l.style.setProperty('--ms', (n / 31).toFixed(4)); l.style.setProperty('--yd', d); l.style.setProperty('--mo', o.toFixed(3)); });
 }
-function yMonthShow(y, m) { // gezeigter Monat (iPhone: Kopf, Mac: Seitenleiste) – gleitet per Zeit-Übergang an den neuen Platz
-  YM.y = y; YM.m = m; if (YM.linked) return; const b = ymBox(y, m); ymApply(b.s, b.n, b.d);
+function ymGhost() { // Jahreswechsel ohne Zeit-Übergang: der Abschnitt blendet am alten Platz aus (Kopie mit eingefrorenen Werten), am neuen ein – er fährt nicht quer über die Linie
+  document.querySelectorAll('.yline').forEach((l) => {
+    const m = l.querySelector('.ym'); if (!m || !m.animate) return;
+    const cs = getComputedStyle(l), g = m.cloneNode(false); g.classList.add('ymx'); g.setAttribute('aria-hidden', 'true');
+    for (const v of ['--mx', '--ms', '--yd']) g.style.setProperty(v, l.style.getPropertyValue(v) || cs.getPropertyValue(v));
+    g.style.setProperty('--mo', '1'); l.appendChild(g);
+    const t = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--t2')) * 1000 || 280;
+    g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: t, easing: 'cubic-bezier(0.2,0.7,0.2,1)', fill: 'forwards' }).finished.then(() => g.remove(), () => g.remove());
+    m.classList.add('ymj'); m.animate([{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }], { duration: t * 1.6, easing: 'cubic-bezier(0.2,0.7,0.2,1)' }).finished.then(() => m.classList.remove('ymj'), () => m.classList.remove('ymj'));
+  });
+}
+function yMonthShow(y, m) { // gezeigter Monat (iPhone: Kopf, Mac: Seitenleiste) – gleitet per Zeit-Übergang an den neuen Platz, über eine Jahresgrenze per Überblendung
+  const was = YM.y; YM.y = y; YM.m = m; if (YM.linked) return; const b = ymBox(y, m);
+  if (was != null && was !== y && YM.k) ymGhost();
+  ymApply(b.s, b.n, b.d, 1);
 }
 function yMonthLink(cur, next, p) { // an die Scrollposition gekoppelt (ohne Zeit-Übergang); cur = null löst die Kopplung
   const on = !!cur, ls = document.querySelectorAll('.yline');
-  if (!on) { if (YM.linked) { YM.linked = false; ls.forEach((l) => { l.classList.remove('ymL'); }); if (YM.y != null) yMonthShow(YM.y, YM.m); } return; }
+  if (!on) { if (YM.linked) { YM.linked = false; ls.forEach((l) => { l.classList.remove('ymL'); }); if (YM.y != null) { YM.k = ''; yMonthShow(YM.y, YM.m); } } return; }
   const pm = (lb) => { const [mn, yy] = lb.split('|'), m = MONTHS.indexOf(mn); return m < 0 ? null : ymBox(+yy, m); };
   const a = pm(cur); if (!a) return; const b = (next && pm(next)) || a, q = next ? p : 0;
   if (!YM.linked) { YM.linked = true; ls.forEach((l) => l.classList.add('ymL')); }
-  ymApply(a.s + (b.s - a.s) * q, a.n + (b.n - a.n) * q, a.d);
+  if (a.y !== b.y) { if (q < .5) ymApply(a.s, a.n, a.d, 1 - 2 * q); else ymApply(b.s, b.n, b.d, 2 * q - 1); return; } // Jahresgrenze: nicht quer fahren, am alten Platz aus-, am neuen einblenden
+  ymApply(a.s + (b.s - a.s) * q, a.n + (b.n - a.n) * q, a.d, 1);
 }
 function renderHomeMonth() { // Monat als Startseite: drei Felder (vorher · jetzt · nachher), eingeklappt sind es Wochen
   const hm = S.hm, col = hmCollapsed();

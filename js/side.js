@@ -56,13 +56,13 @@ function animTitle(label, dir, vertical) { // Monat gleitet seitlich, Jahr rollt
     const out = useX ? 'translate3d(' + (-d * dist) + 'px,0,0)' : 'translate3d(0,' + (-d * 0.35) + 'em,0)';
     /* wie die Tage: das alte Wort wird in Laufrichtung weggewischt, das neue in derselben Richtung aufgedeckt */
     const vw = !useX, outT = useX ? 'translate3d(' + (-d * 6) + 'px,0,0)' : 'translate3d(0,' + (-d * 0.12) + 'em,0)', inT = useX ? 'translate3d(' + (d * 10) + 'px,0,0)' : 'translate3d(0,' + (d * 0.16) + 'em,0)';
-    wipe(el, false, d, vw, 240);
-    el.animate([{ transform: 'none' }, { transform: outT }], { duration: 280, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }).onfinish = () => {
+    wipe(el, false, d, vw, 160);
+    el.animate([{ transform: 'none' }, { transform: outT }], { duration: 160, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }).onfinish = () => {
       if (el.dataset.to !== txt) return;
       el.getAnimations().forEach((a) => a.cancel());
       el.textContent = txt; placeStat();
-      const w = wipe(el, true, d, vw, 680);
-      el.animate([{ transform: inT, filter: 'blur(1.5px)' }, { transform: 'none', filter: 'blur(0)' }], { duration: 550, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'backwards' });
+      const w = wipe(el, true, d, vw, 480);
+      el.animate([{ transform: inT, filter: 'blur(1.5px)' }, { transform: 'none', filter: 'blur(0)' }], { duration: 480, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'backwards' });
       w.onfinish = () => { w.cancel(); unmask(el); };
     };
   }

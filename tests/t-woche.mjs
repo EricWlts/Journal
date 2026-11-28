@@ -32,8 +32,8 @@ export default (test, h) => {
     await page.waitForTimeout(500);
     await page.evaluate(() => { window.__t = []; (function f() { const r = document.querySelector('#weektrack .mpanel:nth-child(2) .mday.srow'); window.__t.push(r ? [performance.now(), r.getBoundingClientRect().top] : null); window.__r = requestAnimationFrame(f); })(); });
     await tapTitle(page); await page.waitForTimeout(200); await tapTitle(page); await page.waitForTimeout(900);
-    const t = await page.evaluate(() => window.__t.filter((x) => x != null)); let mx = 0, moved = 0; // nur Bildpaare mit normalem Takt (≤ 24 ms) zählen, ein verlorenes Bild ist kein Sprung
-    for (let i = 1; i < t.length; i++) { moved = Math.max(moved, Math.abs(t[i][1] - t[0][1])); const dt = t[i][0] - t[i - 1][0]; if (dt <= 24 && dt > 4) mx = Math.max(mx, Math.abs(t[i][1] - t[i - 1][1]) / dt); } // Geschwindigkeit in px/ms (die Kurve ist am steilsten ≈ 2 px/ms); ein echter Sprung wäre ein Mehrfaches
+    const t = await page.evaluate(() => window.__t.filter((x) => x != null)); let mx = 0, moved = 0; // nur Bildpaare mit normalem Takt (12–24 ms; bei kürzeren Abständen rundet der Zeitstempel die Geschwindigkeit hoch) zählen, ein verlorenes Bild ist kein Sprung
+    for (let i = 1; i < t.length; i++) { moved = Math.max(moved, Math.abs(t[i][1] - t[0][1])); const dt = t[i][0] - t[i - 1][0]; if (dt <= 24 && dt >= 12) mx = Math.max(mx, Math.abs(t[i][1] - t[i - 1][1]) / dt); } // Geschwindigkeit in px/ms (die Kurve ist am steilsten ≈ 2 px/ms); ein echter Sprung wäre ein Mehrfaches
     ok(moved > 8, 'keine Bewegung: ' + moved); ok(mx < 3.2, 'Sprung ' + mx.toFixed(2) + ' px/ms');
     const s = await st(page); ok(!s.open && s.hp === 1, 'nicht zurück in der Woche: ' + JSON.stringify(s));
   }, ['iPhone'], null, M);

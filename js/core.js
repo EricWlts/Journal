@@ -140,8 +140,8 @@ function cardExcerpt(e) {
   const sal = first.split(/\s+/).filter(Boolean).length <= 3;
   let t = (sal ? rest : (rest.trim() && !/[.!?…:;,–—-]$/.test(first) ? first + ' – ' + rest : first + ' ' + rest)).replace(/\s+/g, ' ').trim(); // erste Zeile ohne Satzzeichen: Gedankenstrich statt Zusammenlaufen
   if (!t) return { t: first, sal: true };
-  if (t.length > 78) { // zwei Zeilen auf dem iPhone: an der Wortgrenze kürzen, kein Satzzeichen vor „…“
-    let c = t.slice(0, 78); const sp = c.lastIndexOf(' '); if (sp > 44) c = c.slice(0, sp);
+  if (t.length > 240) { // genug Text für zwei volle Zeilen bei jeder Breite (CSS line-clamp 2 kürzt den Rest); an der Wortgrenze kürzen, kein Satzzeichen vor „…“
+    let c = t.slice(0, 240); const sp = c.lastIndexOf(' '); if (sp > 150) c = c.slice(0, sp);
     t = c.replace(/[\s.,;:–-]+$/, '') + '…';
   }
   return { t, sal: false };

@@ -39,6 +39,17 @@ export default (test, h) => {
     ok(!/[.,;:–-]…$/.test(a.t) && !/\.…/.test(a.t), 'endet auf „.…“: ' + a.t);
   });
 
+  test('Karten: Auszug füllt bei jeder Breite zwei volle Zeilen (390/820/1280), Kürzung ohne „.…“', async ({ page }) => {
+    const long = 'Heute war ein ruhiger Tag am Deich und ich habe viel nachgedacht, über die Weiterbildung, über den Herbst, über Dinge, die ich schon lange tun wollte, und darüber, wie schön es ist, abends nach Hause zu kommen. '.repeat(3);
+    await seed(page, [{ id: 'kl', date: '2026-11-20', title: 'Liebe Anna', text: long }]); await page.waitForTimeout(200);
+    for (const w of [390, 820, 1280]) {
+      await page.setViewportSize({ width: w, height: 1000 }); await page.waitForTimeout(250);
+      const r = await page.evaluate(() => { const x = document.querySelector('#list .row[data-id="kl"] .ex'), lh = parseFloat(getComputedStyle(x).lineHeight); return { t: x.textContent, lines: Math.round(x.scrollHeight / lh), h: Math.round(x.clientHeight / lh) }; });
+      ok(r.t.length <= 241 && /…$/.test(r.t) && !/[.,;:–-]…$/.test(r.t), w + ': Kürzung ' + r.t.slice(-12));
+      ok(r.h === 2 && r.lines >= 2, w + ': keine zwei Zeilen ' + JSON.stringify({ lines: r.lines, h: r.h }));
+    }
+  });
+
   test('Karten: kein rv, revealDown entfernt', async ({ page }) => {
     await seed(page, E);
     ok(await page.evaluate(() => !document.querySelector('.rv, .rvpre') && typeof revealDown === 'undefined'), 'rv/revealDown noch da');

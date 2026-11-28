@@ -66,4 +66,24 @@ export default (test, h) => {
     await page.evaluate((s) => { document.querySelector(s).scrollTop = 0; }, sc); await page.waitForTimeout(600);
     ok(!/ymL/.test((await meas(page)).cls), 'Kopplung am Listenanfang nicht gelöst');
   }, ['iPhone', 'Mac'], null, M);
+
+  test('Jahreslinie: über die Jahresgrenze nicht quer fahren, sondern aus- und einblenden (gekoppelt + Zeit-Übergang)', async ({ page }) => {
+    await seed(page, many()); await page.waitForTimeout(600);
+    const r = await page.evaluate(async () => {
+      const out = { link: [], seq: null }; const D = MONTHS[11] + '|2025', J = MONTHS[0] + '|2026', Ap = MONTHS[3] + '|2026', Mr = MONTHS[2] + '|2026';
+      const l = [...document.querySelectorAll('.yline')].find((x) => x.offsetParent), g = (n) => parseFloat(l.style.getPropertyValue(n));
+      for (const p of [0, .25, .49, .51, .75, 1]) { yMonthLink(D, J, p); out.link.push({ p, mx: g('--mx'), mo: g('--mo') }); }
+      yMonthLink(Mr, Ap, .5); out.same = { mo: g('--mo') }; // gleiches Jahr: kein Ausblenden, Mitte zwischen den Monaten
+      yMonthLink(null); YM.k = ''; yMonthShow(2025, 11); await new Promise((r) => setTimeout(r, 900));
+      const mx0 = g('--mx'); yMonthShow(2026, 0);
+      const gh = l.querySelector('.ymx'), m = l.querySelector('.ym');
+      out.seq = { ghost: !!gh, ghMx: gh && parseFloat(gh.style.getPropertyValue('--mx')), mx0, mx1: g('--mx'), jump: m.classList.contains('ymj'), tr: getComputedStyle(m).transitionProperty, op: +getComputedStyle(m).opacity };
+      await new Promise((r) => setTimeout(r, 800)); out.gone = !l.querySelector('.ymx'); out.end = +getComputedStyle(m).opacity;
+      return out;
+    });
+    const L = r.link; ok(Math.abs(L[0].mo - 1) < .01 && L[0].mx === L[1].mx && L[1].mx === L[2].mx && L[1].mo > .45 && L[1].mo < .55, 'alt: ' + JSON.stringify(L));
+    ok(L[2].mo < .05 && L[3].mo < .05 && L[3].mx === L[4].mx && L[4].mx === L[5].mx && L[4].mo > .45 && L[5].mo > .99 && L[3].mx < L[0].mx, 'neu: ' + JSON.stringify(L));
+    ok(r.same.mo === 1, 'gleiches Jahr blendet: ' + JSON.stringify(r.same));
+    ok(r.seq.ghost && r.seq.ghMx === r.seq.mx0 && r.seq.mx1 < r.seq.mx0 && r.seq.jump && r.seq.op < .5 && r.gone && r.end > .99, 'Zeit-Übergang: ' + JSON.stringify(r.seq));
+  }, ['iPhone', 'Mac'], null, M);
 };
