@@ -40,6 +40,7 @@ export default (test, h) => {
     await page.evaluate(() => { Sync.api = () => Promise.reject(new TypeError('Failed to fetch')); });
     await page.evaluate(() => Sync.run());
     ok(await page.evaluate(() => Sync.meta.err.kind === 'offline' && /kein Netz/i.test(Sync.health().text)), 'Offline nicht erkannt');
+    ok(await dotOn(page), 'Zeichen nach Netzfehler fehlt');
     await page.evaluate(() => { Sync.api = window.__api; });
     await page.evaluate(() => Sync.run());
     ok(await page.evaluate(() => !Sync.meta.err), 'Fehler nach Erfolg nicht gelöscht');

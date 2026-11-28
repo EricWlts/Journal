@@ -1,4 +1,6 @@
-import { chromium, webkit } from '/opt/npm-tools/node_modules/playwright/index.mjs';
+import fs from 'node:fs';
+const PW = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs')); // lokal/global installiert, sonst /opt
+const { chromium, webkit } = PW.chromium ? PW : PW.default;
 import { createMock } from './mock-github.mjs';
 
 export const DEVICES = {
@@ -13,7 +15,7 @@ export const BROWSER = (process.env.BROWSER || 'chrome').toLowerCase();
 export const hasCDP = BROWSER !== 'webkit'; // CDP (Input.dispatchTouchEvent, Drosselung, Tracing) gibt es nur in Chromium
 export async function launch() {
   try {
-    browser = BROWSER === 'webkit' ? await webkit.launch({ headless: true }) : await chromium.launch({ executablePath: '/usr/bin/google-chrome', headless: true, args: ['--no-sandbox'] });
+    browser = BROWSER === 'webkit' ? await webkit.launch({ headless: true }) : await chromium.launch({ ...(fs.existsSync('/usr/bin/google-chrome') ? { executablePath: '/usr/bin/google-chrome' } : {}), headless: true, args: ['--no-sandbox'] });
   } catch (e) {
     if (BROWSER === 'webkit' && /Executable doesn't exist|playwright install|ENOENT/i.test(e.message)) { console.error('WebKit ist nicht installiert – `npx playwright install webkit` ausführen'); process.exit(2); }
     console.error('Browser konnte nicht starten: ' + e.message.split('\n')[0]); process.exit(2);

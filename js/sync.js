@@ -108,7 +108,7 @@ const Sync = {
   },
   async run(verbose) {
     if (!this.on()) return;
-    if (!navigator.onLine) { if (verbose) this.status(this.errorText({})); syncHint(); return; }
+    if (!navigator.onLine) { if (!this.meta.err) { this.meta.err = { kind: 'offline', at: new Date().toISOString() }; this.saveMeta(); } if (verbose) this.status(this.errorText({})); syncHint(); return; }
     if (this.busy) { this.again = true; return; }
     this.busy = true;
     try {

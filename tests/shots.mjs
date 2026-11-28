@@ -27,7 +27,7 @@ const DATA = [
   ['s10', '2026-10-30', 'Oktoberende', 'Der letzte warme Tag des Jahres.'],
   ['s11', '2026-10-17', 'Herbst', 'Blätter, Licht, Ruhe.'],
   ['s12', '2026-09-30', 'Dreißig', 'Geburtstagswochenende.'],
-].map(([id, date, title, text]) => ({ id, date, title, text: title + '\n' + text }));
+].map(([id, date, title, text]) => ({ id, date, title, text }));
 
 const HIDE = '*,*::before,*::after{caret-color:transparent!important}.rail,.scrub,#toast{display:none!important}';
 const settle = (page, ms) => page.waitForTimeout(ms);

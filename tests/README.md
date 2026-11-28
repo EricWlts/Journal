@@ -6,7 +6,7 @@ Bekannt rote Tests: in run.mjs als viertes Argument von `test(...)` einen Grund 
 
 ## Safari-nähere Läufe (WebKit)
 - `BROWSER=webkit node tests/run.mjs` startet Playwright-WebKit statt Chrome (Standard bleibt Chrome). Ohne installiertes WebKit: Meldung „WebKit ist nicht installiert“, Exit-Code 2.
-- Einrichtung auf dem Mac: `npx playwright install webkit`, dann `BROWSER=webkit node tests/run.mjs --core`. Hinweis: `helpers.mjs` importiert Playwright aus `/opt/npm-tools/node_modules/playwright`; auf dem Mac den Importpfad (oder einen Symlink) anpassen.
+- Einrichtung auf dem Mac: `npx playwright install webkit`, dann `BROWSER=webkit node tests/run.mjs --core`. Hinweis: `helpers.mjs` lädt zuerst das normal installierte `playwright` (`npm i playwright`, lokal oder global), sonst `/opt/npm-tools/node_modules/playwright`; `/usr/bin/google-chrome` wird nur genutzt, wenn es existiert, sonst Playwright-Chromium (`npx playwright install chromium`).
 - Tests, die Chrome-DevTools-Protokoll brauchen (Touch-Wischen per `Input.dispatchTouchEvent`, Drosselung, Tracing), tragen `cdp: true` (oder `cdp: ['iPhone']`) in den Optionen und werden unter WebKit als „übersprungen (CDP)“ gezählt, nicht rot. `perf.mjs` ist nur für Chrome.
 - `node tests/run.mjs --core` führt nur Tests mit `core: true` aus (öffnen, neuer Eintrag, tippen + speichern, schließen, löschen, Suche, Nachtmodus/Einstellungen, Löschen + Rückgängig, alle Umbruch-Tests). Kombinierbar mit Namensfilter und `BROWSER=webkit`.
 

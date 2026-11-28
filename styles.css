@@ -456,7 +456,7 @@ html.night .scrub i{color:#6f7a71}
 .row .mt,.row .tm{display:none}
 .row .ex{font-size:14px;line-height:1.5;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .row.is-current{background:var(--stone);margin:0 -12px;padding-left:12px;padding-right:12px;width:calc(100% + 24px);border-radius:3px}
-.emptylist{padding:40px 0;margin:0;font:italic 400 22px/1.35 var(--serif);color:var(--dimtext);text-wrap:balance} /* Regel 7: ein Satz in kursiver Serif */
+.emptylist{padding:40px 12px;margin:0;font:italic 400 22px/1.35 var(--serif);color:var(--dimtext);text-wrap:balance} /* Regel 7: ein Satz in kursiver Serif */
 .fabwrap{position:sticky;bottom:0;z-index:4;display:flex;justify-content:center;padding:28px 24px calc(var(--safe-b) + 20px);
   background:linear-gradient(to bottom, rgba(238,236,230,0) 0%, var(--paper) 40%);pointer-events:none}
 .fab{pointer-events:auto;display:flex;align-items:center;gap:10px;height:52px;padding:0 28px;border-radius:4px;background:var(--night);color:var(--linen);
@@ -774,7 +774,7 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
 .field input{height:48px;border:0;border-bottom:1px solid var(--line);background:transparent;font:400 17px var(--sans);color:var(--ink);outline:none;border-radius:0;padding:0}
 .field input:focus{border-bottom-color:var(--ink)}
 .field input::placeholder{color:var(--dimtext)}
-.toast{position:fixed;left:50%;bottom:calc(var(--safe-b) + 90px);transform:translate(-50%,10px);opacity:0;background:var(--night);color:var(--linen);
+.toast{position:fixed;left:50%;width:max-content;max-width:calc(100vw - 48px);white-space:nowrap;bottom:calc(var(--safe-b) + 90px);transform:translate(-50%,10px);opacity:0;background:var(--night);color:var(--linen);
   padding:12px 18px;border-radius:10px;font-size:14px;z-index:60;transition:opacity var(--t2) var(--ease), transform var(--t2) var(--ease);pointer-events:none}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 
@@ -915,6 +915,7 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
   .entry .title{grid-column:2;font-style:normal;font-size:50px;line-height:58px;letter-spacing:-.015em;margin:-6px 0 0;max-width:none;text-align:left;padding-top:0;min-height:58px;display:block}
   .ebody{grid-column:2;margin:26px 0 0;max-width:none}
   .entry .ephotos{grid-column:2;max-width:none}
+  .entry .etrouble{grid-column:2;margin-top:18px}
   .page .title{margin:0;padding-top:8px;height:72px}
   .page .title .t{font-size:56px;line-height:64px} .page .title .y{font-size:38px}
   .page .title + .sect{margin-top:8px} /* erste Linie auf derselben Höhe wie links */

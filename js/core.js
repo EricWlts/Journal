@@ -15,6 +15,10 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;'
 /* Fehlerprotokoll: letzte 50 Fehler lokal (journal.errlog), ohne Eintragstexte und Schlüssel */
 function errClean(m) {
   m = String(m == null ? '' : m).replace(/(?:ghp|gho|ghs|ghu|github_pat)_[A-Za-z0-9_]+/g, '[Schlüssel]').replace(/[A-Za-z0-9+\/=_-]{32,}/g, '[Schlüssel]');
+  if (m.length > 40) {
+    m = m.replace(/"[^"]{12,}"|'[^']{12,}'|„[^“]{12,}“|(JSON at position \d+).*$/g, (x, p) => p || '"[Text]"');
+    try { const set = new Set(); let k = 0; for (const e of S.entries) { for (const t of [e.title, e.text]) for (const l of String(t || '').split('\n')) { const x = l.trim(); if (x.length >= 12 && k++ < 3000) set.add(x); } } for (const x of set) if (m.includes(x)) m = m.split(x).join('[Text]'); } catch (e) {}
+  }
   try { const c = S && S.cur; if (c) for (const t of [c.title, c.text]) for (const l of String(t || '').split('\n')) { const x = l.trim(); if (x.length >= 4) m = m.split(x).join('[Text]'); } } catch (e) {}
   return m.replace(/\s+/g, ' ').slice(0, 200);
 }

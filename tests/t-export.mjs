@@ -65,4 +65,19 @@ export default (test, h) => {
     ok(await page.evaluate(() => localStorage.getItem('journal.errlog')) === null, 'nicht geleert');
     ok(/Keine Fehler/.test(await page.locator('#errCount').textContent()), 'Leer-Text');
   });
+
+  test('Fehlerprotokoll: Zitate und Eintragszeilen werden nicht mitgeschrieben', async ({ page }) => {
+    const r = await page.evaluate(() => {
+      S.entries.push({ id: 'zz', date: '2026-01-01', title: 'Geheimer Titel hier', text: 'Dies ist eine private Zeile im Eintrag\nkurz' });
+      const a = errClean('Unexpected token in JSON at position 5 ' + 'x'.repeat(60) + ' Dies ist eine private Zeile im Eintrag');
+      const b = errClean('Fehler: "ein längeres Zitat aus einer Datei" und noch mehr text dahinter ' + 'y'.repeat(30));
+      const c = errClean('Meldung mit Geheimer Titel hier mittendrin und genug Länge dazu ' + 'z'.repeat(20));
+      const d = errClean('q'.repeat(500));
+      S.entries.pop(); return { a, b, c, d: d.length };
+    });
+    ok(!/private Zeile/.test(r.a) && !/JSON at position 5 x/.test(r.a), 'a: ' + r.a);
+    ok(!/Zitat aus einer Datei/.test(r.b), 'b: ' + r.b);
+    ok(!/Geheimer Titel/.test(r.c), 'c: ' + r.c);
+    ok(r.d <= 200, 'Länge');
+  });
 };
