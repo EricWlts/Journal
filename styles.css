@@ -1349,3 +1349,9 @@ html.night #list .row.todaycard{box-shadow:inset 0 0 0 1px rgba(244,239,229,.16)
   .app.sfx :is(#home,#calendar,#settings):is(.is-top):not(.dragging),
   .app.sfx.card :is(#home,#calendar,#settings):is(.is-top):not(.dragging){transition:transform var(--t3) var(--sheet), background-color 2.4s cubic-bezier(.4,0,.2,1), visibility 0s, border-radius 0s linear var(--t3)}
 }
+/* R · Jahr blättern (30.11.2026): Siebenerblöcke (.ywb) tragen die Welle (60 statt 365 Bewegungen), die alte Ebene ist selbst der Geist (.ygh: Beschriftung
+   und Trefferflächen weg, Monatsnamen der neuen Ebene stehen an derselben Stelle), iPhone-Nachbarjahre (.ynb) liegen fertig neben #yearlay – aus dem Bild
+   geschoben und vom Kopf (overflow-x:clip) abgeschnitten, also ohne Zeichnen; beim Blättern ändert sich nur ihr eigenes transform. */
+.ylay .ywb{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+.ylay.ygh :is(.yl,.yh,.ymk){visibility:hidden}
+.ylay.ynb{transform:translateX(-300%)}
