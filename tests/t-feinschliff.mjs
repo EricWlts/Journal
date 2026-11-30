@@ -43,6 +43,27 @@ export default (test, h) => {
     ok(a.gap > 20 && a.gap < 48, 'Abstand Impuls → Text ungewöhnlich: ' + a.gap);
   });
 
+  test('Feinschliff: Umschalt+Enter = neue Zeile im selben Absatz (bleibt nach Neuaufbau erhalten)', async ({ page, device }) => {
+    await newEntryViaUI(page, device); await page.waitForTimeout(400);
+    await page.keyboard.type('Hallo'); await page.keyboard.press('Enter'); await page.keyboard.type('eins'); await page.keyboard.press('Shift+Enter'); await page.keyboard.type('zwei'); await page.keyboard.press('Enter'); await page.keyboard.type('drei');
+    await page.waitForTimeout(400);
+    const r = await page.evaluate(() => { const b = document.getElementById('eBody'), t1 = bodyText(b); setBody(t1); return { t1, t2: bodyText(b), divs: b.children.length }; });
+    ok(r.t1 === 'Hallo\neins\u2028zwei\ndrei', 'Text falsch: ' + JSON.stringify(r.t1));
+    ok(r.t2 === r.t1 && r.divs === 3, 'nach Neuaufbau anders: ' + JSON.stringify(r));
+  });
+
+  test('Feinschliff: leer getippter Eintrag verschwindet sofort aus Liste und Kalender', async ({ page, device }) => {
+    await h.seed(page, [{ id: 'alt1', date: '2026-11-02', title: 'Alt', text: 'Ein älterer Eintrag' }]); await page.waitForTimeout(300);
+    await newEntryViaUI(page, device); await page.waitForTimeout(300);
+    await page.keyboard.type('Hallo'); await page.keyboard.press('Enter'); await page.keyboard.type('Etwas Text'); await page.waitForTimeout(1200);
+    const id = await page.evaluate(() => S.cur.id); ok(id, 'Eintrag hat keine ID');
+    ok(await page.evaluate((id) => !!document.querySelector('#list .row[data-id="' + id + '"]') || innerWidth < 960, id), 'Karte fehlt nach dem Schreiben (Mac)');
+    await page.keyboard.press(device === 'Mac' ? 'Meta+a' : 'Control+a'); await page.keyboard.press('Control+a'); await page.keyboard.press('Backspace'); await page.waitForTimeout(900);
+    const r = await page.evaluate((id) => { renderHome(); return { row: !!document.querySelector('#list .row[data-id="' + id + '"]'), day: S.byDate.has(S.cur.date), today: !!document.querySelector('#list .todaycard') }; }, id);
+    ok(!r.row && !r.day, 'leerer Eintrag noch sichtbar: ' + JSON.stringify(r));
+    ok(r.today, '„Heute schreiben …“ kommt nicht zurück');
+  });
+
   test('Feinschliff: Tastatur-Fokusrahmen sichtbar (warm, nicht kupfer – Kupfer nur an drei Stellen), Maus ohne', async ({ page, device }) => {
     await page.keyboard.press('Tab'); await page.waitForTimeout(100);
     const r = await page.evaluate(() => { const a = document.activeElement; const cs = getComputedStyle(a); return { tag: a.tagName, w: cs.outlineWidth, st: cs.outlineStyle, c: cs.outlineColor, o: cs.outlineOffset, fv: a.matches(':focus-visible') }; });

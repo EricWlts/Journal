@@ -161,7 +161,7 @@ async function exportMarkdown() {
       while (used.has(name.toLowerCase())) name = base + ' (' + k++ + ').md';
       used.add(name.toLowerCase());
       const day = parseKey(e.date);
-      let md = '# ' + WDLONG[day.getDay()] + ', ' + day.getDate() + '. ' + MONTHS[day.getMonth()] + ' ' + day.getFullYear() + '\n\n' + fullOf(e);
+      let md = '# ' + WDLONG[day.getDay()] + ', ' + day.getDate() + '. ' + MONTHS[day.getMonth()] + ' ' + day.getFullYear() + '\n\n' + fullOf(e).replace(/\u2028/g, '  \n'); // Umschalt+Enter = harter Zeilenumbruch in Markdown
       const lines = [];
       for (const pid of (e.photos || [])) {
         const p = photos.get(pid); if (!p) continue;

@@ -46,16 +46,12 @@ async function copyEntryText() {
   try { if (document.execCommand('copy')) { toast('Text kopiert'); return; } } catch (x) {}
   toast('Text markiert – bitte selbst kopieren');
 }
-function saveMark(st) {
+function saveMark(st) { // premium-7: Speichern läuft unsichtbar – der Punkt zeigt sich nur, wenn etwas schiefgeht
   const d = $('saveDot'); clearTimeout(saveMark.t);
-  if (!st) { d.className = 'savedot'; return; }
-  if (st === 'pending') { d.className = 'savedot pending'; return; }
-  if (st === 'error') { d.className = 'savedot error'; return; }
-  d.className = 'savedot saved'; void d.offsetWidth; d.classList.add('pop');
-  saveMark.t = setTimeout(() => d.classList.add('rest'), 2200);
+  d.className = st === 'error' ? 'savedot error' : 'savedot';
 }
 function onEdit() {
-  const e = S.cur; if (!e) return;
+  const e = S.cur; if (!e) return; const had = hasContent(e);
   const b = $('eBody'), full = bodyText(b), nl = full.indexOf('\n');
   e.title = nl < 0 ? full : full.slice(0, nl); e.text = nl < 0 ? '' : full.slice(nl + 1); // erste Zeile = Titel, der Rest = Text
   if (!full.trim() && nl < 0) { const f = b.firstChild; if (!(b.childNodes.length === 1 && f.nodeName === 'DIV' && !f.textContent && !f.querySelector('img'))) { b.innerHTML = '<div class="bl"><br></div>'; const r = document.createRange(); r.setStart(b.firstChild, 0); r.collapse(true); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); } else f.className = 'bl'; } else tidyBody(b);
@@ -65,6 +61,7 @@ function onEdit() {
   // nur die übernommene Anrede ist noch kein Eintrag
   if (!e.id && (e.text.trim() || (e.title.trim() && !/^Guten (Morgen|Tag|Abend)\.?$/.test(e.title.trim())))) { e.id = 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); S.entries.push(e); reindex(); }
   syncTrash();
+  if (e.id && had !== hasContent(e)) { reindex(); S.homeDirty = true; if (isDesktop()) renderHomeSoon(); } // leer getippt: Karte und Kalenderpunkt verschwinden sofort (und kommen beim Weiterschreiben zurück)
   if (e.id) saveMark('pending');
   clearTimeout(saveTimer); saveTimer = setTimeout(saveCur, 350);
 }

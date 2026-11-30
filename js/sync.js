@@ -29,10 +29,6 @@ function syncHint() {
     w.dataset.k = html ? k : '';
   }
 }
-function flashSecured() { // 2 s leise „Gesichert“ neben dem Speicherpunkt
-  const t = $('savedTxt'); if (!t || S.stack[S.stack.length - 1] !== 'entry') return;
-  t.textContent = 'Gesichert'; t.classList.add('on'); clearTimeout(flashSecured.t); flashSecured.t = setTimeout(() => t.classList.remove('on'), 2000);
-}
 const Sync = {
   cfg: null, meta: { shas: {}, deletes: [], last: null, head: null, init: false }, busy: false, again: false, timer: null, remote: new Map(), uploading: new Set(),
   load() {
@@ -187,7 +183,6 @@ const Sync = {
     for (const id of dels) delete this.meta.shas['entries/' + id + '.json'];
     this.meta.deletes = this.meta.deletes.filter((id) => !dels.includes(id));
     this.meta.head = commit.sha; this.uploading = new Set(); this.prune(); this.saveMeta();
-    if (S.cur && fresh.some((e) => e.id === S.cur.id)) flashSecured();
   },
   async fetchPhoto(pid) {
     if (!this.on()) return null;

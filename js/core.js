@@ -98,7 +98,7 @@ const S = {
 function reindex() {
   S.entries.sort((a, b) => (a.created < b.created ? 1 : a.created > b.created ? -1 : 0));
   S.byDate = new Map();
-  for (const e of S.entries) { if (!S.byDate.has(e.date)) S.byDate.set(e.date, []); S.byDate.get(e.date).push(e); }
+  for (const e of S.entries) { if (typeof hasContent === 'function' && !hasContent(e)) continue; if (!S.byDate.has(e.date)) S.byDate.set(e.date, []); S.byDate.get(e.date).push(e); } // leere Einträge zählen nirgends (Kalender, Zählung, Liste)
 }
 const hasEntry = (k) => (S.hitDays ? S.hitDays.has(k) : S.byDate.has(k)); // während der Suche (Mac und iPhone) zählen nur Tage mit Treffern
 function setStat(cnt, lbl, first, last, elapsed) { // Zählwerk: sonst „x/y Tage“, in der Suche „x Treffer“ (Einträge im gezeigten Zeitraum)

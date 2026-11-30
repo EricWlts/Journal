@@ -10,6 +10,7 @@ async function renderEntry(dir) {
   syncTrash(); saveMark(null);
   setBody(fullOf(e));
   writeAids();
+  $('entry').scrollTop = 0; if (S.holdTop) S.holdTop(); // sofort oben – auch bevor Fotos geladen sind
   const ph = $('ePhotos'); ph.innerHTML = '';
   for (const pid of (e.photos || [])) {
     let url = photoURLs.get(pid);
@@ -18,7 +19,7 @@ async function renderEntry(dir) {
   }
   const inner = $('entryInner'); inner.classList.remove('in-l', 'in-r'); void inner.offsetWidth;
   if (dir) inner.classList.add(dir < 0 ? 'in-l' : 'in-r');
-  $('entry').scrollTop = 0;
+  $('entry').scrollTop = 0; if (S.holdTop) S.holdTop(); // bleibt oben, auch wenn der Browser gleich zur Schreibmarke scrollen will
   if (isDesktop()) { const d0 = parseKey(e.date);
     updateSideSel(); markCurrentRow(); scrollListTo(e.id, !dir);
     if (S.side.mode === 'week' && weekOf(d0) !== S.side.w) flipTo({ w: weekOf(d0) }); // andere Woche gewählt: ab 3 Wochen Daumenkino, sonst eine Welle
@@ -29,19 +30,28 @@ const fullOf = (e) => (e.title || '') && (e.text || '') ? e.title + '\n' + e.tex
 function setBody(full) { // jede Zeile ein eigener Absatz (div) – so bekommen Absätze ihren Abstand
   const b = $('eBody'); b.textContent = '';
   if (!full) { b.innerHTML = '<div class="bl"><br></div>'; markMt(b); return; } // leeres Blatt: die erste Zeile gibt es trotzdem (Anrede-Stil, Schreibmarke darin)
-  for (const ln of full.split('\n')) { const d = document.createElement('div'); if (ln) d.textContent = ln; else { d.appendChild(document.createElement('br')); d.className = 'bl'; } b.appendChild(d); }
+  for (const ln of full.split('\n')) { const d = document.createElement('div');
+    if (!ln) { d.appendChild(document.createElement('br')); d.className = 'bl'; }
+    else if (ln.includes('\u2028')) { const ps = ln.split('\u2028'); ps.forEach((t, i) => { if (i) d.appendChild(document.createElement('br')); if (t) d.appendChild(document.createTextNode(t)); }); if (!ps[ps.length - 1]) d.appendChild(document.createElement('br')); } // Umschalt+Enter: Zeilenumbruch im Absatz (U+2028); am Ende braucht die leere Zeile ein zweites <br>
+    else d.textContent = ln;
+    b.appendChild(d); }
   markMt(b);
 }
 function markMt(b) { b.classList.toggle('mt', !b.textContent.replace(/[\u200b\s]/g, '') && !b.querySelector('img')); } // leer = Platzhalter/Vorschlag zeigen
 function bodyText(b) { // Text aus dem Feld lesen – unabhängig davon, wie der Browser Zeilen anlegt (div, br oder \n)
   const lines = []; let cur = null;
   const flush = () => { if (cur !== null) { lines.push(cur); cur = null; } };
-  const walk = (n) => { for (const c of n.childNodes) {
+  const real = (n) => n && !(n.nodeType === 3 && !n.data); // leere Textknoten zählen nicht
+  const lastIn = (c) => { let n = c.nextSibling; while (n && !real(n)) n = n.nextSibling; return !n; };
+  const walk = (n, inBlock) => { for (const c of n.childNodes) {
     if (c.nodeType === 3) cur = (cur || '') + c.data;
-    else if (c.nodeName === 'BR') { if (cur === null) cur = ''; flush(); }
-    else if (c.nodeType === 1) { if (/^(DIV|P|LI|H\d|BLOCKQUOTE|PRE|SECTION)$/.test(c.nodeName)) { flush(); walk(c); flush(); } else walk(c); }
+    else if (c.nodeName === 'BR') {
+      if (inBlock) { if (lastIn(c)) { if (cur === null) cur = ''; } else cur = (cur || '') + '\u2028'; } // im Absatz: <br> = Umschalt+Enter (weicher Umbruch); das letzte <br> hält nur die Zeile offen
+      else { if (cur === null) cur = ''; flush(); }
+    }
+    else if (c.nodeType === 1) { if (/^(DIV|P|LI|H\d|BLOCKQUOTE|PRE|SECTION)$/.test(c.nodeName)) { flush(); walk(c, true); if (cur !== null) cur = cur.replace(/\n$/, '').replace(/\n/g, '\u2028'); flush(); } else walk(c, inBlock); } // Chrome legt Umschalt+Enter als „\n“ im Text an (am Absatzende plus ein Platzhalter-„\n“)
   } };
-  walk(b); flush();
+  walk(b, false); flush();
   return lines.join('\n').replace(/\u00a0/g, ' ').replace(/\u200b/g, '');
 }
 function tidyBody(b) { // erste Zeile in einen eigenen Absatz holen, sobald die Schreibmarke woanders steht; Leerzeilen markieren

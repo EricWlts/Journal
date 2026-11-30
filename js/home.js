@@ -25,7 +25,8 @@ function todayCardHTML(t) {
 function renderHome() {
   const t = today();
   const q = S.dsearch ? $('dq').value.trim().toLowerCase() : '';
-  const allHits = q ? S.entries.filter((e) => ((e.title || '') + '\n' + (e.text || '')).toLowerCase().includes(q)) : null;
+  const shown = S.entries.filter((e) => hasContent(e)); // leer getippte Einträge erscheinen nie in der Liste (sie verschwinden beim Verlassen ganz)
+  const allHits = q ? shown.filter((e) => ((e.title || '') + '\n' + (e.text || '')).toLowerCase().includes(q)) : null;
   const prevDays = S.hitDays, prevList = S.hitList; initLit();
   S.hitList = allHits; S.hitDays = allHits ? new Set(allHits.map((e) => e.date)) : null; // Kalender zeigt dann nur die Treffer-Tage
   const sig = allHits ? [...S.hitDays].sort().join(',') : ''; S.hitSig = sig ? sig.length + ':' + [...sig].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 7) : '';
@@ -41,13 +42,13 @@ function renderHome() {
     for (const e of hits) { const mk = e.date.slice(0, 7); if (mk !== last) { const d = parseKey(e.date); html += (last ? '</div>' : '') + '<div class="mgroup"><div class="sep kicker" data-month="' + mk + '">' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + '</div>'; last = mk; pv = null; } html += rowHTML(e, pv); pv = e; }
     if (last) html += '</div>';
     listHTML = html;
-  } else if (!S.entries.length) {
+  } else if (!shown.length) {
     listHTML = '<p class="emptylist">Noch leer – schreib heute den ersten Eintrag oder hol dir deine alten aus Day One.</p>';
   } else {
     let html = '', lastMonth = '', pv = null;
     const curMonth = t.getFullYear() + '-' + pad(t.getMonth() + 1);
-    for (let i = 0; i < S.entries.length; i++) {
-      const e = S.entries[i], mk = e.date.slice(0, 7);
+    for (let i = 0; i < shown.length; i++) {
+      const e = shown[i], mk = e.date.slice(0, 7);
       if (mk !== lastMonth) {
         html += (lastMonth ? '</div>' : '') + '<div class="mgroup">';
         if (mk !== curMonth || lastMonth) { const d = parseKey(e.date); html += '<div class="sep kicker" data-month="' + mk + '">' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + '</div>'; }

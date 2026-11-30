@@ -1,4 +1,4 @@
-// G · Verlässlichkeit im Alltag: Abgleich-Zeichen, „Gesichert“, 4-Uhr-Grenze, Rückgängig, Schreibmarke am Ende, Drücken gibt nach
+// G · Verlässlichkeit im Alltag: Abgleich-Zeichen, Speichern unsichtbar, Offline-Hinweis, 4-Uhr-Grenze, Rückgängig, Schreibmarke am Ende, Drücken gibt nach
 export default (test, h) => {
   const { ok, newEntryViaUI, typeEntry, waitSaved, dbAll, seed, openNew } = h;
   const tap = (device, l) => (device === 'iPhone' ? l.tap() : l.click());
@@ -48,13 +48,20 @@ export default (test, h) => {
     ok(!(await dotOn(page)), 'Zeichen nach Erfolg noch da');
   }, ['iPhone', 'Mac'], null, { sync: true });
 
-  test('Alltag: „Gesichert“ nach erstem Upload eines neuen Eintrags', async ({ page, device }) => {
-    await newEntryViaUI(page, device); await typeEntry(page); await waitSaved(page);
-    await page.waitForFunction(() => document.getElementById('savedTxt').classList.contains('on') && document.getElementById('savedTxt').textContent === 'Gesichert', null, { timeout: 9000 });
-    ok(+await page.evaluate(() => getComputedStyle(document.getElementById('savedTxt')).fontSize.replace('px', '')) <= 12, 'nicht klein');
-    await page.waitForTimeout(2800);
-    ok(await page.evaluate(() => !document.getElementById('savedTxt').classList.contains('on')), 'blendet nicht aus');
+  test('Alltag: Speichern und Abgleich bleiben unsichtbar (kein Punkt, kein „Gesichert“)', async ({ page, device, mock }) => {
+    await newEntryViaUI(page, device); await typeEntry(page); const [e] = await waitSaved(page);
+    const seen = await page.evaluate(() => new Promise((res) => { let max = 0; const t0 = performance.now(); (function f() { max = Math.max(max, +getComputedStyle(document.getElementById('saveDot')).opacity); if (performance.now() - t0 < 4000) requestAnimationFrame(f); else res(max); })(); }));
+    ok(seen === 0, 'Speicherpunkt war sichtbar (Deckkraft ' + seen + ')');
+    ok(mock.files().get('entries/' + e.id + '.json'), 'nicht hochgeladen');
+    ok(await page.evaluate(() => !document.getElementById('savedTxt')), '„Gesichert“-Feld gibt es noch');
   }, ['iPhone', 'Mac'], null, { sync: true });
+  test('Alltag: offline – ruhiger Hinweis, dass später abgeglichen wird', async ({ page }) => {
+    await page.waitForTimeout(300);
+    await page.context().setOffline(true); await page.waitForTimeout(400);
+    ok(/sobald wieder eine Verbindung besteht/.test(await page.evaluate(() => document.getElementById('toast').textContent)), 'kein Offline-Hinweis');
+    await page.context().setOffline(false); await page.waitForTimeout(400);
+    ok(/Wieder online/.test(await page.evaluate(() => document.getElementById('toast').textContent)), 'kein Hinweis beim Zurückkommen');
+  }, ['iPhone', 'Mac'], null, { sync: true })
 
   test('Alltag: Tagesgrenze 4 Uhr', async ({ page, device }) => {
     await page.clock.setFixedTime(new Date('2026-11-29T02:30:00+01:00'));
@@ -132,7 +139,7 @@ export default (test, h) => {
     }
   });
 
-  test('Alltag: Drücken gibt nach (Karte .98, Tag .92, Symbol .92, Knopf .96)', async ({ page, device }) => {
+  test('Alltag: Drücken gibt nach (Karte .98, Tag .92 nur iPhone, Symbol .92, Knopf .96)', async ({ page, device }) => {
     await seed(page, [{ id: 'epress1', date: day(1), title: 'Drücken', text: 'x' }]);
     await page.waitForSelector('#list .row[data-id="epress1"]'); await page.waitForTimeout(500);
     const cdp = device === 'iPhone' ? await page.context().newCDPSession(page) : null;
@@ -149,7 +156,7 @@ export default (test, h) => {
       ok(s2 === 1, sel + ': kehrt nicht zurück (' + s2 + ')');
     };
     await probe('#list .row[data-id="epress1"]', device === 'iPhone' ? 0.96 : 0.98, null, device === 'iPhone' ? 380 : 300); // iPhone: gedrückt halten gibt bis .96 nach
-    await probe(device === 'iPhone' ? '#home .mday .dot, #home .wday .dot' : '#sidecal .wday .dot', 0.92);
+    if (device === 'iPhone') await probe('#home .mday .dot, #home .wday .dot', 0.92); // Mac: Tage geben bewusst nicht nach (Safari zeichnete sonst den Ring erst beim zweiten Klick)
     await probe('#home .setbtn', 0.92);
     await probe(device === 'iPhone' ? '#home .searchbtn' : '#home .sctabs .tab', device === 'iPhone' ? 0.92 : 0.96);
   }, ['iPhone', 'Mac'], null, { cdp: ['iPhone'], core: false });

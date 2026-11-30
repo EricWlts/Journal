@@ -216,7 +216,7 @@ document.addEventListener('click', (ev) => {
   else if (a === 'setloc') toggleLocation();
   else if (a === 'impnext') impNext();
   else if (a === 'wset') toggleW(b.dataset.k);
-  else if (a === 'trashcur') { if (S.cur && S.cur.id && hasContent(S.cur)) askDelete(S.cur.id); else syncTrash(); }
+  else if (a === 'trashcur') { if (S.cur && S.cur.id) askDelete(S.cur.id); else syncTrash(); } // auch leere gespeicherte Einträge lassen sich löschen
   else if (a === 'ctxopen') { const id = S.ctxId; hideCtx(); if (id) { S.navList = null; openEntryById(id); } }
   else if (a === 'ctxdel') { const id = S.ctxId; hideCtx(); if (id) askDelete(id); }
   else if (a === 'untrash') { const e = S.trash.find((x) => x.id === b.dataset.id); if (e) restoreEntry(e).then(() => { renderTrash(); renderHome(); if (S.stack.includes('calendar')) renderCalendar(); if (typeof renderAbout === 'function') renderAbout(); toast('Wiederhergestellt'); }); }

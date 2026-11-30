@@ -8,12 +8,17 @@
     const w = JSON.parse(localStorage.getItem('journal.write') || 'null'); if (w && 'mem' in w) { delete w.mem; localStorage.setItem('journal.write', JSON.stringify(w)); }
     if (localStorage.getItem('journal.light') === 'hell') localStorage.setItem('journal.light', 'tag'); } catch (e) {}
   reindex(); await restoreDraft().catch(() => {});
+  setTimeout(() => { for (const e of S.entries.slice()) if (e.id && !hasContent(e) && e !== S.cur && !isSaving(e)) trashEmpty(e).catch(logErr); }, 4000); // alte, leere Einträge (z. B. vom anderen Gerät) still aufräumen
   const t = today(); S.cal.y = S.side.y = t.getFullYear(); S.cal.m = S.side.m = t.getMonth();
   renderHome();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { renderWeek(); renderSide(); });
   Sync.load(); syncHint(); purgeTrash().catch(() => {}); Sync.soon(400);
   setInterval(() => { if (!document.hidden) Sync.run(); }, 30000);
-  window.addEventListener('online', () => { Sync.soon(300); syncHint(); }); window.addEventListener('offline', syncHint);
+  /* Offline: einmal ein ruhiger Satz, dass nichts verloren geht; zurück online wird still abgeglichen (kurzer Hinweis nur, wenn vorher einer kam) */
+  let offTold = false;
+  window.addEventListener('offline', () => { syncHint(); if (Sync.on() && !offTold) { offTold = true; toast('Offline – deine Einträge bleiben sicher hier und werden abgeglichen, sobald wieder eine Verbindung besteht.', { ms: 5200 }); } });
+  window.addEventListener('online', () => { Sync.soon(300); syncHint(); if (offTold) { offTold = false; toast('Wieder online – wird abgeglichen', { ms: 2400 }); } });
+  if (!navigator.onLine && Sync.on()) setTimeout(() => window.dispatchEvent(new Event('offline')), 1200); // schon beim Öffnen offline
   setInterval(syncHint, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) syncHint(); });
   if (isDesktop()) { S.stack = ['home', 'entry']; openEntry((S.byDate.get(keyOf(t)) || [])[0] || draftFor(keyOf(t))); }
   applyStack();

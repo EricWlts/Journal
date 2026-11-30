@@ -95,6 +95,15 @@ $('confirm').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.st
 $('home').addEventListener('scroll', () => { if (S.openRow) closeRow(); }, { passive: true });
 function focusEnd(el) { const v = $('entry'), y0 = v.scrollTop; el.focus({ preventScroll: true }); const r = document.createRange(); let n = el; while (n.lastChild && n.lastChild.nodeType === 1 && !/^(BR|IMG)$/.test(n.lastChild.nodeName)) n = n.lastChild; r.selectNodeContents(n); r.collapse(false); if (n.lastChild && n.lastChild.nodeName === 'BR') { r.setStart(n, n.childNodes.length - 1); r.collapse(true); } const s = getSelection(); s.removeAllRanges(); s.addRange(r);
   if (v.contains(el)) { v.scrollTop = y0; requestAnimationFrame(() => { if (v.scrollTop !== y0) v.scrollTop = y0; }); } } // Safari scrollt sonst zur Schreibmarke am Ende – ein Eintrag öffnet immer oben
+/* Ein Eintrag öffnet immer oben: Safari scrollt nach dem Setzen der Schreibmarke (Textende) teils erst später zu ihr. Kurz nach dem Öffnen wird
+   jedes Scrollen, das nicht vom Menschen kommt (Rad, Finger, Taste, Zeiger), sofort zurückgenommen. */
+(function holdTop() {
+  const v = $('entry'); let until = 0;
+  S.holdTop = (ms) => { until = performance.now() + (ms || 900); };
+  const off = () => { until = 0; };
+  for (const ev of ['wheel', 'touchstart', 'keydown', 'pointerdown']) v.addEventListener(ev, off, { passive: true, capture: true });
+  v.addEventListener('scroll', () => { if (until && performance.now() < until && v.scrollTop) v.scrollTop = 0; }, { passive: true });
+})();
 function caretEnd() { // Mac: ein geöffneter Eintrag steht mit der Schreibmarke am Textende bereit (iPhone erst beim Antippen)
   if (!isDesktop() || S.dsearch || S.stack[S.stack.length - 1] !== 'entry') return; focusEnd($('eBody'));
 }
@@ -107,7 +116,8 @@ $('eBody').addEventListener('paste', (e) => { // nur reiner Text
 });
 $('eBody').addEventListener('drop', (e) => { const txt = e.dataTransfer && e.dataTransfer.getData('text/plain'); e.preventDefault(); if (txt) document.execCommand('insertText', false, txt); });
 $('eBody').addEventListener('click', (e) => { const b = $('eBody'); if (!isDesktop() && b.dataset.g && b.classList.contains('mt') && b.firstChild && e.clientY <= b.firstChild.getBoundingClientRect().bottom + 6) acceptGreet(); }); // Antippen der blassen Anrede übernimmt sie
-$('eBody').addEventListener('keydown', (e) => { if (e.key === 'Tab' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && acceptGreet()) { e.preventDefault(); return; } if ((e.metaKey || e.ctrlKey) && /^[biu]$/i.test(e.key)) e.preventDefault(); }); // keine Formatierung – nur Text
+$('eBody').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && !e.isComposing) { e.preventDefault(); document.execCommand('insertLineBreak'); return; } // Umschalt+Enter: neue Zeile im selben Absatz (ohne Absatzabstand)
+  if (e.key === 'Tab' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && acceptGreet()) { e.preventDefault(); return; } if ((e.metaKey || e.ctrlKey) && /^[biu]$/i.test(e.key)) e.preventDefault(); }); // keine Formatierung – nur Text
 $('eBody').addEventListener('beforeinput', (e) => { if (/^format/.test(e.inputType)) e.preventDefault(); });
 $('eBody').addEventListener('blur', () => { const b = $('eBody'); if (b.firstChild && b.firstChild.nodeType === 3) setBody(bodyText(b)); }); // ordnen, sobald nicht mehr geschrieben wird (Initiale braucht eine erste Zeile)
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveCur(true); else { renderHome(); Sync.soon(200); } });
@@ -515,7 +525,7 @@ const pressClear = (el) => { if (el && el.getAnimations) el.getAnimations().forE
   const EASE = 'cubic-bezier(0.2, 0.7, 0.2, 1)';
   function pick(el) {
     if (!el || !el.closest || el.closest('.rep,.lp-pv,.rail,#hapL')) return null;
-    const day = el.closest('.wday,.cell,.mday'); if (day) { const d = day.querySelector('.dot'); return d ? [d, .92] : null; }
+    const day = el.closest('.wday,.cell,.mday'); if (day) { if (isDesktop()) return null; const d = day.querySelector('.dot'); return d ? [d, .92] : null; } // Mac: Tage geben nicht nach – Safari zeichnete den Ring (::before) während der Drück-Animation nicht neu, er kam erst beim zweiten Klick
     const row = el.closest('.row,.otd,.yz'); if (row) return row.matches('.row.is-open,.row.swiping,.row.lp-press') ? null : [row, .98];
     const b = el.closest('button,[data-act],.btn,label.wrow'); if (!b || b.disabled || b.matches('.newbtn,#hapL')) return null;
     if (b.matches('.iconbtn,.trash,.done,.calbtn,.totop,.back,.roundbtn')) return [b, .92];

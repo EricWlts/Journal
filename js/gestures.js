@@ -215,7 +215,7 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
     if (e.title && e.title.trim()) return { ti: e.title.trim(), tx: t };
     const i = t.indexOf('\n'); return { ti: titleOf(e), tx: i < 0 ? '' : t.slice(i + 1).trim() };
   }
-  function mdOf(e) { const d = parseKey(e.date), p = parts(e); return '# ' + p.ti + '\n\n*' + WDLONG[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + '*\n\n' + p.tx + '\n'; }
+  function mdOf(e) { const d = parseKey(e.date), p = parts(e); return ('# ' + p.ti + '\n\n*' + WDLONG[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + '*\n\n' + p.tx + '\n').replace(/\u2028/g, '  \n'); }
   async function shareMd(e) {
     const md = mdOf(e);
     try { if (navigator.share) { await navigator.share({ text: md }); return; } } catch (err) { if (err && err.name === 'AbortError') return; }
