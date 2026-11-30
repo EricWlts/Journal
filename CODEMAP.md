@@ -19,7 +19,7 @@ Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zei
 - `js/io.js` (260): ZIP lesen und schreiben (`crc32`, `makeZip`), Day-One-Import, Sicherung, Markdown-Export, Fehlerprotokoll, Info
 - `js/sync.js` (236): Abgleich mit GitHub (Sync, Zustandsanzeige `syncHint`, `applyRemote`)
 - `js/start.js` (33): Start (läuft zuletzt)
-- `sw.js` (42): Service Worker, Cache-Version `journal-v120` (Zeile 2), Dateiliste `SHELL` (Zeile 3)
+- `sw.js` (42): Service Worker, Cache-Version `journal-v121` (Zeile 2), Dateiliste `SHELL` (Zeile 3)
 - `impulse.json`: Tagesimpulse (im SW-Cache)
 - `tests/`: Playwright-Tests `run.mjs`, `t-*.mjs` (u. a. t-alltag, t-stoerfall, t-export, t-umbruch, t-woche, t-jahr, t-kopf, t-kontrast, t-anim), `shots.mjs` mit Bildern in `tests/shots/`, `perf.mjs` mit `PERF.md`, `ANIMATIONEN.md`, Hilfen `helpers.mjs`, `mock-github.mjs`, `server.mjs`
 
@@ -152,3 +152,14 @@ Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zei
 - ui.js: `rail` → `onScroll` sammelt, `railScroll` einmal je Bild, Stil nur bei Änderung (`W`); `stickyTitle.update` misst erst (Versatz `dpt` für alles unter --pt), schreibt dann; `fitStuck` nur bei geändertem Zustand/Text (`fitKey`)
 - gestures.js: Runterziehen der Einstellungen – Rundung der Startseite springt am Ende statt zu animieren
 - tests/perf.mjs: neue Abläufe „Liste scrollen“, „Gedrückt halten“, „Löschen-Wischen“; Spalte Rechenzeit Hauptfaden (Thread-Zeit, Median)
+
+## premium-7 (30.11.2026 abends)
+- index.html: `styles.css?v=NN`, `js/*.js?v=NN` (= Nummer aus sw.js `VERSION`); `#savedTxt` entfernt
+- sw.js: `V`/`VQ` (Versionsanhang für SHELL), Installieren mit `cache:'reload'`, Seite mit `cache:'no-cache'`
+- entry.js: `setBody` (U+2028 → `<br>`), `bodyText` (`walk(n, inBlock)`, `lastIn`)
+- ui.js: Umschalt+Enter im keydown von `#eBody` (`insertLineBreak`); `holdTop` (`S.holdTop`); `press.pick` überspringt Mac-Tage
+- save.js: `saveMark` nur Fehler sichtbar; `onEdit` → reindex/Liste bei leer ⇄ nicht leer; core.js `reindex` ohne leere Einträge; home.js `renderHome` (`shown`)
+- start.js: Aufräumen leerer Einträge (4 s nach Start), Offline-/Online-Hinweis
+- sync.js: `flashSecured` entfernt
+- styles.css: `.dot` padding-top (Ziffern mittig im Ring), `.dot::after` bottom 17 %, `.scnav .yseg` 72px-Knöpfe + `translate` bei Heute
+- Tests: t-version (Versionen), t-feinschliff (Umschalt+Enter, leer getippt), t-alltag (Speichern unsichtbar, Offline-Hinweis; Mac-Tage ohne Drücken)

@@ -97,7 +97,7 @@ test('Abgleich', async ({ page, device, mock }) => {
   await newEntryViaUI(page, device); await typeEntry(page);
   const [e] = await waitSaved(page);
   const t = Date.now(); let f;
-  while (Date.now() - t < 8000) { f = mock.files().get('entries/' + e.id + '.json'); if (f) break; await page.waitForTimeout(200); }
+  while (Date.now() - t < 9000) { f = mock.files().get('entries/' + e.id + '.json'); if (f) { const r = JSON.parse(f); if (r.title === 'Titelzeile' && r.text === 'Zweite Zeile Text') break; } await page.waitForTimeout(200); } // erst ein Zwischenstand kann schon oben sein – gewartet wird auf den fertigen
   ok(f, 'Eintrag nicht im Mock');
   const r = JSON.parse(f); ok(r.title === 'Titelzeile' && r.text === 'Zweite Zeile Text', 'Inhalt im Mock abweichend');
   mock.put('entries/efremd1.json', JSON.stringify({ id: 'efremd1', date: '2026-11-01', created: '2026-11-01T09:00:00.000Z', modified: '2026-11-01T09:00:00.000Z', title: 'Fremd', text: 'vom anderen Gerät', photos: [], source: 'app' }));
