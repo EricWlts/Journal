@@ -246,7 +246,7 @@ function yMonthLink(cur, next, p) { // an die Scrollposition gekoppelt (ohne Zei
   ymApply(a.s + (b.s - a.s) * q, a.n + (b.n - a.n) * q, a.d, 1);
 }
 function renderHomeMonth(lazy) { // Monat als Startseite: drei Felder (vorher · jetzt · nachher), eingeklappt sind es Wochen
-  const hm = S.hm, col = hmCollapsed();
+  const hm = S.hm, col = hmCollapsed(); S.hmLate = false; // aufgeschobene Monatsfelder (Jahr blättern) sind hiermit nachgezogen
   hmStats(); yMonthShow(hm.y, hm.m);
   if (S.updateHomeTitle) S.updateHomeTitle(); else $('homeTitle').innerHTML = titleHTML(MONTHS[hm.m], hm.y);
   const tr = $('weektrack'), side = (o) => monthPanelHTML(hmNext(o, col)), mid = monthPanelHTML(hm), html = side(-1) + mid + side(1);

@@ -280,3 +280,22 @@ Stil im 1. Bild 150–1000 ms → 30–90 ms; Kompositor zeichnet am Mac jetzt w
 Chrome rechnet bei jedem Hauptbild den Stil aller 747 animierten Elemente (~30 ms bei 4×) – im Ablauf ausgelöst vor allem durch die rAF-Messschleife selbst;
 ohne Messschleife nur noch 3–5 Hauptbilder je Wechsel. Am Ende eine Aufräum-Aufgabe (Klassenwechsel + 747 Ebenen weg), wenn nichts mehr läuft.
 Nicht gemessen: Safari/WebKit (kein WebKit im Container; perf.mjs braucht Chrome). Am Mac: Safari im Stromsparmodus von Hand ansehen, Funktion mit `BROWSER=webkit node tests/run.mjs Jahr`.
+
+## R · Jahr blättern (30.11.2026, Stromsparmodus) – vorher (Commit 0a0a30c) / nachher
+
+`node tests/perf.mjs "jahr blättern" --comp --rate=4|6`, je 3 Wiederholungen, schlechtester Wert (CPU-Spalte Median). Die Maschine war unruhig (Leerlauf-Vergleich schwankte), Einzelwerte ±30 %.
+
+Ursache vorher: im Klick `cloneNode` der ganzen Jahresebene als Geist, `renderSide()` bzw. `renderHomeMonth()` baute drei Jahres- bzw. drei Monatsfelder (+ Jahresebene) neu, 730 × `getBoundingClientRect` (erzwungenes Layout) für die Wellen-Reihenfolge, dann 730 einzelne Animationen. Erstes Bild bei 6× nach 1,1–1,8 s, der Kompositor zeichnete im Messfenster kein einziges Bild – die Welle war praktisch unsichtbar, es sprang.
+
+| Ablauf | Gerät | Richtung | 1. Bild ms vorher 4× / 6× | 1. Bild ms nachher 4× / 6× | längstes Bild ms vorher 6× | nachher 6× | Kompositor vorher 6× (Bilder / Lücken > 20 ms / längste) | nachher 6× |
+|---|---|---|---|---|---|---|---|---|
+| Jahr blättern (Monate) | iPhone | zurück | 1198 / 1796 | 149 / 270 | 250 | 100 | 0 / 0 / 0 | 37 / 15 / 33,6 |
+| Jahr blättern (Monate) | iPhone | vor | 990 / 1658 | 122 / 178 | 317 | 100 | 0 / 0 / 0 | 44 / 15 / 31,6 |
+| Jahr blättern (Übersicht) | iPhone | zurück | 1427 / 1668 | 192 / 254 | 350 | 183 | 0 / 0 / 0 | 38 / 9 / 33,1 |
+| Jahr blättern (Übersicht) | iPhone | vor | 1579 / 1603 | 171 / 226 | 300 | 133 | 0 / 0 / 0 | 40 / 12 / 31 |
+| Jahr blättern (Monate) | Mac | zurück | 960 / 1183 | 144 / 226 | 167 | 83 | 0 / 0 / 0 | 40 / 17 / 33,6 |
+| Jahr blättern (Monate) | Mac | vor | 805 / 1281 | 136 / 226 | 267 | 100 | 0 / 0 / 0 | 40 / 15 / 31,4 |
+| Jahr blättern (Übersicht) | Mac | zurück | 883 / 1372 | 200 / 324 | 250 | 133 | 0 / 0 / 0 | 32 / 8 / 31,7 |
+| Jahr blättern (Übersicht) | Mac | vor | 861 / 1126 | 248 / 338 | 233 | 183 | 0 / 0 / 0 | 34 / 5 / 31,8 |
+
+Nachher: Nachbarjahr liegt fertig bereit (Mac: Nachbarfeld der Spur, iPhone: `.ynb` neben `#yearlay`), die alte Ebene ist selbst der Geist, Welle je Gruppe (Monate 12 `.ymg`, Übersicht 60 `.ywb`) mit gleicher Endzeit, Reihenfolge aus `yearGeo`. Was bleibt: die Hauptfaden-Bilder während der Welle kosten bei 6× ~50–100 ms (Titel-Wischblende per mask-position + Layerize der Jahresansicht, auch ohne Blättern ~2/3 davon) – die Welle selbst läuft im Kompositor (~33 ms längste Lücke). Nach der Welle baut ein Schritt das nächste Nachbarjahr (bei 6× ~200–450 ms, außerhalb der Bewegung).

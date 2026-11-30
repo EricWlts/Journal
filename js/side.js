@@ -110,6 +110,7 @@ function sideMove(dir, next, ms, after) {
     slideTrack(tr, dir, () => { Object.assign(S.side, next); renderSide(); if (after) after(); }, ms || 440);
     return;
   }
+  if (target.mode === 'year' && S.side.mode === 'year') { sideYearMove(dir, next, after); return; } // Jahr: eigener, leichter Weg (siehe unten)
   trackBusy = true; yearFlyEnd(); // Monate ⇄ Übersicht abschließen, damit der Geist die richtige Lage zeigt
   const vp = tr.parentElement, old = tr.children[1];
   const off = Math.round(new DOMMatrix(getComputedStyle(tr).transform).m41 - trackX(tr)); // falls das Trackpad den Kalender schon verschoben hat
@@ -146,6 +147,27 @@ function sideMove(dir, next, ms, after) {
   if (after) setTimeout(after, 280);
   setTimeout(() => { ghost.remove(); trackBusy = false; }, 720);
 }
+/* Jahr blättern (Mac, R): das Zieljahr liegt schon fertig im Nachbarfeld. Statt Klon + Neuaufbau rückt die Spur um ein Feld weiter (nur transform),
+   das alte Feld wird per transform an seinem Platz gehalten und ist selbst der Geist; das ferne Feld fällt weg, auf der anderen Seite kommt ein leeres
+   hinzu, das nach der Bewegung gefüllt wird. Altes und neues Jahr werden dabei weder neu gebaut noch umgehängt (keine Stil-Neuberechnung im Klick). */
+function sideYearMove(dir, next, after) {
+  trackBusy = true; yearFlyEnd();
+  const tr = $('sctrack'), old = tr.children[1], W = tr.parentElement.clientWidth, LW = sideLW();
+  const off = Math.round(new DOMMatrix(getComputedStyle(tr).transform).m41 - trackX(tr)); // falls die Spur noch verschoben ist
+  Object.assign(S.side, next);
+  const nb = tr.children[dir > 0 ? 2 : 0], y = S.side.y; let nl = nb.firstElementChild;
+  if (!nl || +nl.dataset.y !== y || nl.dataset.sig !== yearSig(y, LW)) { nb.innerHTML = yearLayerHTML(y, 'd', 'sidepick', LW); nl = nb.firstElementChild; } // noch nicht vorgebaut: jetzt
+  const fresh = document.createElement('div'); fresh.className = 'calpanel';
+  tr.children[dir > 0 ? 0 : 2].remove(); if (dir > 0) tr.appendChild(fresh); else tr.insertBefore(fresh, tr.firstChild);
+  resetTrack(tr); old.style.transform = 'translate3d(' + (dir * W + off) + 'px,0,0)'; // altes Feld bleibt, wo es war (über bzw. unter dem neuen)
+  renderSide(true);
+  const gl = old.firstElementChild; yearWave(gl, nl, dir, LW);
+  if (after) setTimeout(after, 280);
+  setTimeout(() => {
+    if (gl) yearGhostDone(gl); old.style.transform = ''; old.classList.remove('dragging'); old.style.removeProperty('--dx'); old.style.removeProperty('--do'); // altes Jahr = jetzt Nachbarfeld
+    trackBusy = false; yearFillNb(true); // fernes Nachbarjahr gleich nach der Welle (wer weiterklickt, braucht es als Erstes)
+  }, 720);
+}
 function sideToday() {
   S.listTitle = null;
   const t = today(); const { mode, y, m, w } = S.side;
@@ -179,7 +201,7 @@ function flipTo(next, after) {
   (function frame() {
     if (i >= ks.length) { S.flipping = false; trackBusy = false; sideMove(dir, next, 460, after); return; }
     const gap = [110, 80, 62][i] || 50, speed = Math.min(1, (110 - gap) / 60); // wie ein Daumenkino: kurz anlaufen, dann gleichmäßig – gebremst wird nur bei der Landung
-    S.titleDir = dir; Object.assign(S.side, stepPeriod(st0, dir * ks[i])); renderSide(); updateSideSel();
+    S.titleDir = dir; Object.assign(S.side, stepPeriod(st0, dir * ks[i])); S.lazyNb = S.side.mode === 'year'; renderSide(); S.lazyNb = false; updateSideSel(); // Jahr: je Bild nur das sichtbare Feld bauen
     const p = tr.children[1], targets = S.side.mode === 'year' ? [p] : [...p.querySelectorAll('.dot')];
     const kf = [{ opacity: 0.25, transform: 'translate3d(' + (dir * 9) + 'px,0,0)', filter: 'blur(' + (0.4 + 1.6 * speed).toFixed(2) + 'px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }];
     targets.forEach((el) => el.animate(kf, { duration: Math.round(gap * 1.6), easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }));
@@ -224,9 +246,11 @@ function setSideMode(mode, y, m) {
    darüber bereit; ein Umschalten von Klassen (.zhide / .pre) lässt den Monat an seinen Platz im Jahr wandern und die anderen Monate von ihm aus nach außen kommen.
    Tippt man mitten im Zoom noch einmal, kehren die Übergänge von der aktuellen Stelle um (Regel 2). Erst am Ende wird neu aufgebaut. */
 function sideZoomApply(z) { z.surfM.classList.toggle('zhide', z.toYear); z.surfY.classList.toggle('pre', !z.toYear); }
-function yearFillNb() { // beim Zoomen ins Jahr bleiben die Nachbarjahre zunächst leer (schneller erster Frame) und werden danach gefüllt
-  if (S.side.mode !== 'year') return; const tr = $('sctrack');
-  [-1, 1].forEach((o, i) => { const el = tr.children[i * 2]; if (el && !el.firstChild) el.innerHTML = yearLayerHTML(sidePeriod(o).y, 'd', 'sidepick', sideLW()); });
+function yearFillNb(later) { // beim Zoomen ins Jahr bzw. nach dem Blättern bleiben Nachbarjahre zunächst leer (schneller erster Frame) und werden danach gefüllt – je Schritt eines
+  clearTimeout(yearFillNb.t);
+  const step = () => { if (S.side.mode !== 'year' || !isDesktop()) return; if (trackBusy || S.sz || S.yfly) { yearFillNb.t = setTimeout(step, 300); return; } const tr = $('sctrack');
+    for (const i of [2, 0]) { const el = tr.children[i]; if (el && !el.firstChild) { el.innerHTML = yearLayerHTML(sidePeriod(i - 1).y, 'd', 'sidepick', sideLW()); yearFillNb.t = setTimeout(step, 120); return; } } };
+  if (later) yearFillNb.t = setTimeout(step, 130); else step();
 }
 function sideZoomEnd() {
   const z = S.sz; if (!z) return; clearTimeout(z.t); S.sz = null; setTimeout(yearFillNb, 0);

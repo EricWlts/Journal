@@ -141,10 +141,10 @@ export default (test, h) => {
   test('Jahr: Monate ⇄ Übersicht bei reduzierter Bewegung = kurze Überblendung', async ({ page, device }) => {
     await enterYear(page, device);
     await seg(page, 'overview');
-    const g = await page.evaluate(() => ({ ghosts: document.querySelectorAll('.ylay[aria-hidden="true"]').length, o: yearLayOn().classList.contains('o'), long: document.getAnimations().filter((a) => a.effect.getComputedTiming().endTime > 200).length }));
+    const g = await page.evaluate(() => ({ ghosts: document.querySelectorAll('.ylay[aria-hidden="true"]:not(.ynb)').length, o: yearLayOn().classList.contains('o'), long: document.getAnimations().filter((a) => a.effect.getComputedTiming().endTime > 200).length }));
     ok(g.ghosts === 1 && g.o, 'Überblendung fehlt: ' + JSON.stringify(g));
     await page.waitForTimeout(400);
-    const r = await lage(page); ok(r.o && r.dmax < 0.75 && !r.anims && await page.evaluate(() => !document.querySelector('.ylay[aria-hidden="true"]')), 'nach Überblendung: ' + JSON.stringify(r));
+    const r = await lage(page); ok(r.o && r.dmax < 0.75 && !r.anims && await page.evaluate(() => !document.querySelector('.ylay[aria-hidden="true"]:not(.ynb)')), 'nach Überblendung: ' + JSON.stringify(r));
   });
 
   test('Jahr: nach Monate ⇄ Übersicht ein anderes Jahr – neue Ebene in der gewählten Lage', async ({ page, device }) => {
@@ -155,5 +155,35 @@ export default (test, h) => {
     const r = await lage(page); ok(r.o && r.dmax < 0.75 && r.smax < 0.75, 'Vorjahr: ' + JSON.stringify(r));
     await seg(page, 'months'); await still(page);
     const q = await lage(page); ok(!q.o && q.dmax < 0.75 && !q.anims, 'Vorjahr zurück in Monate: ' + JSON.stringify(q));
+  }, ['iPhone', 'Mac'], null, { motion: true });
+
+  // R · Jahr blättern (30.11.2026): Nachbarjahr liegt fertig bereit und wird übernommen (kein Klon, kein Neuaufbau), Welle je Gruppe, nur transform/opacity, Endzustand sauber
+  test('Jahr blättern: Nachbarjahr wird übernommen, Welle nur transform/opacity, danach sauber (Monate und Übersicht)', async ({ page, device, errors }) => {
+    await enterYear(page, device); await page.waitForTimeout(1800); // Nachbarn im Leerlauf
+    for (const l of ['months', 'overview']) {
+      if (l === 'overview') { await seg(page, 'overview'); await still(page); await page.waitForTimeout(600); }
+      const y0 = await page.evaluate(() => isDesktop() ? S.side.y : S.hm.y);
+      const ready = await page.evaluate((y) => { const nb = isDesktop() ? $('sctrack').children[0].firstElementChild : document.querySelector('.ylay.ynb[data-y="' + y + '"]'); window.__nb = nb; return !!nb && +nb.dataset.y === y; }, y0 - 1);
+      ok(ready, l + ': Vorjahr nicht vorgebaut');
+      const a = await page.evaluate(() => { if (isDesktop()) document.querySelector('#sidecal [data-act="sideshift"][data-dir="-1"]').click(); else yrMove(-1);
+        const lay = yearLayOn(), props = new Set(), A = document.getAnimations().filter((x) => x.effect && x.effect.target && x.effect.target.closest && x.effect.target.closest('.ylay'));
+        for (const x of A) for (const k of x.effect.getKeyframes()) for (const p of Object.keys(k)) if (!['offset', 'computedOffset', 'easing', 'composite'].includes(p)) props.add(p);
+        return { same: lay === window.__nb, clone: !!document.querySelector('.morphghost'), n: A.length, props: [...props], ghost: document.querySelectorAll('.ylay.ygh').length, end: Math.max(...A.map((x) => x.effect.getComputedTiming().endTime)) }; });
+      ok(a.same && !a.clone, l + ': Ebene nicht übernommen: ' + JSON.stringify(a));
+      ok(a.props.every((p) => p === 'transform' || p === 'opacity') && a.n <= 130 && a.ghost === 1 && a.end <= 860, l + ': Welle ' + JSON.stringify(a));
+      await page.waitForTimeout(1500);
+      const r = await lage(page), z = await page.evaluate(() => ({ y: isDesktop() ? S.side.y : S.hm.y, ly: +yearLayOn().dataset.y, ygh: document.querySelectorAll('.ylay.ygh').length, busy: trackBusy,
+        nb: isDesktop() ? [...$('sctrack').children].map((p) => p.firstElementChild ? +p.firstElementChild.dataset.y : 0) : [...document.querySelectorAll('.ylay.ynb')].map((x) => +x.dataset.y).sort(),
+        tf: isDesktop() ? [...$('sctrack').children].map((p) => p.style.transform).join('') : '' }));
+      ok(z.y === y0 - 1 && z.ly === y0 - 1 && !z.ygh && !z.busy && !z.tf, l + ': Zustand ' + JSON.stringify(z));
+      ok(r.dmax < 0.75 && r.smax < 0.75 && !r.anims && r.o === (l === 'overview'), l + ': Lage ' + JSON.stringify(r));
+      ok(JSON.stringify(z.nb) === JSON.stringify(device === 'Mac' ? [y0 - 2, y0 - 1, y0] : [y0 - 2, y0]), l + ': Nachbarn ' + JSON.stringify(z.nb));
+    }
+    if (device === 'iPhone') { // zurück in den Monat: das Monatsfeld gehört zum neuen Jahr (wurde beim Blättern aufgeschoben)
+      await page.evaluate(() => yrLeave(S.hm.m)); await page.waitForTimeout(1100);
+      const m = await page.evaluate(() => { const p = $('weektrack').children[1], k = keyOf(new Date(S.hm.y, S.hm.m, 15)); return { has: !!p.querySelector('[data-key="' + k + '"]'), nb: document.querySelectorAll('.ylay.ynb').length, late: !!S.hmLate }; });
+      ok(m.has && !m.nb && !m.late, 'Monatsfeld nach dem Jahr: ' + JSON.stringify(m));
+    }
+    ok(!errors.length, 'Konsolenfehler: ' + errors.join(' | '));
   }, ['iPhone', 'Mac'], null, { motion: true });
 };
