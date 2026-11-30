@@ -57,9 +57,19 @@ function renderHome() {
     }
     listHTML = html + (lastMonth ? '</div>' : '');
   }
-  if (S.dsearch && !q && !isDesktop() && S.entries.length) listHTML = chipsHTML() + '<p class="qhint">Titel und Text werden durchsucht.</p>' + listHTML; // iPhone: Vorschläge über der Liste
-  if (!S.dsearch && !S.byDate.has(keyOf(t))) listHTML = todayCardHTML(t) + listHTML; // heute noch nichts: Karte „Heute schreiben …“ oben (ohne data-id, zählt nirgends mit)
-  if (listHTML !== S.listHTML) { L.innerHTML = listHTML; S.listHTML = listHTML; }
+  let head = '';
+  if (S.dsearch && !q && !isDesktop() && S.entries.length) head = chipsHTML() + '<p class="qhint">Titel und Text werden durchsucht.</p>'; // iPhone: Vorschläge über der Liste
+  if (!S.dsearch && !S.byDate.has(keyOf(t))) head = todayCardHTML(t) + head; // heute noch nichts: Karte „Heute schreiben …“ oben (ohne data-id, zählt nirgends mit)
+  if (head + listHTML !== S.listHTML) {
+    // P · Safari: Suche auf/zu ändert nur den Kopf der Liste (Heute-Karte ⇄ Vorschläge) – dann nur ihn tauschen statt alle Karten neu zu bauen (1. Bild im Tipp)
+    if (listHTML === S.listBody && S.listHeadN != null && L.children.length >= S.listHeadN) {
+      if (S.openRow) closeRow();
+      for (let i = 0; i < S.listHeadN; i++) L.firstElementChild.remove();
+      if (head) L.insertAdjacentHTML('afterbegin', head);
+    } else L.innerHTML = head + listHTML;
+    const tp = document.createElement('template'); tp.innerHTML = head;
+    S.listHTML = head + listHTML; S.listBody = listHTML; S.listHeadN = tp.content.children.length;
+  }
   markCurrentRow();
   S.homeDirty = false;
   if (S.updateHomeTitle) S.updateHomeTitle();
@@ -235,12 +245,19 @@ function yMonthLink(cur, next, p) { // an die Scrollposition gekoppelt (ohne Zei
   if (a.y !== b.y) { if (q < .5) ymApply(a.s, a.n, a.d, 1 - 2 * q); else ymApply(b.s, b.n, b.d, 2 * q - 1); return; } // Jahresgrenze: nicht quer fahren, am alten Platz aus-, am neuen einblenden
   ymApply(a.s + (b.s - a.s) * q, a.n + (b.n - a.n) * q, a.d, 1);
 }
-function renderHomeMonth() { // Monat als Startseite: drei Felder (vorher · jetzt · nachher), eingeklappt sind es Wochen
+function renderHomeMonth(lazy) { // Monat als Startseite: drei Felder (vorher · jetzt · nachher), eingeklappt sind es Wochen
   const hm = S.hm, col = hmCollapsed();
   hmStats(); yMonthShow(hm.y, hm.m);
   if (S.updateHomeTitle) S.updateHomeTitle(); else $('homeTitle').innerHTML = titleHTML(MONTHS[hm.m], hm.y);
-  $('weektrack').innerHTML = monthPanelHTML(hmNext(-1, col)) + monthPanelHTML(hm) + monthPanelHTML(hmNext(1, col));
-  resetTrack($('weektrack'));
+  const tr = $('weektrack'), side = (o) => monthPanelHTML(hmNext(o, col)), mid = monthPanelHTML(hm), html = side(-1) + mid + side(1);
+  // P · Safari: gleicher Inhalt = nicht neu bauen (z. B. Zurück aus einem Eintrag: renderHome läuft im Tipp, 126 Tage neu + erzwungenes Layout kosteten das 1. Bild)
+  const mp0 = tr.children[1], same = html === S.hmHTML && tr.children.length === 3 && !S.yr && !S.yrT && !mp0.classList.contains('zmo') && !mp0.classList.contains('dragging') && mp0.style.visibility !== 'hidden';
+  clearTimeout(renderHomeMonth.t);
+  if (!same && lazy && !S.yr && !S.yrT) { // mitten im Wechsel (hmMove): nur das sichtbare Feld bauen, die Nachbarn (außerhalb des Bildes) kommen nach der Welle
+    tr.innerHTML = '<div class="mpanel"></div>' + mid + '<div class="mpanel"></div>'; S.hmHTML = null; resetTrack(tr);
+    renderHomeMonth.t = setTimeout(() => { if (S.hm !== hm || S.yr || S.yrT || tr.children.length !== 3 || tr.children[0].firstChild) return; const a = side(-1), b = side(1); tr.children[0].outerHTML = a; tr.children[2].outerHTML = b; S.hmHTML = monthPanelHTML(S.hm) === mid ? a + mid + b : null; }, 760); // Mitte inzwischen an Ort und Stelle geändert (hmSelect): Merker verwerfen
+  } else if (!same) { tr.innerHTML = html; S.hmHTML = html; resetTrack(tr); }
+  else if (tr.style.transition !== 'none') resetTrack(tr); // nach einem Schieben (reduzierte Bewegung) trotzdem zurück auf die Mitte
   const hch = (hmRows(hm.y, hm.m) - 1) * 48;
   if (S.hch !== hch) {
     const was = S.hch, w = $('weekwrap'); S.hch = hch;
@@ -253,11 +270,12 @@ function renderHomeMonth() { // Monat als Startseite: drei Felder (vorher · jet
   else yrIdle();
 }
 function hmSelect(k) { // Auswahl ohne Neuaufbau: der Ring (eigene Ebene) blendet am neuen Tag ein und am alten aus
-  S.hm.sel = k;
+  S.hm.sel = k; S.hmHTML = null; // Felder werden hier an Ort und Stelle geändert: der nächste renderHomeMonth baut sicher neu
   const panel = $('weektrack').children[1]; if (!panel) return;
   const sr = hmRowOf(S.hm.y, S.hm.m, k);
   panel.querySelectorAll('.mday').forEach((c) => { c.classList.toggle('is-sel', c.dataset.key === k); c.classList.toggle('srow', +c.style.getPropertyValue('--r') === sr); });
   const col = hmCollapsed();
+  if (!col) return; // offener Monat: die Nachbarmonate hängen nicht an der Auswahl – nicht neu bauen (spart Aufbau + Stil von 2 × 42 Tagen bei jedem Tipp und nach dem Schließen eines Eintrags)
   for (const [i, o] of [[0, -1], [2, 1]]) if ($('weektrack').children[i]) $('weektrack').children[i].outerHTML = monthPanelHTML(hmNext(o, col));
 }
 function hmPick(k) { // Tipp auf einen Tag: auswählen; ist er schon gewählt, öffnet das zweite Tippen den Tag
@@ -273,14 +291,14 @@ function hmFollow(k) { // zurück aus einem Eintrag: die Auswahl geht auf dessen
   if (hmCollapsed()) {
     const cur = st.sel ? parseKey(st.sel) : hmGridStart(st.y, st.m), n = Math.round((hmMonday(d) - hmMonday(cur)) / (7 * 864e5)), dir = Math.sign(n);
     if (!dir) { hmSelect(k); hmPill(); return; }
-    const land = () => { S.hm = hmStepWeeks(d, -dir); renderHomeMonth(); hmMove(dir, null, true); };
+    const land = () => { S.hm = hmStepWeeks(d, -dir); S.titleHold = true; renderHomeMonth(); S.titleHold = false; hmMove(dir, null, true); }; // Zwischenstand setzt den Titel nicht (sonst wischte „November“ über „Dezember“ zurück zu „November“)
     if (Math.abs(n) >= 2) flipTrack(tr, Math.abs(n), dir, (j) => { S.hm = hmStepWeeks(cur, dir * j); renderHomeMonth(); }, land); else land();
     return;
   }
   const n = (d.getFullYear() * 12 + d.getMonth()) - (st.y * 12 + st.m), dir = Math.sign(n);
   if (!dir) { hmSelect(k); hmPill(); return; }
   const at = (j) => { const v = st.y * 12 + st.m + j; return { y: Math.floor(v / 12), m: ((v % 12) + 12) % 12, sel: null }; };
-  const land = () => { S.hm = at(n - dir); renderHomeMonth(); hmMove(dir, () => { hmSelect(k); hmPill(); }, false); };
+  const land = () => { S.hm = at(n - dir); S.titleHold = true; renderHomeMonth(); S.titleHold = false; hmMove(dir, () => { hmSelect(k); hmPill(); }, false); };
   if (Math.abs(n) >= 2) flipTrack(tr, Math.abs(n), dir, (j) => { S.hm = at(dir * j); renderHomeMonth(); }, land); else land();
 }
 function hmMove(dir, after, col) {
@@ -295,19 +313,27 @@ function hmMove(dir, after, col) {
   const dx = parseFloat(old.style.getPropertyValue('--dx')) || 0, dop = old.style.getPropertyValue('--do') ? parseFloat(old.style.getPropertyValue('--do')) : 1;
   const clone = old.cloneNode(true); clone.classList.remove('dragging'); clone.style.removeProperty('--dx'); clone.style.removeProperty('--do');
   const ghost = document.createElement('div'); ghost.className = 'morphghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.appendChild(clone); vp.appendChild(ghost);
-  if (!S.listLinked) animTitle(MONTHS[nx.m] + '|' + nx.y, dir);
-  S.hm = nx; renderHomeMonth();
-  const np = tr.children[1], E = 'cubic-bezier(0.32, 0.72, 0, 1)';
+  if (!S.listLinked) animTitle(MONTHS[nx.m] + '|' + nx.y, dir); // Titel sofort (hmFollow setzt davor schon den Zwischenstand – der darf kein Bild lang stehen)
+  S.hm = nx;
+  // P · Safari: Bewegung sofort starten (Geist gleitet auf seiner Ebene weg, Titel wischt), den neuen Monat erst im übernächsten Bild bauen – das erste Bild nach dem Wisch
+  // trägt so nur den Geist; die Welle behält ihren Zeitplan (Verzögerung minus der Zeit, die das Bauen gedauert hat, notfalls negativ = schon unterwegs).
+  const t0 = performance.now(), E = 'cubic-bezier(0.32, 0.72, 0, 1)';
   const cells = (p) => [...p.querySelectorAll('.mday')].map((c, i) => ({ dot: c.querySelector('.dot'), col: i % 7, row: Math.floor(i / 7), vis: c.classList.contains('srow') })).filter((c) => c.dot && (!col || c.vis));
   const order = (c) => (dir > 0 ? c.col : 6 - c.col) + c.row * 0.35;
   for (const c of cells(clone)) {
     const from = 'translate3d(' + dx + 'px,0,0)', tx = 'translate3d(' + (dx - dir * 12) + 'px,0,0)';
     c.dot.animate([{ opacity: dop, transform: from }, { opacity: 0, transform: tx }], { duration: 160, delay: order(c) * 14, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' });
   }
-  for (const c of cells(np)) {
-    const tx = 'translate3d(' + (dir * 16) + 'px,0,0)';
-    c.dot.animate([{ opacity: 0, transform: tx }, { opacity: 1, transform: 'none' }], { duration: 550, delay: 80 + order(c) * 28, easing: E, fill: 'backwards' });
-  }
+  old.style.visibility = 'hidden'; // der Geist liegt deckungsgleich darüber; das alte Feld verschwindet beim Neubau
+  requestAnimationFrame(() => requestAnimationFrame(() => { // zwei Bilder: das erste zeigt den Geist, gebaut wird im zweiten
+    if (S.hm !== nx) return; // inzwischen anders gebaut (z. B. reduzierte Bewegung, Neuaufbau von außen)
+    renderHomeMonth(true);
+    const np = tr.children[1], lag = performance.now() - t0;
+    for (const c of cells(np)) {
+      const tx = 'translate3d(' + (dir * 16) + 'px,0,0)';
+      c.dot.animate([{ opacity: 0, transform: tx }, { opacity: 1, transform: 'none' }], { duration: 550, delay: 80 + order(c) * 28 - lag, easing: E, fill: 'backwards' });
+    }
+  }));
   if (after) setTimeout(after, 280);
   setTimeout(() => { ghost.remove(); trackBusy = false; }, 720);
 }

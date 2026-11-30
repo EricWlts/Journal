@@ -13,7 +13,7 @@ Zeilen gelten für styles.css (css) bzw. js/ (js); gleichartige Zeilen sind zusa
 | css:34-36, 1092-1094 | .view::after (Dunkelebene) | Blatt über Ansicht | t3 | opacity | ok |
 | css:768-772 | .view / .is-off / .is-under (Mac) | Ansichtswechsel | t3 / t2 | transform, opacity | umgestellt (.7 → t3, Opacity .42 → t2) |
 | css:779-791 | #settings .page > * (Mac, Einstellungen auf/zu), #entry.returning/.retin | Einstellungen öffnen, schließen, Rückkehr | t2 + t3, Staffel ≤ .31 s | opacity, transform | umgestellt: @keyframes rise/sink → Transitions, jederzeit umkehrbar; js/nav.js back() setzt .returning → .retin |
-| css:1215-1217 | #settings(.is-off/.is-top) (iPhone, wächst aus Regler) | Einstellungen | .28 / t3 | transform, opacity, border-radius | ok (Transition, kehrt um) |
+| css:1215-1217, P | #settings(.is-off/.is-top) (iPhone, wächst aus Regler) | Einstellungen | .28 / t3 | transform, opacity | umgestellt (P): border-radius animiert nicht mehr – 40px fest, wächst skaliert mit (wie ein iOS-App-Fenster), wird erst am Ende 0 (bildschirmgroß, von den Displayecken verdeckt); Startseite darunter ebenso (14px sofort, 0 erst am Ende) |
 | css:52-53, 802-804 | .setbtn .kn (Regler-Knöpfe) | Einstellungen offen | t3 | transform | umgestellt: waren SVG-circle (SVG-Transformation = Layout je Bild), jetzt HTML-Elemente auf dem Kompositor |
 | css:96-98 | .yline .ym | Monatswechsel / Scroll-Kopplung | t4 (vorgegeben), t2 | transform, opacity | ok; will-change nur bei .ymL |
 | css:103-104, 180-182 | .weekwrap (Höhe Woche/Monat/Jahr) | Monat/Jahr | t3 | height | stehen: Monat ⇄ Woche läuft schon per --p/transform (Höhe sofort, Liste per --pt). Nur Monat ⇄ Jahr animiert die Höhe (t3): die dunkle Fläche (Verlauf --hg, Korn, Ecken ::after) hängt am Kopfblock selbst; sofortige Höhe + transform der Liste würde die dunkle Fläche aufspringen lassen statt wachsen (Optikverlust), eine eigene .wkext-Ebene fürs Jahr bräuchte Verlauf/Korn/Ecken doppelt |
@@ -44,7 +44,7 @@ Zeilen gelten für styles.css (css) bzw. js/ (js); gleichartige Zeilen sind zusa
 | css:379-381, 845 | .scview, .scfoot, .sidecal.snapping (Kalender ein-/ausfahren) | Trackpad, Monat/Woche | t3 | height, margin | stehen: Höhe folgt direkt dem Finger (kein Zeit-Übergang), nur Einrasten animiert; eigene Seitenleiste. js/ui.js listSync |
 | css:388-417 | .sidecal .dot, :active | Tippen | t1/t3 | transform, box-shadow(klein) | ok |
 | css:451-456, 485 | .row, Zeilen-Hover | Tippen | t2 | background-color | ok |
-| css:490-493 | .row.snap > span / ::after | Löschen-Wischen einrasten | t3 | transform; ::after width | stehen (width): absolute Fläche, nur beim Einrasten |
+| css:490-497 | .row.snap > span / ::after | Löschen-Wischen einrasten | t3 | transform | umgestellt (P): ::after war width (Layout je Bild, in Safari nicht im Takt mit der Karte) → 96px-Feld rechts außerhalb + translate(--sx), Fläche dahinter per Schatten; „Löschen“ fährt mit der Kartenkante herein statt mittig im freien Streifen zu stehen; Ruhe 2D (keine Ebene je Karte), will-change nur in .swiping |
 | css:497-508 | .confirm (Sheet/Dialog) | Löschen bestätigen | t3/t2 | transform, opacity | ok |
 | css:647-652, 697-700 | .savedot, #toast | Speichern, Hinweis | t3/t4, t2 | opacity, transform; inkpop @keyframes | ok; inkpop einmalig, klein |
 | css:720-728 | .ptr | Ziehen zum Aktualisieren | t2/t3, Kreisel Dauerschleife | transform, opacity | ok |
@@ -67,10 +67,10 @@ Zeilen gelten für styles.css (css) bzw. js/ (js); gleichartige Zeilen sind zusa
 | js/gestures.js:226-299 | Gedrückt halten | Halten | CSS | top/left/width/height nur Ruhelage, transform animiert | umgestellt |
 | js/gestures.js:170-173 | Plus-Drehung, Ring | Klick (Mac) | 620/760 → 550/820 | transform, opacity | ok |
 | js/save.js:172-190 | deskFade/switchEntry | Eintrag wechseln | 550/820 → 550/550, 160 | opacity, transform | umgestellt |
-| js/ui.js:329-358 | Monat ein/aus, Scroll-Tween (rAF) | Titel-Tipp | D = 550, startet am aktuellen --p | --p (transform) | ok, unterbrechbar |
+| js/ui.js:329-358 | Monat ein/aus, Scroll-Tween (rAF) | Titel-Tipp | D = 550, startet am aktuellen --p | --p (transform) | ok, unterbrechbar; P: update() misst erst alles, schreibt dann (kein erzwungener Stil mitten im Bild), .mday nur bei offenem Monat 3D |
 | js/ui.js:405-447 | listSync apply/calOpen | Mac Kalender | .55 | height | stehen (siehe css .scview) |
 | js/calendar.js:112-146, js/side.js:236-271 | yrEnter/yrLeave/sideZoom, yrMove, sideMove | Jahr, Monat wechseln | Timer 1250 → 1100 → 840; Wellen 600 → 550, 220 → 280 | Klassen + WAAPI transform/opacity/filter(2px) | ok (Timer angepasst) |
-| js/home.js:100-157, 281-288, js/side.js:53-151, 189 | hmMove/flipTrack/Daumenkino | Monat/Woche wechseln | Daumenkino-Takte (Ausnahme), Wellen t3 | transform, opacity | ok |
+| js/home.js:100-157, 281-288, js/side.js:53-151, 189 | hmMove/flipTrack/Daumenkino | Monat/Woche wechseln | Daumenkino-Takte (Ausnahme), Wellen t3 | transform, opacity | ok; P: Geist + Titel starten im Tipp, der neue Monat wird erst im übernächsten Bild gebaut (nur das sichtbare Feld, Nachbarn nach 760 ms), Welle mit Verzögerung minus Bauzeit |
 | js/home.js:118, js/side.js:202 | todaypulse Ring | Heute | 1100 → 820 | transform, opacity | ok |
 | js/nav.js:264-287 | closeRow, closeConfirm, deleteEntry | Löschen | Timer 420/480 → 570; Zeile 280 | height, opacity (WAAPI) | stehen (height): Zeile verschwindet, Nachbarn rücken nach |
 | js/nav.js:36-47 | back() Mac Einstellungen | Schließen | 300, Rückkehr .retin 800 | Klassen | umgestellt (s. o.) |
@@ -78,3 +78,12 @@ Zeilen gelten für styles.css (css) bzw. js/ (js); gleichartige Zeilen sind zusa
 Stehen gelassen, kurz: Kopfblock-Höhe (iPhone), Mac-Seitenleiste-Höhe, Tagesimpuls, Zeilen-Löschen, Haarlinien/Winzlinge (.todayline, .segi, .rail-t), Heute-Kapsel (.scp-h), Inhalts-@keyframes (softin, chipin, inl/inr, softrise, inkpop), Mac-Schreibmodus.
 
 Hinweis Messung: tests/perf.mjs / tests/PERF.md. Bewegungsgrößen --p, --pt, --dm sind per @property nicht vererbt (styles.css), sonst rechnet jeder Knoten darunter bei jedem Wert neu.
+
+## P · Safari-Glätte (30.11.2026)
+Gezielt für WebKit (iPhone): Safari legt für jedes `translate3d` eine eigene Ebene an und rechnet `border-radius`-, `width`- und Masken-Übergänge auf dem Hauptfaden.
+- Ruhezustand ohne Ebenen-Flut: `.row > span` und `.mday` stehen 2D (`translate()`); 3D nur `.weekwrap.mopen .mpanel:nth-child(2) .mday` (Monat offen, kann sich 1:1 bewegen) bzw. `will-change` in `.row.swiping`.
+- Keine Rundungs-Übergänge auf ganzen Ansichten (`.view`, `#settings`, Startseite unter Blatt/Einstellungen, Runterziehen der Einstellungen): sofort beim Zurücktreten, erst am Ende beim Zurückkommen.
+- Löschen-Wischen ohne width-Übergang (siehe Tabelle).
+- Erstes Bild leicht: Monat wechseln baut erst im übernächsten Bild (Geist läuft schon), gleicher Monat/Liste wird nicht neu gebaut (`S.hmHTML`, Kopf der Liste einzeln: `S.listBody`/`S.listHeadN`), `--hch` registriert ohne Vererbung (vorher ~1400 Knoten Stil je Monat mit anderer Zeilenzahl).
+- Scrollen: Leiste (`rail`) einmal je Bild im rAF, Titel/Jahreslinie (`update`) erst messen, dann schreiben; `fitStuck` nur bei Änderung.
+- Nach dem Schließen eines Eintrags setzt `hmFollow` den Zwischenstand ohne Titel (`S.titleHold`) – vorher wischte „November“ kurz über „Dezember“ zurück.

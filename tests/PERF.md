@@ -118,3 +118,79 @@ Runde 2, Befunde (Hauptfaden getrennt von Raster: Spalte „Main-Aufgaben“ = R
 - Monat aus-/einfahren: Nachbarfelder (`.mpanel` 1 und 3) folgen `--p` erst 160 ms nach der Bewegung (`--ps` auf #weektrack); Stil im rAF 7-16 → ~3-6 ms bei 4×.
 - Jahr: Einflug/Abflug je Monatsgruppe (`.ymg`, 12 Übergänge statt 365); längstes Bild iPhone 233 → ~50-80 ms, Mac 183 → ~35-50 ms; Layerize 15-25 → 8-12 ms.
 - Nicht erreicht: 1. Bild Jahr (iPhone ~350 ms, Mac ~600 ms bei 4×): neu erzeugte/gestylte 365 Tage und zwei erzwungene Stil-/Layout-Durchläufe in zInit/zoomVars/yearGeo (Messen der Geometrie vor der Bewegung); Hauptfaden-Aufgaben bleiben bei 16-22 ms (Layerize ~7 ms für ~150 Tagespunkt-Ebenen der Monatswelle bei 4× = ~2 ms real).
+
+
+## P · Safari-Glätte (30.11.2026) – vorher (Commit 892ef5a) / nachher, iPhone
+
+Gleiche Sitzung, nacheinander gemessen; die Maschine war nebenher stark ausgelastet (andere Arbeiten, Last 3–4 auf 2 Kernen), deshalb schwanken Wanduhr-Werte (1. Bild, längstes Bild) um ±50 %.
+Verlässlicher ist die neue Spalte **CPU Hauptfaden** (Thread-Zeit der Aufgaben auf dem Hauptfaden, Median aus 3): sie zählt nur, was die Seite selbst rechnet.
+Neu gemessene Abläufe: Liste scrollen (zeitbasiert 1300 px in 0,7 s über Monatsgrenzen), Gedrückt halten, Löschen-Wischen (Touch-Ereignisse).
+
+| Ablauf | Gerät | Richtung | 1. Bild ms (Wanduhr) vorher → nachher | CPU Hauptfaden 1. Bild ms vorher → nachher | CPU ganzer Ablauf ms vorher → nachher | Layout / Stil nach 1. Bild vorher → nachher | Bilder > 16,7 ms vorher → nachher |
+|---|---|---|---|---|---|---|---|
+| Eintrag öffnen / schließen | iPhone | öffnen | 76,7 → 194,1 | 41,1 → 32,5 | 306,5 → 283 | 4 / 35 → 4 / 35 | 2 → 2 |
+| Eintrag öffnen / schließen | iPhone | schließen | 115,1 → 211,2 | 48,4 → 26,6 | 269,3 → 306,4 | 3 / 36 → 3 / 36 | 2 → 4 |
+| Monat ausfahren / einfahren | iPhone | ausfahren | 35,2 → 39,8 | 13,4 → 17,6 | 490 → 469,2 | 3 / 36 → 3 / 30 | 6 → 8 |
+| Monat ausfahren / einfahren | iPhone | einfahren | 41,9 → 34,8 | 17,4 → 19,4 | 535,6 → 490,9 | 4 / 38 → 4 / 36 | 9 → 6 |
+| Monat wechseln | iPhone | vor | 221,7 → 66 | 53,6 → 37,4 | 682,4 → 712 | 17 / 37 → 22 / 46 | 17 → 13 |
+| Monat wechseln | iPhone | zurück | 228,4 → 59,7 | 55,3 → 30,3 | 768,3 → 695 | 16 / 48 → 18 / 45 | 12 → 12 |
+| Jahresübersicht auf / zu | iPhone | auf | 378,1 → 390,4 | 135,1 → 140,5 | 745,9 → 746,4 | 30 / 32 → 23 / 24 | 19 → 19 |
+| Jahresübersicht auf / zu | iPhone | zu | 192,2 → 185,3 | 163,7 → 159,6 | 792,4 → 734,3 | 32 / 34 → 22 / 23 | 12 → 15 |
+| Suche auf / zu | iPhone | auf | 112,8 → 56,1 | 45,4 → 13,9 | 487,6 → 413,3 | 10 / 45 → 7 / 45 | 1 → 0 |
+| Suche auf / zu | iPhone | zu | 87,8 → 36,7 | 39 → 12 | 315,3 → 273,3 | 6 / 36 → 3 / 36 | 0 → 1 |
+| Einstellungen auf / zu | iPhone | auf | 65,4 → 72,7 | 34,8 → 26,7 | 353,9 → 181,6 | 3 / 33 → 3 / 33 | 6 → 1 |
+| Einstellungen auf / zu | iPhone | zu | 55,2 → 46,4 | 32,2 → 27,9 | 247,6 → 147,9 | 0 / 34 → 0 / 34 | 1 → 0 |
+| Liste scrollen (Titel + Jahreslinie gekoppelt) | iPhone | runter | 18,4 → 12,1 | 3,4 → 3,1 | 591 → 564,8 | 37 / 90 → 36 / 135 | 18 → 8 |
+| Liste scrollen (Titel + Jahreslinie gekoppelt) | iPhone | hoch | 27,4 → 4,3 | 2,2 → 0,8 | 559 → 538,4 | 20 / 125 → 21 / 131 | 9 → 9 |
+| Gedrückt halten (Vorschau) | iPhone | halten | 9 → 14,6 | 1,1 → 1,5 | 151,7 → 117,3 | 5 / 8 → 5 / 8 | 2 → 0 |
+| Gedrückt halten (Vorschau) | iPhone | schließen | 23,8 → 31,6 | 13,2 → 10,4 | 84,5 → 82,6 | 1 / 1 → 1 / 1 | 1 → 1 |
+| Löschen-Wischen | iPhone | auf | 11,6 → 11,7 | 2,7 → 1,7 | 512,7 → 236,1 | 48 / 50 → 0 / 51 | 5 → 0 |
+| Löschen-Wischen | iPhone | zu | 16,3 → 21 | 11,5 → 7,6 | 361,2 → 100,1 | 33 / 34 → 0 / 34 | 0 → 0 |
+
+Was die Zahlen sagen:
+- Monat wechseln: 1. Bild ~225 → ~60 ms (4× gedrosselt), CPU im 1. Bild 54 → 30–37 ms. Ursache war ein Stil-Neuaufbau von ~1400 Knoten (vererbte `--hch` auf `.weekwrap` mit der Jahresebene darunter) plus Aufbau aller drei Felder im Tipp. Die Welle selbst (84 Punkte als eigene Ebenen) kostet je Bild weiter Layerize/Commit – dafür ist sie Kompositor-Animation.
+- Eintrag öffnen / schließen: die Wanduhr-Werte im 1. Bild (77/115 → 194/211) sind in diesem Lauf Rauschen (Handler 166/184 ms Wanduhr bei nur 33/27 ms Rechenzeit = die Seite wartete auf die CPU); in den Einzelläufen davor lag Schließen bei 62–104 ms. Schließen: CPU im 1. Bild 48 → 27 ms (renderHome baute den Monat neu, obwohl er gleich war). Sichtbar: der Titel wischt nach dem Schließen nicht mehr kurz über den Nachbarmonat.
+- Suche auf / zu: 1. Bild 113/88 → 56/37 ms, CPU 45/39 → 14/12 ms (nur der Listenkopf wird getauscht statt aller Karten).
+- Löschen-Wischen: Layouts nach dem 1. Bild 48/33 → 0/0, CPU des Ablaufs 513/361 → 236/100 ms.
+- Einstellungen auf / zu: CPU des Ablaufs 354/248 → 182/148 ms (keine Rundungs-Übergänge auf ganzen Ansichten mehr).
+- Liste scrollen: kaum Unterschied in Chrome (die Arbeit steckt im Rendern, nicht im Skript); in Safari zählt vor allem, dass Karten und Tage im Ruhezustand keine eigenen Ebenen mehr sind (`translate3d` → `translate`) – das misst Chrome nicht.
+- Nicht verbessert: Monat aus-/einfahren (rAF-Tween über `--p`, ~4–5 ms je Bild real), Jahresübersicht (bewusst nicht angefasst).
+
+### NACHHER (P), alle Abläufe
+
+| Ablauf | Gerät | Richtung | Layout (L) / Stil (S) nach 1. Bild | längstes Bild ms | Bilder > 16,7 ms | Main-Aufgaben > 16 ms / längste ms | 1. Bild ms (Handler / Stil / Layout) | CPU Hauptfaden ms, Median (1. Bild / ganzer Ablauf) |
+|---|---|---|---|---|---|---|---|---|
+| Leerlauf (Vergleich, nichts passiert) | Mac | ruhig | 0 / 0 | 33,3 | 1 | 0 / 13,1 | 12,8 (0,2 / 0 / 0) | 1,4 / 51,2 |
+| Leerlauf (Vergleich, nichts passiert) | Mac | ruhig | 0 / 0 | 16,8 | 0 | 0 / 8,1 | 11 (0,1 / 0 / 0) | 1 / 59,6 |
+| Leerlauf (Vergleich, nichts passiert) | iPhone | ruhig | 0 / 0 | 33,3 | 2 | 0 / 8,1 | 11,7 (0,1 / 0 / 0) | 1,1 / 59,7 |
+| Leerlauf (Vergleich, nichts passiert) | iPhone | ruhig | 0 / 0 | 16,8 | 0 | 0 / 8,6 | 14,3 (0,1 / 0 / 0) | 0,9 / 51,8 |
+| Eintrag öffnen / schließen | iPhone | öffnen | 4 / 35 | 33,4 | 2 | 6 / 32,2 | 194,1 (166,1 / 141,5 / 14,5) | 32,5 / 283 |
+| Eintrag öffnen / schließen | iPhone | schließen | 3 / 36 | 49,9 | 4 | 13 / 50,8 | 211,2 (183,7 / 170,5 / 7,3) | 26,6 / 306,4 |
+| Eintrag öffnen / schließen | Mac | Klick in Liste | 16 / 67 | 50 | 2 | 2 / 65,8 | 21,7 (4,7 / 1,5 / 1) | 6,9 / 227 |
+| Eintrag öffnen / schließen | Mac | Klick zurück | 4 / 62 | 33,4 | 2 | 4 / 37,5 | 19,9 (3,8 / 0,5 / 2,8) | 7,1 / 266 |
+| Monat ausfahren / einfahren | iPhone | ausfahren | 3 / 30 | 50,1 | 8 | 19 / 52,3 | 39,8 (18,2 / 16,6 / 2,4) | 17,6 / 469,2 |
+| Monat ausfahren / einfahren | iPhone | einfahren | 4 / 36 | 50 | 6 | 22 / 40 | 34,8 (1,7 / 8,2 / 0) | 19,4 / 490,9 |
+| Kalender ein / aus (Titel) | Mac | einfahren | 2 / 34 | 16,8 | 0 | 1 / 19,2 | 40,5 (3,7 / 13,5 / 1,9) | 16 / 148 |
+| Kalender ein / aus (Titel) | Mac | ausfahren | 35 / 35 | 50,1 | 6 | 5 / 38,6 | 29 (18,5 / 8 / 5,4) | 8,5 / 253,9 |
+| Monat wechseln | iPhone | vor | 22 / 46 | 66,6 | 13 | 29 / 79,8 | 66 (11,8 / 14,3 / 6,4) | 37,4 / 712 |
+| Monat wechseln | iPhone | zurück | 18 / 45 | 100 | 12 | 29 / 91,3 | 59,7 (10,8 / 16,6 / 5,8) | 30,3 / 695 |
+| Monat wechseln | Mac | zurück | 17 / 49 | 50 | 12 | 24 / 44,7 | 190,3 (141,3 / 48,1 / 39,1) | 43,1 / 627,9 |
+| Monat wechseln | Mac | vor | 16 / 48 | 83,4 | 11 | 20 / 84,3 | 147,4 (64,1 / 29,7 / 26,6) | 46,2 / 639,1 |
+| Jahresübersicht auf / zu | iPhone | auf | 23 / 24 | 83,3 | 19 | 21 / 84,1 | 390,4 (248,5 / 291,1 / 15,2) | 140,5 / 746,4 |
+| Jahresübersicht auf / zu | iPhone | zu | 22 / 23 | 100 | 15 | 21 / 100,9 | 185,3 (16,7 / 112,1 / 11,8) | 159,6 / 734,3 |
+| Jahresübersicht auf / zu | Mac | Tab Jahr | 14 / 43 | 66,7 | 11 | 23 / 261,2 | 396,7 (340,8 / 271,4 / 52,6) | 51,5 / 869,3 |
+| Jahresübersicht auf / zu | Mac | Tab Monat | 7 / 34 | 166,6 | 9 | 16 / 159,2 | 310,8 (239,4 / 161,7 / 46,1) | 59,6 / 612,5 |
+| Suche auf / zu | iPhone | auf | 7 / 45 | 16,8 | 0 | 5 / 26 | 56,1 (37,1 / 10,5 / 7,6) | 13,9 / 413,3 |
+| Suche auf / zu | iPhone | zu | 3 / 36 | 50 | 1 | 4 / 30,4 | 36,7 (25,5 / 7,3 / 6,1) | 12 / 273,3 |
+| Suche auf / zu | Mac | auf | 1 / 36 | 50 | 2 | 1 / 35,2 | 36,7 (20,1 / 6,8 / 2,7) | 7,7 / 227,7 |
+| Suche auf / zu | Mac | zu | 2 / 34 | 16,8 | 0 | 3 / 23,8 | 43,9 (27,5 / 9,3 / 7,2) | 11 / 190,4 |
+| Einstellungen auf / zu | iPhone | auf | 3 / 33 | 33,3 | 1 | 4 / 44 | 72,7 (42,7 / 21,6 / 6,2) | 26,7 / 181,6 |
+| Einstellungen auf / zu | iPhone | zu | 0 / 34 | 16,8 | 0 | 0 / 15,6 | 46,4 (15,8 / 7,1 / 2) | 27,9 / 147,9 |
+| Liste scrollen (Titel + Jahreslinie gekoppelt) | iPhone | runter | 36 / 135 | 33,4 | 8 | 24 / 41,6 | 12,1 (1 / 0 / 0) | 3,1 / 564,8 |
+| Liste scrollen (Titel + Jahreslinie gekoppelt) | iPhone | hoch | 21 / 131 | 50 | 9 | 23 / 49,2 | 4,3 (0,2 / 0 / 0) | 0,8 / 538,4 |
+| Gedrückt halten (Vorschau) | iPhone | halten | 5 / 8 | 16,8 | 0 | 2 / 23,9 | 14,6 (8,5 / 0 / 0) | 1,5 / 117,3 |
+| Gedrückt halten (Vorschau) | iPhone | schließen | 1 / 1 | 33,4 | 1 | 0 / 14,1 | 31,6 (5,6 / 2,2 / 2,1) | 10,4 / 82,6 |
+| Löschen-Wischen | iPhone | auf | 0 / 51 | 16,8 | 0 | 3 / 23,6 | 11,7 (5 / 0 / 0) | 1,7 / 236,1 |
+| Löschen-Wischen | iPhone | zu | 0 / 34 | 16,8 | 0 | 2 / 19,2 | 21 (1,6 / 1,9 / 0) | 7,6 / 100,1 |
+| Einstellungen auf / zu | Mac | auf | 9 / 53 | 50 | 2 | 4 / 51 | 61,4 (10,3 / 23 / 11,7) | 22,5 / 296,4 |
+| Einstellungen auf / zu | Mac | zu | 3 / 59 | 83,3 | 8 | 16 / 83,4 | 18,9 (3 / 7,9 / 1,4) | 14,3 / 373,9 |
