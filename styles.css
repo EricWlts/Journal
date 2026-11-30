@@ -132,37 +132,46 @@ html.night .yline .ym{background:rgba(244,239,229,.38)}
 .wkmini svg,.yrmini svg{width:10px;height:10px;transition:transform var(--t2) var(--sheet)} .wkmini.dir-r svg,.yrmini.dir-r svg{transform:rotate(180deg)}
 
 /* Jahr (PLAN 4b): Ein Tipp auf den Monatstitel zoomt den Monat an seinen Platz im Jahr (iPhone: Kopf der Startseite, Mac: Seitenleiste).
-   Die Jahresebene (.ylay) liegt als eigene Ebene über dem Monat: jeder Tag ist ein absolut platziertes Feld (.yz), Monate/Übersicht sind nur zwei Lagen
-   derselben Felder (--mx/--my bzw. --ox/--oy), dadurch wandert beim Umschalten jeder Tag einzeln (0,9s --sheet, gestaffelt nach Monat) und alles ist
-   unterbrechbar: Klassen (.pre, .o, .zhide) umschalten, die Übergänge kehren von der aktuellen Stelle um. */
+   Die Jahresebene (.ylay) liegt als eigene Ebene über dem Monat: jeder Tag ist ein absolut platziertes Feld (.yz) mit Punkt (i) und Ziffer (b);
+   Monate/Übersicht sind nur zwei Lagen derselben Felder (--mx/--my bzw. --ox/--oy). Beim Umschalten lässt yearLayout jeden Punkt und jede Ziffer
+   per Web Animations API an den neuen Platz wandern (nur transform/opacity, Kompositor, gestaffelt nach Monat und Tag); die Grundlage (.o) wechselt
+   erst, wenn alle angekommen sind. Erneuter Klick kehrt jede Bewegung von ihrer Stelle um (reverse). Kein Farb-/Schatten-Übergang je Tag. */
 .zmo{transform-origin:0 0;transition:transform var(--t3) var(--sheet), opacity var(--t2) var(--ease) var(--t2)}
 .zmo.zhide{transform:translate3d(var(--zx,0px),var(--zy,0px),0) scale(var(--zsx,.3),var(--zsy,.3));opacity:0;pointer-events:none;transition:transform var(--t3) var(--sheet), opacity var(--t1) var(--ease) var(--t3)}
 .ylay{position:absolute;left:0;top:0;right:0;height:100%;z-index:3;visibility:visible;transition:visibility 0s;--ms:11px;--msn:11;--mfs:7.5px;--ys:#544b41}
 .ylay.mac{--ms:10px;--msn:10;--mfs:7px}
 .ylay.pre{visibility:hidden;transition:visibility 0s var(--t3)}
 .ylay .yz{position:absolute;left:0;top:0;display:grid;place-items:center;pointer-events:none;width:var(--mw);height:var(--mh);translate:var(--mx) var(--my);
-  transition:translate var(--t3) var(--sheet) var(--sdl,0s), opacity var(--t3) var(--ease) var(--edl,0s), transform var(--t3) var(--sheet) var(--edl,0s)} /* Lage nur per translate (Mitte des Feldes), Größe der Punkte per scale: kein Layout pro Frame */
+  transition:opacity var(--t3) var(--ease) var(--edl,0s), transform var(--t3) var(--sheet) var(--edl,0s)} /* Lage per translate (Mitte des Feldes); transform bleibt frei für Wischen/Welle */
 .ylay.o .yz{translate:calc(var(--ox) + var(--ow) / 2 - var(--mw) / 2) calc(var(--oy) + var(--oh) / 2 - var(--mh) / 2)}
+.ylay .yz{--k:calc(6 / var(--msn))} .ylay .yz.f{--k:calc(2 / var(--msn))} .ylay .yz.t{--k:calc(8 / var(--msn))} /* Größe in der Übersicht (auch in Monaten bekannt: Ring s) */
 .ylay .ymg{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none;transition:opacity var(--t3) var(--ease) var(--edl,0s), transform var(--t3) var(--sheet) var(--edl,0s)}
 .ylay.pre .ymg{opacity:0;transform:translate3d(var(--ax,0px),var(--ay,0px),0);transition:opacity var(--t2) var(--ease), transform var(--t3) var(--sheet)} /* Ein- und Ausflug je Monatsgruppe (12 Ebenen), nicht je Tag (365) */
-.ylay.pre .yz,.ylay.pre .yz i{transition-delay:0s !important} /* beim Verlassen keine Staffel (die Monatsgruppen blenden sofort aus): Ende ≤ t4 */
-.ylay .yz i{display:grid;place-items:center;position:relative;width:var(--ms);height:var(--ms);border-radius:50%;font-style:normal;font-weight:600;font-size:var(--mfs);line-height:1;font-variant-numeric:lining-nums proportional-nums;color:var(--mist);scale:1;
-  transition:scale var(--t3) var(--sheet) var(--sdl,0s), background-color var(--t3) var(--ease), color var(--t3) var(--ease), box-shadow var(--t3) var(--ease)}
-.ylay .yz.e i{background:var(--linen);color:var(--night)}
-.ylay .yz.f i{color:var(--ys)}
-.ylay .yz.t i{color:var(--linen);box-shadow:inset 0 0 0 1px var(--linen)}
+.ylay.pre .yz{transition-delay:0s !important} /* beim Verlassen keine Staffel (die Monatsgruppen blenden sofort aus): Ende ≤ t4 */
+.ylay .yz :is(i,b){grid-area:1/1;width:var(--ms);height:var(--ms);border-radius:50%} /* Punkt und Ziffer liegen deckungsgleich: gleiche Bewegung, getrennte Deckkraft */
+.ylay .yz i{position:relative}
+.ylay .yz b{position:relative;display:grid;place-items:center;font-weight:600;font-size:var(--mfs);line-height:1;font-variant-numeric:lining-nums proportional-nums;color:var(--mist)}
+.ylay .yz.e i{background:var(--linen)}
+.ylay .yz.e b{color:var(--night)}
+.ylay .yz.m i{background:var(--nline);opacity:0}
+.ylay .yz.f i{background:var(--ys);opacity:0}
+.ylay .yz.f b{color:var(--ys)}
+.ylay .yz.t i{box-shadow:inset 0 0 0 1px var(--linen)}
+.ylay .yz.t b{color:var(--linen)}
 .ylay .yz.e.n i{box-shadow:0 0 0 1.5px var(--night), 0 0 0 2.5px var(--linen)}
-.ylay.o .yz i{--k:calc(6 / var(--msn));scale:var(--k)}
-.ylay.o .yz[data-m] i{color:transparent} /* Ziffer verschwindet per Farbe statt font-size */
-.ylay.o .yz.m i{background:var(--nline)}
-.ylay.o .yz.f i{--k:calc(2 / var(--msn));background:var(--ys)}
-.ylay.o .yz.t i{--k:calc(8 / var(--msn));box-shadow:inset 0 0 0 calc(1.5px / var(--k)) var(--linen)}
-.ylay.o .yz.e.n i{box-shadow:0 0 0 calc(1.5px / var(--k)) var(--night), 0 0 0 calc(2.5px / var(--k)) var(--linen)}
-.ylay .yl{position:absolute;left:0;top:0;translate:var(--lmx) var(--lmy);font-size:9.5px;font-weight:600;letter-spacing:.18em;line-height:1;color:var(--mist);pointer-events:none;white-space:nowrap;
-  transition:translate var(--t3) var(--sheet), opacity var(--t3) var(--ease) var(--edl,0s), color var(--t3) var(--ease)}
+.ylay.o .yz :is(i,b){transform:scale(var(--k))} /* Größe der Punkte per scale: kein Layout, kein Neuzeichnen */
+.ylay.o .yz b{opacity:0}
+.ylay.o .yz:is(.m,.f) i{opacity:1}
+.ylay .yz i s{position:absolute;inset:0;border-radius:50%;opacity:0} /* Ring um heute in der Stärke der Übersicht (1,5px nach der Verkleinerung): blendet nur über, deckt den feinen Ring der Monate */
+.ylay .yz.t i s{box-shadow:inset 0 0 0 calc(1.5px / var(--k)) var(--linen)}
+.ylay .yz.e.n i s{box-shadow:0 0 0 calc(1.5px / var(--k)) var(--night), 0 0 0 calc(2.5px / var(--k)) var(--linen)}
+.ylay.o .yz i s{opacity:1}
+.ylay.wc .yz :is(i,b),.ylay.wc .yz i s,.ylay.wc .yl{will-change:transform,opacity} /* nur kurz vor/während Monate ⇄ Übersicht (yearWarm) */
+.ylay .yl{position:absolute;left:0;top:0;transform:translate(var(--lmx),var(--lmy));font-size:9.5px;font-weight:600;letter-spacing:.18em;line-height:1;color:var(--mist);pointer-events:none;white-space:nowrap;
+  transition:opacity var(--t3) var(--ease) var(--edl,0s), color var(--t3) var(--ease)} /* Lagewechsel per WAAPI (yearLayout), absolute Lage */
 .ylay.mac .yl{font-size:10.5px}
-.ylay.o .yl{translate:var(--lox) var(--loy)}
-.ylay.pre .yl{opacity:0;transition:translate var(--t3) var(--sheet), opacity var(--t2) var(--ease)}
+.ylay.o .yl{transform:translate(var(--lox),var(--loy))} /* transform statt translate: so läuft die Animation im Kompositor (Chrome nimmt sonst den Hauptfaden) */
+.ylay.pre .yl{opacity:0;transition:opacity var(--t2) var(--ease)}
 .ylay .yl.now{color:var(--linen)}
 .ylay .yh{position:absolute;left:var(--hmx);top:var(--hmy);width:var(--hmw);height:var(--hmh);border:0;background:none;padding:0;border-radius:6px;cursor:pointer;-webkit-tap-highlight-color:transparent;
   transition:background-color var(--t1) var(--ease)} /* unsichtbare Trefferfläche: springt, bewegt sich nicht */
@@ -172,11 +181,12 @@ html.night .yline .ym{background:rgba(244,239,229,.38)}
 @media (hover:hover) and (pointer:fine){ .ylay .yh:hover{background:rgba(244,239,229,.06)} }
 .ylay .ymk,.ymk{position:absolute;left:0;right:0;top:var(--mky,2px);height:14px;font-size:12px;font-weight:500;line-height:14px;color:var(--mist);font-variant-numeric:lining-nums proportional-nums;opacity:0;pointer-events:none;transition:opacity var(--t2) var(--ease)}
 .ymk span{position:absolute;top:0;transform:translateX(-50%)}
-.ylay.o:not(.pre) .ymk{opacity:1;transition:opacity var(--t2) var(--ease) var(--t2)}
+#home.yo .ylay:not(.pre) .ymk{opacity:1;transition:opacity var(--t2) var(--ease) var(--t2)} /* folgt dem Schalter sofort (auch beim Umkehren) */
 .yseg{visibility:hidden;position:relative;display:inline-grid;grid-template-columns:1fr 1fr;height:32px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--nline);opacity:0;pointer-events:none;transform:scale(.96);
   transition:opacity var(--t2) var(--ease), transform var(--t2) var(--sheet), visibility 0s var(--t2)}
-.yseg button{position:relative;z-index:1;width:86px;padding:0;font-size:12.5px;font-weight:500;color:var(--mist);transition:color var(--t3) var(--ease)}
-.yseg button[aria-pressed="true"]{color:var(--night)}
+.yseg button{position:relative;z-index:1;width:86px;padding:0;font-size:12.5px;font-weight:500;color:var(--mist)}
+.yseg button::after{content:attr(data-t);position:absolute;inset:0;display:grid;place-items:center;color:var(--night);opacity:0;transition:opacity var(--t3) var(--ease)} /* dunkle Schrift auf dem Knopf blendet per opacity (Kompositor) statt color – sonst rechnet der Hauptfaden jedes Bild, während die Tage wandern */
+.yseg button[aria-pressed="true"]::after{opacity:1}
 .yseg .ysk{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:14px;background:var(--linen);transition:transform var(--t3) var(--sheet)}
 .yseg.o .ysk{transform:translateX(100%)}
 #home.yr .yseg,#sidecal.is-year .yseg{visibility:visible;opacity:1;pointer-events:auto;transform:none;transition:opacity var(--t2) var(--ease) var(--t2), transform var(--t2) var(--sheet) var(--t2), visibility 0s}
@@ -198,7 +208,8 @@ html.night .yline .ym{background:rgba(244,239,229,.38)}
 #home .list,#home .fadebot{transition:background-color 2.4s cubic-bezier(.4,0,.2,1), opacity var(--t2) var(--ease) var(--t2)}
 #home.yr .list,#home.yr .fadebot{opacity:.5;pointer-events:none;transition:background-color 2.4s cubic-bezier(.4,0,.2,1), opacity var(--t2) var(--ease)}
 .calpanel{position:relative}
-@media (prefers-reduced-motion:reduce){ .ylay *,.zmo,.zmo.zhide,.yseg,.yseg *{transition-duration:.01s !important;transition-delay:0s !important} }
+@media (prefers-reduced-motion:reduce){ .ylay *,.zmo,.zmo.zhide,.yseg,.yseg *{transition-duration:.01s !important;transition-delay:0s !important}
+  #home .ylay .yz,#home .ylay .yz *,#home .ylay .yh{transition-duration:0s !important} #home .ylay .yl{transition-property:opacity !important} } /* Monate ⇄ Übersicht: Lage springt, yearLayout blendet die ganze Ebene über (sonst 3000 Übergänge à t1 durch die globale Regel) */
 .stickytitle.stuck .stickysearch{transition-delay:.18s}
 .mpanel{flex:0 0 33.3333%;padding:0 24px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:48px;align-content:start}
 .mday{height:48px;display:flex;justify-content:center;align-items:flex-start;padding:4px 0 0;
@@ -267,7 +278,7 @@ html.night .yline .ym{background:rgba(244,239,229,.38)}
 #home.sq :is(.wday,.mday,.mgrid .cell):not(.is-entry) .dot{color:#6a5f52;transition:color var(--t3) var(--ease)}
 #home.sq .ylay .yz.e i{box-shadow:var(--glows);animation:glowin var(--t4) var(--ease) var(--gl,0ms) backwards}
 #home.sq .ylay .yz.e.n i{box-shadow:0 0 0 1.5px var(--night), 0 0 0 2.5px var(--linen), var(--glows)}
-#home.sq .ylay .yz:not(.e) i{color:#463e35} #home.sq .ylay.o .yz:not(.e) i{background:#221d19}
+#home.sq .ylay .yz:not(.e) b{color:#463e35} #home.sq .ylay.o .yz:not(.e) i{background:#221d19}
 #home.sq .ylay .yl:not(.lit){color:#4a4138}
 #home.sq .ylay .yl.lit{color:var(--linen)}
 /* iPhone: Vorschläge über den Treffern */

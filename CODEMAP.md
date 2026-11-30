@@ -9,7 +9,7 @@ Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zei
 - `icons/` (u. a. `grain.png`, Filmkorn-Kachel): App-Symbole, Filmkorn
 - `js/core.js` (183): Helfer, Fehlerbehandlung (`errClean`, `logErr`), Tagesgrenze, `toast`, IndexedDB (DB), Zustand S, Suche-Leuchten, Zählwerk, Titel und Auszug (`cardExcerpt`)
 - `js/home.js` (337): Startseite: Liste, Woche, Monat, Jahreslinie (`updateYearLine`, `yMonthShow`, `yMonthLink`)
-- `js/calendar.js` (210): Kalender und Jahresansicht
+- `js/calendar.js` (279): Kalender und Jahresansicht
 - `js/side.js` (277): Mac-Seitenleiste (Woche, Monat, Jahr)
 - `js/entry.js` (110): Blatt, Anrede, Tagesimpuls, Haptik
 - `js/save.js` (225): Blatt-Hilfen, Speichern, Papierkorb, Entwurf-Rettung (`restoreDraft`), Eintrag öffnen und wechseln
@@ -36,7 +36,7 @@ Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zei
 ## styles.css
 - 1–45 Grundlagen: `:root` 2 (Farben, Schriften, Kurven, Bewegungszeiten), Typografie 46
 - 51 Regler-Symbol · 58–91 Startseite (`#home`, Kopf, Titel) · 92–131 iPhone-Startseite (Monat im dunklen Kopf, `.wkext`, `.weekwrap::after`, `.mfade` 117)
-- 132–229 Jahr (`.ylay`, `.yz`, `.yl`); `@keyframes softin` 230
+- 134–236 Jahr (`.ylay`, `.yz` mit Punkt `i` + Ziffer `b` (+ Ring `s` um heute), `.yl`, `.yseg`); `@keyframes softin` 237
 - 269–278 Suche leuchtet (`glowin` 271); 279–287 Vorschläge (`chipin` 288)
 - 298–314 Mac-Scrollleiste; 315–321 Monat-Pille beim Ziehen; 322–337 Hinweise beim Darüberfahren
 - 338–359 Seitenleiste (Mac); 360–403 Zeitraum-Kapsel (`.scpill`); 404–416 Auswahl-Ring; 417–428 Ring auf iPhone und Mac; 429–443 Trackpad-Wischen
@@ -62,7 +62,7 @@ Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zei
 ## js/<datei>.js
 - `core.js` (183): Helfer 4–14 (`$` 4, `keyOf` 6, `esc` 14) · `errClean` 16, `logErr` 25 · Tagesgrenze 4 Uhr: `DAY_SHIFT` 39, `dayKeyOf` 40, `today` 41 · `isDesktop` 42, `typing` 43 · `troubleHTML` 45 · `toast(msg, {act, fn, ms})` 49 · DB 56–81 (`open` 58, `tx` 70, `all` 77, `put` 79, `putMany` 80, `del` 81) · Zustand `S` 85, `reindex` 98, `hasEntry` 103, `setStat` 104 · Suche leuchten `LIT_SEL` 111, `litStagger` 113, `initLit` 121 · Zählwerk `setCount` 126, `countRange` 144 · `dayState` 149, `titleOf` 155, `excerptOf` 160, `cardExcerpt` 171
 - `home.js` (337): Titel/Chips 4–20 (`titleHTML` 4, `chipWords` 6, `chipsHTML` 17) · Liste `renderHome` 21–64 · Woche 65–162 (`weekStart` 65, `weekPanelHTML` 66, `renderWeek` 75, `setPill` 88, `flipTrack` 94, `pulseToday` 110, `weekToToday` 121, `calToday` 140, `softIn` 147, `slideTrack` 152, `shiftWeek` 159) · Monat 163–282 (`hmNext` 169, `hmPill` 180, `monthPanelHTML` 186, `updateYearLine` 199 (rechnet mit `DAY_SHIFT`), `YM` 204, `ymApply` 206, `ymGhost` 211, `yMonthShow` 222, `yMonthLink` 227, `renderHomeMonth` 236, `hmSelect` 253, `hmPick` 261, `weekMove` 266, `hmFollow` 267, `hmMove` 283) · `rowHTML` 312, `markCurrentRow` 320, `monthGridHTML` 325
-- `calendar.js` (210): `periodOf` 4 · Jahr 5–174 (`yearGeo` 7, `yearCache` 17, `yearLayerHTML` 18, `yearLayerBuild` 22, `yearSig` 44, `yearIdle` 48, `yearPrep` 52, `yearLayout` 71, `ySegSync` 78, `yrPhoneLayer` 80, `zInit` 87, `yrEnter` 90, `yrLeave` 102, `yrIdle` 115, `yrToggle` 116, `yrPill` 123, `yrMove` 126, `yrToday` 139, `hmStats` 151, `yearHTML` 160) · `zoomVars` 62 · `renderCalendar` 175 · `dayLabel` 193, `renderOnThisDay` 195
+- `calendar.js` (279): `periodOf` 4 · Jahr 5–243 (`yearGeo` 7, `yearCache` 17, `yearLayerHTML` 18, `yearLayerBuild` 22, `yearSig` 44, `yearIdle` 48, `yearPrep` 52 · Monate ⇄ Übersicht: `yearLayOn` 78, `yearFlyPlan` 82, `yearFlyAnims` 104, `yearSet` 109, `yearLayout` 110, `yearFlyWatch` 126, `yearFlyEnd` 127, `yearWarm` 134, `yearRest` 145, `ySegSync` 146 · `yrPhoneLayer` 148, `zInit` 155, `yrEnter` 158, `yrLeave` 171, `yrIdle` 184, `yrToggle` 185, `yrPill` 192, `yrMove` 195, `yrToday` 208, `hmStats` 220, `yearHTML` 229) · `zoomVars` 62 · `renderCalendar` 244 · `dayLabel` 262, `renderOnThisDay` 264
 - `side.js` (277): `renderSide` 16 · `animTitle` 39, `wipe` 71, `unmask` 78, `placeStat` 79 · `updateSideSel` 92, `shiftSide` 97 · `sideMove` 104 · `sideToday` 152, `stepPeriod` 168, `flipTo` 173, `markToday` 192 · `setSideMode` 204 · Monat ⇄ Jahr: `sideZoomApply` 229, `sideZoomEnd` 234, `sideZoom` 240, `morphSwap` 260 · `selectCalDay` 272, `shiftCal` 277
 - `entry.js` (110): `renderEntry` 5 · Blatt (`fullOf` 28, `setBody` 29, `markMt` 35, `bodyText` 36, `tidyBody` 47) · Beim Schreiben (`WS` 57, `toggleW` 59, `loadImp` 61, `AID` 62, `paintImp` 73, `fitImp` 86, `fitImpSmall` 91, `impNext` 99) · Anrede `greetWord` 65, `acceptGreet` 66 · `yearAgo` 107 · `haptic` 109
 - `save.js` (225): `writeAids` 3, `draftFor` 23, `saveMark` 56, `onEdit` 64, `syncTrash` 80, `saveCur` 85, `saveEntry` 88 · Entwurf-Rettung: `keepDraft` 32, `dropDraft` 33, `restoreDraft` 34, `showFull` 45 · Papierkorb: `splitEntries` 124, `trashEntry` 125, `trashEmpty` 134, `restoreEntry` 142, `purgeTrash` 150, `renderTrash` 156 · `renderHomeSoon` 163, `openEntry` 164, `openEntryById` 165, `openDay` 166, `newEntry` 172, `navNeighbour` 179, `adjacentOf` 183, `adjacent` 190, `deskFade` 197, `switchEntry` 213
@@ -108,6 +108,7 @@ Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zei
 - `writeAids` – save.js:3 – setzt Tagesimpuls und Erinnerung „Heute vor einem Jahr“ auf das neue Blatt
 - `deskSearch` – nav.js:255 – Suchfeld wächst aus der Lupe, Kopf bleibt sichtbar (aktive Suche)
 - `renderSide` – side.js:16 – baut die Mac-Seitenleiste (Woche, Monat oder Jahr)
+- `yearLayout` – calendar.js:110 – Monate ⇄ Übersicht: spielt die vorgebauten WAAPI-Animationen (`yearFlyPlan`/`yearFlyAnims`) der sichtbaren Ebene ab, Umkehr per `reverse`, Ende in `yearFlyEnd`
 - `renderHomeMonth` – home.js:236 – Monat als Startseite (drei Felder vorher, jetzt, nachher)
 - `updateYearLine` – home.js:199 – setzt den kupfernen Jahresstand (`--yp`)
 - `yMonthShow` / `yMonthLink` – home.js:222 / 227 – Monatsabschnitt der Jahreslinie: Wechsel per Gleiten, Kopplung an die Scrollposition

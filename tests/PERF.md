@@ -118,3 +118,89 @@ Runde 2, Befunde (Hauptfaden getrennt von Raster: Spalte „Main-Aufgaben“ = R
 - Monat aus-/einfahren: Nachbarfelder (`.mpanel` 1 und 3) folgen `--p` erst 160 ms nach der Bewegung (`--ps` auf #weektrack); Stil im rAF 7-16 → ~3-6 ms bei 4×.
 - Jahr: Einflug/Abflug je Monatsgruppe (`.ymg`, 12 Übergänge statt 365); längstes Bild iPhone 233 → ~50-80 ms, Mac 183 → ~35-50 ms; Layerize 15-25 → 8-12 ms.
 - Nicht erreicht: 1. Bild Jahr (iPhone ~350 ms, Mac ~600 ms bei 4×): neu erzeugte/gestylte 365 Tage und zwei erzwungene Stil-/Layout-Durchläufe in zInit/zoomVars/yearGeo (Messen der Geometrie vor der Bewegung); Hauptfaden-Aufgaben bleiben bei 16-22 ms (Layerize ~7 ms für ~150 Tagespunkt-Ebenen der Monatswelle bei 4× = ~2 ms real).
+
+## Jahr: Monate ⇄ Übersicht (30.11.2026, Stromsparmodus)
+
+`node tests/perf.mjs Jahr --comp [--rate=6]`. 6× Drosselung stellt den Stromsparmodus nach. Neue Spalte „Kompositor“ (`--comp`): gezeichnete Bilder
+(DrawFrame) zwischen erstem Bild und Ende der Bewegung – zeigt, ob die Bewegung selbst läuft, auch wenn der Hauptfaden hängt (headless rastert
+in Software, daher absolut niedrig). Ablauf „(Finger/Zeiger vorher auf dem Knopf)“: `pointerover` 120 ms (iPhone) bzw. 300 ms (Mac) vor dem Klick.
+
+Ursache vorher: der Wechsel lief als CSS-Übergänge auf ~1400 (iPhone) bzw. ~4400 (Mac: alle drei Jahresfelder der Seitenleiste, auch die unsichtbaren
+Nachbarjahre) Eigenschaften – je Tag translate + scale, dazu color/background-color/box-shadow (Hauptfaden: jedes Bild Stil + Neuzeichnen
+von 365 Kompositor-Ebenen). Das erste Bild brauchte am Mac 1,2–2,1 s, also länger als die ganze Bewegung (Kompositor-Bilder 0 = die Tage springen).
+Nachher: nur die sichtbare Ebene, nur transform/opacity per WAAPI, Animationen im Leerlauf vorgebaut (Klick = `play()`), Grundlage wechselt erst
+am Ende in einem Schritt, Ring um heute als Überblendung statt box-shadow, Schalter-Schrift per opacity statt color, Monatsnamen per transform.
+
+### VORHER (Commit 892ef5a), 4×
+
+| Ablauf | Gerät | Richtung | Layout (L) / Stil (S) nach 1. Bild | längstes Bild ms | Bilder > 16,7 ms | Main-Aufgaben > 16 ms / längste ms | 1. Bild ms (Handler / Stil / Layout) | Kompositor: Bilder / Lücken > 20 ms / längste ms |
+|---|---|---|---|---|---|---|---|---|
+| Jahresübersicht auf / zu | iPhone | auf | 27 / 30 | 66,7 | 15 | 25 / 57,6 | 319,5 (191,2 / 222,2 / 11,3) | 40 / 18 / 33,3 |
+| Jahresübersicht auf / zu | iPhone | zu | 27 / 30 | 116,7 | 14 | 23 / 113,1 | 180,8 (21 / 102,1 / 9,6) | 38 / 19 / 111,8 |
+| Jahresübersicht auf / zu | Mac | Tab Jahr | 13 / 45 | 33,4 | 4 | 19 / 198,5 | 346,9 (304,7 / 232,9 / 47,7) | 39 / 7 / 30,3 |
+| Jahresübersicht auf / zu | Mac | Tab Monat | 7 / 36 | 116,7 | 8 | 13 / 117,4 | 314,9 (255,7 / 177,4 / 53,5) | 35 / 11 / 94 |
+| Jahr Monate ⇄ Übersicht | iPhone | Übersicht | 1 / 4 | 266,7 | 4 | 7 / 305 | 351,4 (3,8 / 152,7 / 5,5) | 33 / 7 / 29,8 |
+| Jahr Monate ⇄ Übersicht | iPhone | Monate | 1 / 6 | 283,2 | 5 | 8 / 259,6 | 365,1 (2,9 / 173,1 / 7,5) | 33 / 10 / 29,7 |
+| Jahr Monate ⇄ Übersicht | Mac | Übersicht | 0 / 0 | 0 | 0 | 2 / 263,9 | 1206,1 (2,2 / 680,3 / 9,6) | 0 / 0 / 0 |
+| Jahr Monate ⇄ Übersicht | Mac | Monate | 0 / 0 | 0 | 0 | 1 / 81,9 | 1295,8 (2,2 / 493,8 / 9,2) | 0 / 0 / 0 |
+| Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf) | iPhone | Übersicht | 1 / 5 | 250 | 5 | 7 / 231,4 | 440,2 (2,7 / 240,4 / 4,6) | 26 / 10 / 31,7 |
+| Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf) | iPhone | Monate | 1 / 5 | 266,6 | 5 | 8 / 261,5 | 333 (2,9 / 146,1 / 5,5) | 35 / 11 / 32,2 |
+| Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf) | Mac | Übersicht | 0 / 0 | 0 | 0 | 1 / 55,3 | 1194,3 (2,3 / 658 / 10,2) | 0 / 0 / 0 |
+| Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf) | Mac | Monate | 0 / 0 | 0 | 0 | 3 / 86,8 | 1240,3 (3,6 / 462,8 / 7,6) | 0 / 0 / 0 |
+
+### NACHHER, 4×
+
+| Ablauf | Gerät | Richtung | Layout (L) / Stil (S) nach 1. Bild | längstes Bild ms | Bilder > 16,7 ms | Main-Aufgaben > 16 ms / längste ms | 1. Bild ms (Handler / Stil / Layout) | Kompositor: Bilder / Lücken > 20 ms / längste ms |
+|---|---|---|---|---|---|---|---|---|
+| Jahresübersicht auf / zu | iPhone | auf | 20 / 21 | 150 | 16 | 20 / 104,2 | 379,2 (212,5 / 283,6 / 12,6) | 36 / 13 / 61 |
+| Jahresübersicht auf / zu | iPhone | zu | 23 / 25 | 133,3 | 15 | 22 / 132,6 | 193,2 (22,8 / 80,5 / 15,4) | 38 / 18 / 100,9 |
+| Jahresübersicht auf / zu | Mac | Tab Jahr | 12 / 40 | 83,4 | 12 | 29 / 201,7 | 452,2 (382,3 / 287,2 / 67) | 33 / 12 / 37,6 |
+| Jahresübersicht auf / zu | Mac | Tab Monat | 7 / 32 | 166,6 | 10 | 23 / 159,2 | 377,6 (296,1 / 186,5 / 57,7) | 35 / 14 / 76,9 |
+| Jahr Monate ⇄ Übersicht | iPhone | Übersicht | 1 / 9 | 233,2 | 9 | 11 / 515,8 | 379,9 (29,2 / 45 / 42,2) | 25 / 9 / 36 |
+| Jahr Monate ⇄ Übersicht | iPhone | Monate | 1 / 6 | 300,1 | 6 | 9 / 337,9 | 220,5 (17,8 / 28,7 / 6,6) | 35 / 10 / 44,7 |
+| Jahr Monate ⇄ Übersicht | Mac | Übersicht | 2 / 10 | 183,3 | 10 | 13 / 181,1 | 259,7 (18,6 / 37,4 / 31,4) | 36 / 5 / 24 |
+| Jahr Monate ⇄ Übersicht | Mac | Monate | 1 / 7 | 316,7 | 7 | 11 / 266,7 | 283,7 (23,1 / 30,7 / 6,7) | 31 / 9 / 71,7 |
+| Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf) | iPhone | Übersicht | 1 / 12 | 250 | 11 | 18 / 242,2 | 185,8 (19,9 / 41,6 / 2) | 32 / 11 / 71,3 |
+| Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf) | iPhone | Monate | 2 / 11 | 200 | 11 | 14 / 231,1 | 174,8 (14 / 35 / 2,4) | 33 / 8 / 69,8 |
+| Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf) | Mac | Übersicht | 1 / 8 | 266,7 | 7 | 15 / 313,4 | 260,1 (16,6 / 91,1 / 3,3) | 25 / 12 / 65,6 |
+| Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf) | Mac | Monate | 1 / 10 | 200 | 10 | 12 / 242,5 | 197,5 (13,1 / 31,9 / 9,6) | 29 / 6 / 82,3 |
+
+### VORHER (Commit 892ef5a), 6×
+
+| Ablauf | Gerät | Richtung | Layout (L) / Stil (S) nach 1. Bild | längstes Bild ms | Bilder > 16,7 ms | Main-Aufgaben > 16 ms / längste ms | 1. Bild ms (Handler / Stil / Layout) | Kompositor: Bilder / Lücken > 20 ms / längste ms |
+|---|---|---|---|---|---|---|---|---|
+| Jahresübersicht auf / zu | iPhone | auf | 19 / 20 | 100 | 17 | 19 / 78,6 | 447,8 (240,2 / 318,4 / 18,5) | 32 / 16 / 32,7 |
+| Jahresübersicht auf / zu | iPhone | zu | 20 / 21 | 183,3 | 15 | 20 / 191,8 | 322,7 (25,7 / 203,9 / 17,8) | 35 / 14 / 114,2 |
+| Jahresübersicht auf / zu | Mac | Tab Jahr | 12 / 39 | 50 | 14 | 31 / 271,8 | 685,4 (610 / 518,7 / 89,4) | 19 / 11 / 32,8 |
+| Jahresübersicht auf / zu | Mac | Tab Monat | 6 / 36 | 150 | 14 | 20 / 160,5 | 451,4 (377,7 / 237,7 / 92,9) | 33 / 16 / 31,9 |
+| Jahr Monate ⇄ Übersicht | iPhone | Übersicht | 0 / 2 | 350 | 2 | 5 / 338,3 | 521,3 (2,8 / 277 / 12,2) | 22 / 10 / 24,4 |
+| Jahr Monate ⇄ Übersicht | iPhone | Monate | 0 / 3 | 449,9 | 3 | 6 / 397,4 | 501,6 (4,3 / 184,1 / 8,3) | 25 / 5 / 34,8 |
+| Jahr Monate ⇄ Übersicht | Mac | Übersicht | 0 / 0 | 0 | 0 | 1 / 54,8 | 1842,3 (5 / 977,5 / 24) | 0 / 0 / 0 |
+| Jahr Monate ⇄ Übersicht | Mac | Monate | 0 / 0 | 0 | 0 | 0 / 1,6 | 1810,5 (4 / 521,7 / 15,4) | 0 / 0 / 0 |
+| Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf) | iPhone | Übersicht | 0 / 2 | 233,3 | 2 | 5 / 327,6 | 600,5 (3,9 / 284 / 7,7) | 19 / 4 / 29,5 |
+| Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf) | iPhone | Monate | 0 / 3 | 250 | 2 | 5 / 447,8 | 562,6 (6,1 / 254,7 / 8,8) | 21 / 6 / 29,9 |
+| Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf) | Mac | Übersicht | 0 / 0 | 0 | 0 | 1 / 163,2 | 2111,1 (7,5 / 1018,3 / 16,2) | 0 / 0 / 0 |
+| Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf) | Mac | Monate | 0 / 0 | 0 | 0 | 2 / 52,1 | 2090,3 (8,9 / 838,9 / 19,4) | 0 / 0 / 0 |
+
+### NACHHER, 6×
+
+| Ablauf | Gerät | Richtung | Layout (L) / Stil (S) nach 1. Bild | längstes Bild ms | Bilder > 16,7 ms | Main-Aufgaben > 16 ms / längste ms | 1. Bild ms (Handler / Stil / Layout) | Kompositor: Bilder / Lücken > 20 ms / längste ms |
+|---|---|---|---|---|---|---|---|---|
+| Jahresübersicht auf / zu | iPhone | auf | 16 / 17 | 116,7 | 15 | 15 / 140,2 | 681,7 (394,3 / 472,2 / 24,7) | 17 / 12 / 81,6 |
+| Jahresübersicht auf / zu | iPhone | zu | 14 / 15 | 233,3 | 11 | 15 / 310,7 | 337,7 (47,7 / 241 / 18,5) | 32 / 12 / 146,9 |
+| Jahresübersicht auf / zu | Mac | Tab Jahr | 11 / 38 | 99,9 | 18 | 27 / 346,8 | 653,2 (541,4 / 410,1 / 83,8) | 19 / 8 / 30,7 |
+| Jahresübersicht auf / zu | Mac | Tab Monat | 6 / 24 | 183,4 | 13 | 20 / 181,9 | 507,1 (389,8 / 216,7 / 129,1) | 30 / 12 / 33,6 |
+| Jahr Monate ⇄ Übersicht | iPhone | Übersicht | 1 / 6 | 183,3 | 6 | 9 / 188,9 | 457,1 (26,3 / 46,4 / 44) | 24 / 5 / 35,3 |
+| Jahr Monate ⇄ Übersicht | iPhone | Monate | 1 / 4 | 266,8 | 3 | 15 / 293,6 | 335,8 (38,6 / 49,3 / 6,5) | 28 / 8 / 40,1 |
+| Jahr Monate ⇄ Übersicht | Mac | Übersicht | 1 / 6 | 183,3 | 6 | 8 / 428,8 | 368,1 (29,4 / 45,1 / 47,5) | 30 / 4 / 28,3 |
+| Jahr Monate ⇄ Übersicht | Mac | Monate | 0 / 4 | 350 | 3 | 14 / 557,6 | 441,1 (50,9 / 66,6 / 8,3) | 20 / 5 / 45 |
+| Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf) | iPhone | Übersicht | 1 / 6 | 416,7 | 6 | 17 / 421,9 | 303 (68,3 / 52,9 / 4,3) | 20 / 9 / 98,7 |
+| Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf) | iPhone | Monate | 1 / 6 | 300 | 5 | 8 / 331 | 292,1 (44,8 / 54,9 / 3) | 30 / 12 / 34,2 |
+| Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf) | Mac | Übersicht | 1 / 7 | 166,8 | 7 | 12 / 325,4 | 412,8 (71,1 / 59,4 / 9,4) | 30 / 9 / 45,8 |
+| Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf) | Mac | Monate | 1 / 6 | 233,3 | 5 | 8 / 288,9 | 342,4 (31 / 50,8 / 12,6) | 28 / 9 / 111,8 |
+
+Befund: 1. Bild Mac 1,2–1,3 s → 0,2–0,28 s (4×) bzw. 1,8–2,1 s → 0,34–0,44 s (6×); iPhone 0,33–0,44 s → 0,18–0,38 s (4×) bzw. 0,5–0,6 s → 0,29–0,46 s (6×);
+Stil im 1. Bild 150–1000 ms → 30–90 ms; Kompositor zeichnet am Mac jetzt während der Bewegung (0 → 25–36 Bilder). Verbleibend (nur Chrome/headless):
+Chrome rechnet bei jedem Hauptbild den Stil aller 747 animierten Elemente (~30 ms bei 4×) – im Ablauf ausgelöst vor allem durch die rAF-Messschleife selbst;
+ohne Messschleife nur noch 3–5 Hauptbilder je Wechsel. Am Ende eine Aufräum-Aufgabe (Klassenwechsel + 747 Ebenen weg), wenn nichts mehr läuft.
+Nicht gemessen: Safari/WebKit (kein WebKit im Container; perf.mjs braucht Chrome). Am Mac: Safari im Stromsparmodus von Hand ansehen, Funktion mit `BROWSER=webkit node tests/run.mjs Jahr`.

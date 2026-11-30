@@ -1,5 +1,5 @@
-// Messung „Messen statt schätzen“: node tests/perf.mjs [Filter] [--stack] [--json]
-// Playwright headless Chrome, CPU 4× gedrosselt, Bewegung an (reducedMotion aus), 45 Einträge über 3 Monate, je Ablauf 3 Wiederholungen.
+// Messung „Messen statt schätzen“: node tests/perf.mjs [Filter] [--stack] [--rate=6] [--comp]
+// Playwright headless Chrome, CPU 4× gedrosselt (--rate=6 stellt Stromsparmodus nach), Bewegung an (reducedMotion aus), 45 Einträge über 3 Monate, je Ablauf 3 Wiederholungen.
 // Je Richtung (hin / zurück) ein Messfenster = Dauer der Bewegung + 100 ms. Ausgabe: Markdown-Tabelle (stdout) und tests/PERF.md (Abschnitt „Aktuell“ wird ersetzt;
 // mit --save=vorher bzw. --save=nachher wird der gleichnamige Abschnitt geschrieben).
 //  · Layouts nach 1. Bild: Trace-Ereignisse „Layout“ (L) und „UpdateLayoutTree“ (S, Stil) NACH dem Ende des ersten Commit nach dem Auslöser
@@ -11,7 +11,8 @@ import { startServer } from './server.mjs';
 import { launch, shutdown, open, seed } from './helpers.mjs';
 
 const args = process.argv.slice(2), FILTER = args.find((a) => !a.startsWith('--')) || '', STACK = args.includes('--stack');
-const SAVE = (args.find((a) => a.startsWith('--save=')) || '').slice(7), REPS = 3, OUT = new URL('./PERF.md', import.meta.url).pathname;
+const COMP = args.includes('--comp'); // zusätzlich Kompositor-Bilder (DrawFrame) während der Bewegung: zeigt, ob die Bewegung selbst flüssig bleibt, auch wenn der Hauptfaden hängt
+const SAVE = (args.find((a) => a.startsWith('--save=')) || '').slice(7), REPS = 3, RATE = +((args.find((a) => a.startsWith('--rate=')) || '').slice(7) || 4), OUT = new URL('./PERF.md', import.meta.url).pathname;
 
 const entries = (today) => { // 45 Einträge, alle 2 Tage rückwärts ab heute (~ 3 Monate), Titel/Texte unterschiedlich lang
   const t = new Date(today + 'T12:00:00'), L = ['Heute war ein ruhiger Tag am Deich und ich habe viel nachgedacht.', 'Danach gab es Tee.', 'Noch ein Eintrag.', 'Lange Zeile über das Wetter, den Wind, die Boote im Hafen und was sonst noch so war an diesem Tag, damit die Karte zwei Zeilen braucht.'];
@@ -19,9 +20,11 @@ const entries = (today) => { // 45 Einträge, alle 2 Tage rückwärts ab heute (
     return { id: 'p' + i, date: k, title: ['Liebe Anna', 'Guten Morgen.', 'Am Deich', 'Notizen'][i % 4] + ' ' + i, text: L[i % 4] }; });
 };
 const click = (sel) => `const b=document.querySelector(${JSON.stringify(sel)}); b.click();`;
+const seg = (l) => `[...document.querySelectorAll('[data-act="ylayout"][data-l="${l}"]')].find((b)=>b.getBoundingClientRect().width>0).click();`; // sichtbarer Umschalter Monate | Übersicht
+const hover = `const b=[...document.querySelectorAll('.yseg')].find((x)=>x.getBoundingClientRect().width>0); b && b.dispatchEvent(new PointerEvent('pointerover',{bubbles:true}));`; // Zeiger kommt über den Schalter
 const rowAt = `const rs=[...document.querySelectorAll('#list .row')].filter((r)=>{const q=r.getBoundingClientRect();return q.top>260&&q.bottom<700;}); const r=rs[0]; r.click();`;
 const P = { iPhone: 'iPhone', Mac: 'Mac' };
-// Ablauf: { n, dev, setup (Seite-JS, async), a: [Code, ms, Name], b: [Code, ms, Name], pre (optional, vor jeder Wiederholung hin) }
+// Ablauf: { n, dev, setup (Seite-JS, async), a: [Code, ms, Name], b: [Code, ms, Name], pre: [Code, ms] (optional, vor jeder Richtung, z. B. Zeiger über dem Knopf) }
 const SC = [
   { n: 'Leerlauf (Vergleich, nichts passiert)', dev: P.Mac, a: ['', 700, 'ruhig'], b: ['', 700, 'ruhig'] },
   { n: 'Leerlauf (Vergleich, nichts passiert)', dev: P.iPhone, a: ['', 700, 'ruhig'], b: ['', 700, 'ruhig'] },
@@ -33,6 +36,10 @@ const SC = [
   { n: 'Monat wechseln', dev: P.Mac, setup: `document.getElementById('scMonth').click(); await new Promise((r)=>setTimeout(r,900));`, a: [click('[data-act="sideshift"][data-dir="-1"]'), 800, 'zurück'], b: [click('[data-act="sideshift"][data-dir="1"]'), 800, 'vor'] },
   { n: 'Jahresübersicht auf / zu', dev: P.iPhone, a: [click('.calbtn'), 1000, 'auf'], b: [click('.calbtn'), 1000, 'zu'] },
   { n: 'Jahresübersicht auf / zu', dev: P.Mac, setup: `document.getElementById('scMonth').click(); await new Promise((r)=>setTimeout(r,900));`, a: [click('#scYear'), 1000, 'Tab Jahr'], b: [click('#scMonth'), 1000, 'Tab Monat'] },
+  { n: 'Jahr Monate ⇄ Übersicht', dev: P.iPhone, setup: `document.querySelector('.calbtn').click(); await new Promise((r)=>setTimeout(r,1400));`, a: [seg('overview'), 950, 'Übersicht'], b: [seg('months'), 950, 'Monate'] },
+  { n: 'Jahr Monate ⇄ Übersicht', dev: P.Mac, setup: `document.getElementById('scYear').click(); await new Promise((r)=>setTimeout(r,1400));`, a: [seg('overview'), 950, 'Übersicht'], b: [seg('months'), 950, 'Monate'] },
+  { n: 'Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf)', dev: P.iPhone, pre: [hover, 120], setup: `document.querySelector('.calbtn').click(); await new Promise((r)=>setTimeout(r,1400));`, a: [seg('overview'), 950, 'Übersicht'], b: [seg('months'), 950, 'Monate'] },
+  { n: 'Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf)', dev: P.Mac, pre: [hover, 300], setup: `document.getElementById('scYear').click(); await new Promise((r)=>setTimeout(r,1400));`, a: [seg('overview'), 950, 'Übersicht'], b: [seg('months'), 950, 'Monate'] },
   { n: 'Suche auf / zu', dev: P.iPhone, a: [`const b=[...document.querySelectorAll('[data-act="search"]')].find((x)=>x.getBoundingClientRect().width>0); b.click();`, 650, 'auf'], b: [`const b=[...document.querySelectorAll('[data-act="search"]')].find((x)=>x.getBoundingClientRect().width>0); b.click();`, 650, 'zu'] },
   { n: 'Suche auf / zu', dev: P.Mac, a: [click('#searchBtn'), 650, 'auf'], b: [click('#searchBtn'), 650, 'zu'] },
   { n: 'Einstellungen auf / zu', dev: P.iPhone, a: [click('[data-act="settings"]'), 650, 'auf'], b: [`document.querySelector('#settings [data-act="back"], #settings .floatbtn').click();`, 650, 'zu'] },
@@ -49,10 +56,10 @@ for (const sc of SC) {
   await seed(page, entries(await page.evaluate(() => keyOf(today())))); await page.waitForTimeout(3000);
   if (process.env.INJECT) await page.addStyleTag({ content: process.env.INJECT }); // Experiment: CSS zusätzlich einspielen
   if (sc.setup) { await page.evaluate(`(async()=>{${sc.setup}})()`); await page.waitForTimeout(2500); }
-  const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });
   await page.evaluate(() => { window.__f = []; window.__on = false; let last = 0; const tick = (t) => { if (window.__on && last) window.__f.push([t, t - last]); last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
   const events = []; cdp.on('Tracing.dataCollected', (d) => events.push(...d.value));
-  const cats = ['devtools.timeline', 'blink.user_timing', 'disabled-by-default-devtools.timeline'].concat(STACK ? ['disabled-by-default-devtools.timeline.stack', 'devtools.timeline.invalidationTracking'] : []);
+  const cats = ['devtools.timeline', 'blink.user_timing', 'disabled-by-default-devtools.timeline', 'disabled-by-default-devtools.timeline.frame'].concat(STACK ? ['disabled-by-default-devtools.timeline.stack', 'devtools.timeline.invalidationTracking'] : []);
   const agg = {};
   for (let rep = 0; rep < REPS; rep++) {
     events.length = 0;
@@ -61,10 +68,11 @@ for (const sc of SC) {
     const frames = {};
     for (const [key, [code, ms, name]] of [['a', sc.a], ['b', sc.b]]) {
       const tag = key + rep;
+      if (sc.pre) { await page.evaluate(sc.pre[0]); await page.waitForTimeout(sc.pre[1]); } // z. B. Zeiger über dem Knopf (Mac) bzw. Finger auf dem Knopf vor dem Loslassen (iPhone)
       const [p0, hand] = await page.evaluate(({ code, tag }) => { window.__f = []; window.__on = true; performance.mark(tag + '-start'); const p0 = performance.now();
         new Function(code)(); return [p0, performance.now() - p0]; }, { code, tag });
       await page.waitForTimeout(ms + 100);
-      frames[tag] = { p0, hand, fr: await page.evaluate((t) => { window.__on = false; performance.mark(t + '-end'); return window.__f.slice(); }, tag), name, key };
+      frames[tag] = { p0, hand, ms: ms + 100, fr: await page.evaluate((t) => { window.__on = false; performance.mark(t + '-end'); return window.__f.slice(); }, tag), name, key };
       await page.waitForTimeout(700);
     }
     await cdp.send('Tracing.end'); await done;
@@ -80,8 +88,10 @@ for (const sc of SC) {
       const toPage = (ts) => F.p0 + (ts - T0) / 1000, fcP = toPage(fcEnd);
       const gaps = F.fr.filter(([t, g]) => t - g >= fcP).map((x) => x[1]);
       const tasks = post.filter((e) => e.name === 'RunTask').map((e) => e.dur / 1000);
+      const T2 = T0 + (F.ms - 100) * 1000, dfs = events.filter((e) => e.name === 'DrawFrame' && e.ts >= fcEnd && e.ts <= T2).map((e) => e.ts).sort((x, y) => x - y); // Kompositor: gezeichnete Bilder während der Bewegung
+      const dgap = dfs.slice(1).map((t, i) => (t - dfs[i]) / 1000);
       const r = { L: lay.length, S: sty.length, lay: Math.max(0, ...lay.map((e) => e.dur / 1000)), longest: Math.max(0, ...gaps), over: gaps.filter((g) => g > 17.5).length, task: Math.max(0, ...tasks), tover: tasks.filter((t) => t > 16).length,
-        first: (fcEnd - T0) / 1000, hand: F.hand, fS: sum(pre, 'UpdateLayoutTree'), fL: sum(pre, 'Layout') };
+        first: (fcEnd - T0) / 1000, hand: F.hand, cg: Math.max(0, ...dgap), cn: dgap.filter((g) => g > 20).length, cf: dfs.length, fS: sum(pre, 'UpdateLayoutTree'), fL: sum(pre, 'Layout') };
       if (STACK) { // Ursache je spätem Layout: umschließende JS-Ereignisse (FunctionCall/Timer/rAF) samt Installationsstelle des Timers
         const fr = (d) => ((d && d.stackTrace) || []).slice(0, 3).map((s) => s.functionName + ':' + s.url.split('/').pop() + ':' + s.lineNumber).join(' < ');
         const tin = new Map(events.filter((e) => e.name === 'TimerInstall').map((e) => [e.args.data.timerId, fr(e.args.data) + ' (' + e.args.data.timeout + 'ms)']));
@@ -102,13 +112,13 @@ for (const sc of SC) {
     }
   }
   for (const k of ['a', 'b']) { const a = agg[k]; if (!a) continue; const R = a.runs, mx = (f) => Math.max(...R.map((x) => x[f]));
-    results.push({ n: sc.n, dev: sc.dev, dir: a.name, L: mx('L'), S: mx('S'), longest: mx('longest'), over: mx('over'), task: mx('task'), tover: mx('tover'), first: mx('first'), hand: mx('hand'), fS: mx('fS'), fL: mx('fL'), late: R.flatMap((x) => x.late || []) }); }
+    results.push({ n: sc.n, dev: sc.dev, dir: a.name, L: mx('L'), S: mx('S'), longest: mx('longest'), over: mx('over'), task: mx('task'), tover: mx('tover'), first: mx('first'), hand: mx('hand'), fS: mx('fS'), fL: mx('fL'), cg: mx('cg'), cn: mx('cn'), cf: Math.min(...R.map((x) => x.cf)), late: R.flatMap((x) => x.late || []) }); }
   if (env.errors.length) notes.push(sc.n + ' ' + sc.dev + ': Konsolenfehler ' + env.errors.join(' | '));
   await ctx.close();
 }
 await shutdown(); srv.close();
-const head = '| Ablauf | Gerät | Richtung | Layout (L) / Stil (S) nach 1. Bild | längstes Bild ms | Bilder > 16,7 ms | Main-Aufgaben > 16 ms / längste ms | 1. Bild ms (Handler / Stil / Layout) |\n|---|---|---|---|---|---|---|---|\n';
-const table = head + results.map((r) => `| ${r.n} | ${r.dev} | ${r.dir} | ${r.L} / ${r.S} | ${f1(r.longest)} | ${r.over} | ${r.tover} / ${f1(r.task)} | ${f1(r.first)} (${f1(r.hand)} / ${f1(r.fS)} / ${f1(r.fL)}) |`).join('\n') + '\n';
+const head = '| Ablauf | Gerät | Richtung | Layout (L) / Stil (S) nach 1. Bild | längstes Bild ms | Bilder > 16,7 ms | Main-Aufgaben > 16 ms / längste ms | 1. Bild ms (Handler / Stil / Layout) |' + (COMP ? ' Kompositor: Bilder / Lücken > 20 ms / längste ms |' : '') + '\n|---|---|---|---|---|---|---|---|' + (COMP ? '---|' : '') + '\n';
+const table = head + results.map((r) => `| ${r.n} | ${r.dev} | ${r.dir} | ${r.L} / ${r.S} | ${f1(r.longest)} | ${r.over} | ${r.tover} / ${f1(r.task)} | ${f1(r.first)} (${f1(r.hand)} / ${f1(r.fS)} / ${f1(r.fL)}) |` + (COMP ? ` ${r.cf} / ${r.cn} / ${f1(r.cg)} |` : '')).join('\n') + '\n';
 console.log(table); if (notes.length) console.log(notes.join('\n'));
 if (STACK) for (const r of results) if (r.late.length) console.log('## ' + r.n + ' ' + r.dev + ' ' + r.dir + '\n' + r.late.slice(0, 40).join('\n'));
 if (SAVE && !FILTER) {
