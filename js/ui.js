@@ -395,11 +395,11 @@ function sideJump(next, manual, after) { // zu einem Zeitraum gleiten; der Zieli
   sideMove(dir, next, 460, after);
 }
 function scrollListTo(id, gentle) { // Wischen/Pfeile: Eintrag wandert nach oben; Klick: nur nachführen, wenn er nicht ganz sichtbar ist
-  if (!isDesktop() || !id) return; const L = $('list'), pad = 0;
+  if (!isDesktop() || !id) return; const L = $('list'), tc = L.querySelector('.row.todaycard'), pad = tc ? tc.offsetHeight + 8 : 0; // feste Heute-Karte oben: Eintrag landet darunter, nicht dahinter
   const row = L.querySelector('.row[data-id="' + CSS.escape(id) + '"]'); if (!row) return;
   let target;
   if (gentle) {
-    const top = row.offsetTop - pad, bottom = row.offsetTop + row.offsetHeight + pad - L.clientHeight;
+    const top = row.offsetTop - pad, bottom = row.offsetTop + row.offsetHeight - L.clientHeight;
     if (L.scrollTop > top) target = top; else if (L.scrollTop < bottom) target = bottom; else return;
   } else {
     const prev = row.previousElementSibling;
