@@ -350,9 +350,41 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
       if (x >= 1) { anim = null; return; } anim = requestAnimationFrame(step); };
     anim = requestAnimationFrame(step);
   }
+  /* Seiten im Vollbild (premium-8): statt das Papier nachzuschieben, blättert die volle Seite wie bei einem Block nach oben weg.
+     Die neue Seite beginnt mit der Zeile, in der gerade geschrieben wird – der Text rückt beim Schreiben nie Zeile für Zeile.
+     Bewegt wird nur eine Kopie der alten Seite (transform/opacity, Kompositor) – auch im Stromsparmodus flüssig. */
+  let turning = null;
+  function turn(b) {
+    const vr = v.getBoundingClientRect(), lim = vr.bottom - Math.max(84, vr.height * 0.11);
+    if (b <= lim) return;
+    const lh = parseFloat(getComputedStyle($('eBody')).lineHeight) || 32, topPad = 108; // Zeile beginnt direkt unter dem oberen Papierrand (105px) – auch die Unterlängen der Vorzeile bleiben verdeckt
+    const old = v.scrollTop, want = Math.round(old + (b - lh * 0.8) - (vr.top + topPad)); // b = Unterkante der Schrift, die Zeile beginnt ~0,8 Zeilenhöhen darüber
+    if (want <= old + lh) return;
+    if (turning) { turning.remove(); turning = null; }
+    const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let ov = null;
+    if (!rm && v.animate) {
+      ov = document.createElement('div'); ov.className = 'pageturn'; ov.setAttribute('aria-hidden', 'true');
+      const cl = $('entryInner').cloneNode(true); cl.removeAttribute('id');
+      cl.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id')); cl.querySelectorAll('[contenteditable]').forEach((n) => n.removeAttribute('contenteditable'));
+      cl.querySelectorAll('.ecaret,.pageturn').forEach((n) => n.remove());
+      cl.style.transform = 'translateY(' + (-old) + 'px)';
+      const sh = document.createElement('i'); sh.className = 'ptshade';
+      ov.append(cl, sh);
+    }
+    v.scrollTop = want;
+    if (!ov) return;
+    ov.style.top = v.scrollTop + 'px'; ov.style.height = v.clientHeight + 'px';
+    v.appendChild(ov); turning = ov;
+    const E = 'cubic-bezier(0.5, 0, 0.2, 1)';
+    const a = ov.animate([{ transform: 'perspective(2400px) rotateX(0deg)', opacity: 1 }, { opacity: 1, offset: 0.62 }, { transform: 'perspective(2400px) rotateX(-96deg)', opacity: 0 }], { duration: 900, easing: E });
+    ov.lastChild.animate([{ opacity: 0 }, { opacity: 0.6 }], { duration: 900, easing: 'ease-in' });
+    a.onfinish = () => { ov.remove(); if (turning === ov) turning = null; };
+  }
   function keep() {
     if (!isDesktop() || S.stack[S.stack.length - 1] !== 'entry') return;
     const b = caretBottom(); if (b == null) return;
+    if ($('app').classList.contains('a4')) { if (anim) { cancelAnimationFrame(anim); anim = null; } turn(b); return; } // Vollbild: in Seiten schreiben
     const vr = v.getBoundingClientRect(), hi = vr.top + vr.height * 0.7, rest = vr.top + vr.height * 0.42;
     if (anim && b > hi - 4) return; // hebt sich schon – nicht nachlegen, sonst ruckt es
     if (b > hi) { const want = Math.min(v.scrollHeight - v.clientHeight, v.scrollTop + (b - rest)); if (want > v.scrollTop + 2) glide(want); }

@@ -19,7 +19,7 @@ Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zei
 - `js/io.js` (260): ZIP lesen und schreiben (`crc32`, `makeZip`), Day-One-Import, Sicherung, Markdown-Export, Fehlerprotokoll, Info
 - `js/sync.js` (236): Abgleich mit GitHub (Sync, Zustandsanzeige `syncHint`, `applyRemote`)
 - `js/start.js` (33): Start (läuft zuletzt)
-- `sw.js` (42): Service Worker, Cache-Version `journal-v122` (Zeile 2), Dateiliste `SHELL` (Zeile 3)
+- `sw.js` (42): Service Worker, Cache-Version `journal-v123` (Zeile 2), Dateiliste `SHELL` (Zeile 3)
 - `impulse.json`: Tagesimpulse (im SW-Cache)
 - `tests/`: Playwright-Tests `run.mjs`, `t-*.mjs` (u. a. t-alltag, t-stoerfall, t-export, t-umbruch, t-woche, t-jahr, t-kopf, t-kontrast, t-anim), `shots.mjs` mit Bildern in `tests/shots/`, `perf.mjs` mit `PERF.md`, `ANIMATIONEN.md`, Hilfen `helpers.mjs`, `mock-github.mjs`, `server.mjs`
 
@@ -163,3 +163,12 @@ Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zei
 - sync.js: `flashSecured` entfernt
 - styles.css: `.dot` padding-top (Ziffern mittig im Ring), `.dot::after` bottom 17 %, `.scnav .yseg` 72px-Knöpfe + `translate` bei Heute
 - Tests: t-version (Versionen), t-feinschliff (Umschalt+Enter, leer getippt), t-alltag (Speichern unsichtbar, Offline-Hinweis; Mac-Tage ohne Drücken)
+
+## premium-8 (30.11.2026 abends)
+- index.html: `#todaySheet` (`.tsheet`/`.tsin`/`.tsbtn`) in `.scinner` unter `.scnav`; Einstellung „Begrüßung“
+- home.js: `renderHome` – `noToday`, Heute-Karte nur iPhone, `#todaySheet` am Mac
+- entry.js: `greetWord` = „Schön, dass du da bist.“, `acceptGreet` leer
+- save.js: `writeAids` Platzhalter immer „Was möchtest du festhalten?“
+- gestures.js: `typewriter` → im Vollbild `turn(b)` (Umblättern, `.pageturn`)
+- styles.css: Impuls `.iq`/`.isrc` (Kapitel-Motto), am Ende „S · premium-8“ (`.tsheet`, `.pageturn`, `#entry::before`, `.app.a4 .entry` 100vh); alte sticky `.todaycard` (Mac) entfernt
+- Tests: t-brief (Begrüßung nie Titel), t-kopf (Mac-Papierblatt), t-feinschliff (Seiten im Vollbild)

@@ -60,7 +60,9 @@ function renderHome() {
   }
   let head = '';
   if (S.dsearch && !q && !isDesktop() && S.entries.length) head = chipsHTML() + '<p class="qhint">Titel und Text werden durchsucht.</p>'; // iPhone: Vorschläge über der Liste
-  if (!S.dsearch && !S.byDate.has(keyOf(t))) head = todayCardHTML(t) + head; // heute noch nichts: Karte „Heute schreiben …“ oben (ohne data-id, zählt nirgends mit)
+  const noToday = !S.dsearch && !S.byDate.has(keyOf(t));
+  if (noToday && !isDesktop()) head = todayCardHTML(t) + head; // iPhone: Karte oben in der Liste
+  { const ts = $('todaySheet'); if (ts) ts.classList.toggle('off', !(noToday && isDesktop())); } // Mac (H8): Papierblatt unten im Kalender statt Karte in der Liste
   if (head + listHTML !== S.listHTML) {
     // P · Safari: Suche auf/zu ändert nur den Kopf der Liste (Heute-Karte ⇄ Vorschläge) – dann nur ihn tauschen statt alle Karten neu zu bauen (1. Bild im Tipp)
     if (listHTML === S.listBody && S.listHeadN != null && L.children.length >= S.listHeadN) {

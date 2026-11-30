@@ -9,7 +9,7 @@ function writeAids() {
   box.hidden = !(want && IMP); box.classList.toggle('wr', !empty); // beim Schreiben tritt der Impuls nur zurück (Farbe), die Lage bleibt
   if (!box.hidden && box.dataset.for !== e.created + '|' + impIdx()) paintImp();
   { const b = $('eBody'); if (fresh && empty && WS.greet) b.dataset.g = greetWord(); else delete b.dataset.g; }
-  $('eBody').dataset.ph = !box.hidden ? 'Oder einfach losschreiben …' : 'Was möchtest du festhalten?';
+  $('eBody').dataset.ph = 'Was möchtest du festhalten?';
 }
 const writeAidsSoon = writeAids;
 

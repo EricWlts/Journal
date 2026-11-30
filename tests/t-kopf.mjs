@@ -91,15 +91,19 @@ export default (test, h) => {
 
   test('Heute-Karte: da ohne heutigen Eintrag, weg mit; kein Plus-Kreis mehr', async ({ page, device }) => {
     await h.seed(page, fill(12, true)); await page.waitForTimeout(400);
-    ok(await page.locator('#list .todaycard').count() === 1, 'Heute-Karte fehlt');
-    ok(!(await page.locator('#list .todaycard[data-id]').count()), 'Karte hat data-id');
-    ok((await page.locator('#list .todaycard .ex').innerText()).startsWith('Heute schreiben'), 'Text falsch');
-    ok(await page.evaluate(() => { const bg = getComputedStyle(document.querySelector('#list .todaycard')).backgroundColor; if (innerWidth < 960) return bg === 'rgba(0, 0, 0, 0)';
-      const p = document.createElement('i'); p.style.color = 'var(--paper)'; document.body.appendChild(p); const pc = getComputedStyle(p).color; p.remove(); return bg === pc; }), 'Karte hat Füllton (Mac: nur Papierton, weil sie oben stehen bleibt)');
-    if (device === 'Mac') ok(await page.evaluate(() => getComputedStyle(document.querySelector('#list .todaycard')).position === 'sticky'), 'Mac: Heute-Karte bleibt nicht oben stehen');
+    if (device === 'iPhone') {
+      ok(await page.locator('#list .todaycard').count() === 1, 'Heute-Karte fehlt');
+      ok(!(await page.locator('#list .todaycard[data-id]').count()), 'Karte hat data-id');
+      ok((await page.locator('#list .todaycard .ex').innerText()).startsWith('Heute schreiben'), 'Text falsch');
+      ok(await page.evaluate(() => getComputedStyle(document.querySelector('#list .todaycard')).backgroundColor === 'rgba(0, 0, 0, 0)'), 'Karte hat Füllton');
+    } else { // Mac (H8): keine Karte in der Liste, sondern das Papierblatt unten im Kalender
+      ok(await page.locator('#list .todaycard').count() === 0, 'Mac: Heute-Karte noch in der Liste');
+      ok(await page.evaluate(() => { const t = document.getElementById('todaySheet'); return !t.classList.contains('off') && t.getBoundingClientRect().height > 40 && /Schön, dass du da bist/.test(t.textContent); }), 'Mac: Papierblatt im Kalender fehlt');
+    }
     ok(!(await page.locator('#homePlus, .fabwrap, .homeplus').count()), 'alter Plus-Kreis noch da');
-    await h.seed(page, fill(12, false)); await page.waitForTimeout(400);
+    await h.seed(page, fill(12, false)); await page.waitForTimeout(700);
     ok(await page.locator('#list .todaycard').count() === 0, 'Heute-Karte trotz heutigem Eintrag');
+    if (device === 'Mac') ok(await page.evaluate(() => document.getElementById('todaySheet').classList.contains('off') && document.getElementById('todaySheet').getBoundingClientRect().height < 1), 'Mac: Papierblatt trotz heutigem Eintrag');
   }, ['iPhone', 'Mac'], null, M);
 
   test('Kopf-Plus: sichtbar nur wenn Karte aus dem Bild oder heute ein Eintrag da ist; öffnet neues Blatt', async ({ page }) => {

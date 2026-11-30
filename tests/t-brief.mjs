@@ -28,22 +28,13 @@ export default (test, h) => {
 
   const at = async (page, hour) => { await page.evaluate((h) => { const D = Date, off = new D().setHours(h, 5, 0, 0) - D.now(); window.Date = class extends D { constructor(...a) { if (a.length) super(...a); else super(D.now() + off); } static now() { return D.now() + off; } }; }, hour); };
 
-  test('Brief: Vorschlag, Tab übernimmt', async ({ page, device }) => {
-    await at(page, 9); await page.evaluate(() => { WS.imp = false; writeAids(); }); await newEntryViaUI(page, device); await page.waitForTimeout(300); // ohne Tagesimpuls: der klappt beim ersten Inhalt ohnehin zusammen
-    const g = await page.evaluate(() => { const b = document.getElementById('eBody'); return { g: b.dataset.g, mt: b.classList.contains('mt'), c: getComputedStyle(b, '::before').content, fs: getComputedStyle(b, '::before').fontSize, op: getComputedStyle(b, '::before').opacity }; });
-    ok(g.g === 'Guten Morgen.' && g.mt && /Guten Morgen/.test(g.c), 'Vorschlag: ' + JSON.stringify(g));
-    const before = await page.evaluate(() => { const r = document.getElementById('eBody').firstChild.getBoundingClientRect(); return [r.left, r.top]; });
+  test('Brief: Begrüßung „Schön, dass du da bist.“ – wird nie zum Titel', async ({ page, device }) => {
+    await page.evaluate(() => { WS.imp = false; writeAids(); }); await newEntryViaUI(page, device); await page.waitForTimeout(300);
+    const g = await page.evaluate(() => { const b = document.getElementById('eBody'); return { g: b.dataset.g, mt: b.classList.contains('mt'), c: getComputedStyle(b, '::before').content, fs: getComputedStyle(b, '::before').fontSize }; });
+    ok(g.g === 'Schön, dass du da bist.' && g.mt && /Schön, dass du da bist/.test(g.c) && g.fs === (device === 'Mac' ? '30px' : '26px'), 'Begrüßung: ' + JSON.stringify(g));
     if (device === 'Mac') await page.keyboard.press('Tab'); else await page.locator('#eBody').tap({ position: { x: 40, y: 12 } });
     await page.waitForTimeout(300);
-    const r = await page.evaluate(() => ({ t: S.cur.title, x: S.cur.text, n: document.getElementById('eBody').children.length, mt: document.getElementById('eBody').classList.contains('mt'), pos: (() => { const r = document.getElementById('eBody').firstChild.getBoundingClientRect(); return [r.left, r.top]; })(), caret: getSelection().anchorNode === document.getElementById('eBody').children[1] || document.getElementById('eBody').children[1].contains(getSelection().anchorNode) }));
-    ok(r.t === 'Guten Morgen.' && r.x === '' && r.n === 2 && !r.mt && r.caret, 'übernommen: ' + JSON.stringify(r));
-    ok(Math.abs(r.pos[0] - before[0]) < .5 && Math.abs(r.pos[1] - before[1]) < .5, 'Anrede springt ' + before + ' -> ' + r.pos);
-    await page.keyboard.type('Wie geht es'); await page.waitForTimeout(300);
-    ok(await page.evaluate(() => S.cur.title === 'Guten Morgen.' && S.cur.text === 'Wie geht es'), 'Text nach Tab');
-  });
-
-  test('Brief: Zeitfenster der Anrede', async ({ page, device }) => {
-    for (const [hh, w] of [[13, 'Guten Tag.'], [22, 'Guten Abend.']]) { await at(page, hh); const v = await page.evaluate(() => greetWord()); ok(v === w, hh + ': ' + v); }
+    ok(await page.evaluate(() => !S.cur.title && !S.cur.id), 'Begrüßung wurde zum Titel: ' + await page.evaluate(() => S.cur.title));
   });
 
   test('Brief: Losschreiben ersetzt den Vorschlag', async ({ page, device }) => {

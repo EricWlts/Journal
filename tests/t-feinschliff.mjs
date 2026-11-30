@@ -59,10 +59,26 @@ export default (test, h) => {
     const id = await page.evaluate(() => S.cur.id); ok(id, 'Eintrag hat keine ID');
     ok(await page.evaluate((id) => !!document.querySelector('#list .row[data-id="' + id + '"]') || innerWidth < 960, id), 'Karte fehlt nach dem Schreiben (Mac)');
     await page.keyboard.press(device === 'Mac' ? 'Meta+a' : 'Control+a'); await page.keyboard.press('Control+a'); await page.keyboard.press('Backspace'); await page.waitForTimeout(900);
-    const r = await page.evaluate((id) => { renderHome(); return { row: !!document.querySelector('#list .row[data-id="' + id + '"]'), day: S.byDate.has(S.cur.date), today: !!document.querySelector('#list .todaycard') }; }, id);
+    const r = await page.evaluate((id) => { renderHome(); return { row: !!document.querySelector('#list .row[data-id="' + id + '"]'), day: S.byDate.has(S.cur.date), today: innerWidth < 960 ? !!document.querySelector('#list .todaycard') : !document.getElementById('todaySheet').classList.contains('off') }; }, id);
     ok(!r.row && !r.day, 'leerer Eintrag noch sichtbar: ' + JSON.stringify(r));
     ok(r.today, '„Heute schreiben …“ kommt nicht zurück');
   });
+
+  test('Feinschliff: Vollbild schreibt in Seiten – volle Seite blättert nach oben um (nur transform/opacity), Text rückt nie Zeile für Zeile', async ({ page }) => {
+    await page.keyboard.press('Control+n'); await page.waitForTimeout(900); await page.locator('#eBody').click();
+    await page.evaluate(() => { window.PT = []; const A = Element.prototype.animate; Element.prototype.animate = function (k, o) { if (this.classList && this.classList.contains('pageturn')) window.PT.push(Object.keys(Object.assign({}, ...k)).filter((x) => x !== 'offset' && x !== 'easing')); return A.call(this, k, o); };
+      window.ST = []; const v = document.getElementById('entry'); v.addEventListener('scroll', () => window.ST.push(v.scrollTop)); });
+    await page.keyboard.type('Ein stiller Abend', { delay: 20 }); await page.keyboard.press('Enter');
+    const t = 'Heute war ein ruhiger Tag, und ich habe lange darüber nachgedacht, wie wenig ich eigentlich über das weiß, was mich gerade beschäftigt. ';
+    for (let i = 0; i < 10; i++) { await page.keyboard.type(t, { delay: 4 }); if (i % 3 === 2) await page.keyboard.press('Enter'); }
+    await page.waitForTimeout(1200);
+    const r = await page.evaluate(() => ({ a4: document.getElementById('app').classList.contains('a4'), turns: window.PT.length, props: [...new Set(window.PT.flat())], left: document.querySelectorAll('.pageturn').length, steps: window.ST.length, st: document.getElementById('entry').scrollTop }));
+    ok(r.a4, 'nicht im Vollbild');
+    ok(r.turns >= 1, 'keine Seite umgeblättert: ' + JSON.stringify(r));
+    ok(r.props.every((p) => p === 'transform' || p === 'opacity'), 'Umblättern animiert mehr als transform/opacity: ' + r.props);
+    ok(!r.left, 'Umblätter-Kopie bleibt liegen');
+    ok(r.steps <= r.turns + 2, 'Blatt scrollt zwischendurch (Text rückt): ' + JSON.stringify(r));
+  }, ['Mac'], null, { motion: true });
 
   test('Feinschliff: Tastatur-Fokusrahmen sichtbar (warm, nicht kupfer – Kupfer nur an drei Stellen), Maus ohne', async ({ page, device }) => {
     await page.keyboard.press('Tab'); await page.waitForTimeout(100);

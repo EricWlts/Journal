@@ -1025,7 +1025,7 @@ html.night .ebody{color:#ddd4c6}
 .ebody > div:first-child:has(+ .bl:not(:last-child)){margin-bottom:0}
 /* leeres Blatt: Platzhalter (und blasser Anrede-Vorschlag) stehen exakt an der Stelle der ersten Zeile */
 .ebody.mt::before{content:attr(data-ph);position:absolute;left:0;right:0;top:0;pointer-events:none;font-family:var(--serif);font-style:italic;font-size:var(--al);line-height:1.1;color:var(--dimtext)}
-.ebody.mt[data-g]::before{content:attr(data-g);opacity:.55}
+.ebody.mt[data-g]::before{content:attr(data-g);color:var(--ink);opacity:.7} /* premium-8: Begrüßung der App (I6), etwas kräftiger als ein Platzhalter */
 .ebody.mt[data-g]::after{content:attr(data-ph);position:absolute;left:0;right:0;top:calc(var(--al) * 1.1 + var(--ag));pointer-events:none;color:var(--dimtext);opacity:.55}
 @media (min-width:960px){
   .ebody{font-size:20.5px;line-height:1.6;margin:0;--al:30px;--ag:20px}
@@ -1038,12 +1038,12 @@ html.night .ebody{color:#ddd4c6}
 .eimp{margin:30px 0 0;max-width:30em;transition:opacity var(--t4) var(--ease)}
 .eimp[hidden]{display:none}
 .eimp.hgt{overflow:hidden;transition:height var(--t3) var(--sheet), opacity var(--t4) var(--ease)}
-.iq{margin:0;font-family:'Newsreader', Georgia, serif;font-style:italic;font-weight:400;font-size:18px;line-height:1.45;letter-spacing:-.003em;color:var(--ink);text-wrap:balance;
-  font-variant-numeric:oldstyle-nums proportional-nums;transition:color var(--t4) var(--ease)}
+.iq{margin:0;max-width:300px;font-family:'Newsreader', Georgia, serif;font-style:italic;font-weight:400;font-size:15px;line-height:1.45;color:var(--ink);text-wrap:balance;
+  font-variant-numeric:oldstyle-nums proportional-nums;transition:color var(--t4) var(--ease)} /* premium-8 (I6): klein wie das Motto eines Buchkapitels */
 .wq{display:inline-block;transition:opacity var(--t3) var(--ease) calc(var(--k,0) * 32ms), transform var(--t3) var(--sheet) calc(var(--k,0) * 32ms)}
 .eimp.pre .wq{opacity:0;transform:translateY(5px);transition:none}
 .eimp.out .wq{opacity:0;transform:translateY(-3px);transition:opacity var(--t1) var(--ease), transform var(--t1) var(--ease)}
-.isrc{display:flex;align-items:center;gap:10px;margin-top:8px;min-height:22px;font-size:12px;font-weight:400;letter-spacing:.05em;color:var(--dimtext);
+.isrc{display:flex;align-items:center;gap:8px;margin-top:4px;min-height:22px;font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--dimtext);
   transition:opacity var(--t3) var(--ease) calc(var(--n,6) * 32ms + 120ms)}
 .isrc:has(#eImpS:empty) #eImpS{display:none}
 .eimp:is(.pre,.out) .isrc{opacity:0;transition:opacity var(--t1) var(--ease)}
@@ -1054,13 +1054,12 @@ html.night .ebody{color:#ddd4c6}
 @media (hover:hover){ .inext:hover{opacity:1;color:var(--ink)} .inext:hover svg{transform:rotate(-90deg)} }
 /* beim Schreiben: Farbe tritt zurück, der Knopf blendet aus – die Lage bleibt exakt gleich */
 .eimp.wr .iq{color:var(--dimtext)}
-.eimp.wr{opacity:.62}
+.eimp.wr{opacity:.6}
 .eimp.wr .inext{opacity:0;pointer-events:none;transform:scale(.8)}
-.eimp:not([hidden]) + .ebody{margin-top:34px}
+.eimp:not([hidden]) + .ebody{margin-top:30px}
 @media (min-width:960px){
   .eimp{grid-column:2;margin:2px 0 0}
-  .iq{font-size:21px;line-height:1.42}
-  .eimp:not([hidden]) + .ebody{margin-top:40px}
+  .eimp:not([hidden]) + .ebody{margin-top:30px}
 }
 /* Einstellungen › Beim Schreiben: Federschalter */
 .wsets{border-bottom:1px solid var(--line)}
@@ -1328,12 +1327,6 @@ html.night #list .row.todaycard{box-shadow:inset 0 0 0 1px rgba(244,239,229,.16)
 }
 @keyframes cblink{0%,38%{opacity:1}55%,88%{opacity:.08}100%{opacity:1}}
 @media (prefers-reduced-motion:reduce){ .ecaret.on{animation:none} }
-/* „Heute schreiben …“ bleibt am Mac oben stehen, solange heute noch nichts geschrieben ist; die Einträge laufen darunter durch (premium-6) */
-@media (min-width:960px){
-  #list .row.todaycard{position:sticky;top:0;z-index:4;background:var(--paper);box-shadow:inset 0 0 0 1px rgba(42,38,34,.16), 0 0 0 6px var(--paper), 0 16px 12px -6px var(--paper)}
-  html.night #list .row.todaycard{box-shadow:inset 0 0 0 1px rgba(244,239,229,.16), 0 0 0 6px var(--paper), 0 16px 12px -6px var(--paper)}
-  #list .row.todaycard:active{background:var(--paper)}
-}
 /* P · Safari-Glätte (30.11.2026): Rundungen ganzer Ansichten nie animieren – in Safari kostet ein border-radius-Übergang auf einer
    bildschirmgroßen, scrollenden Ebene je Bild eine neue Maske und ein Neuzeichnen. Die Rundung springt dort, wo man es nicht sieht:
    beim Zurücktreten sofort (die Ansicht ist da noch bildschirmgroß, die Displayecken verdecken sie), beim Zurückkommen erst am Ende (wieder bildschirmgroß). */
@@ -1355,3 +1348,30 @@ html.night #list .row.todaycard{box-shadow:inset 0 0 0 1px rgba(244,239,229,.16)
 .ylay .ywb{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
 .ylay.ygh :is(.yl,.yh,.ymk){visibility:hidden}
 .ylay.ynb{transform:translateX(-300%)}
+
+/* S · premium-8 (30.11.2026) */
+/* H8: Papierblatt „Schön, dass du da bist.“ unten im dunklen Kalender (Mac), solange heute noch nichts geschrieben ist; klappt weich zu, sobald der erste Eintrag des Tages entsteht */
+.tsheet{display:none}
+@media (min-width:960px){
+  .tsheet{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows var(--t3) var(--sheet), opacity var(--t2) var(--ease)}
+  .tsheet.off{grid-template-rows:0fr;opacity:0;pointer-events:none}
+  .tsin{min-height:0;overflow:hidden}
+  .tsbtn{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;width:calc(100% + 8px);margin:12px -4px 2px;padding:14px 16px;border-radius:10px;background:var(--sheetbg);color:var(--ink);text-align:left;cursor:pointer}
+  .tst{display:flex;flex-direction:column;gap:2px;min-width:0}
+  .tsg{font-family:var(--serif);font-style:italic;font-size:22px;line-height:1.1;color:color-mix(in srgb, var(--ink) 62%, transparent)}
+  .tss{font-size:12.5px;color:var(--dimtext)}
+  .tsk{font-size:11.5px;letter-spacing:.04em;color:var(--dimtext);border:1px solid color-mix(in srgb, var(--ink) 20%, transparent);border-radius:6px;padding:3px 7px}
+  @media (hover:hover){ .tsbtn:hover .tsg{color:color-mix(in srgb, var(--ink) 82%, transparent)} }
+  html.night .tsbtn{box-shadow:inset 0 0 0 1px var(--hair)}
+}
+/* Seiten im Vollbild (Mac): ist die Seite voll, klappt sie wie bei einem Block nach oben weg – nur transform/opacity (Kompositor) */
+@media (min-width:960px){
+  .app.a4 .entry{padding-bottom:100vh} /* Platz, damit die neue Seite oben beginnen kann */
+  /* fester oberer Papierrand im Vollbild (105px; auf Seite 1 beginnt der Text darunter): frühere Zeilen verschwinden darunter – jede neue Seite beginnt leer mit der aktuellen Zeile */
+  #entry::before{content:'';position:sticky;top:0;display:block;height:105px;margin-bottom:-105px;z-index:4;pointer-events:none;
+    background:var(--sheetbg);opacity:0;transition:opacity var(--t3) var(--ease)}
+  .app.a4 #entry::before{opacity:1}
+  .pageturn{position:absolute;left:0;right:0;z-index:5;overflow:hidden;background:var(--sheetbg);pointer-events:none;transform-origin:50% 0;backface-visibility:hidden;will-change:transform,opacity}
+  .pageturn > .entry{margin:0}
+  .pageturn .ptshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,24,18,0) 0%,rgba(30,24,18,.38) 100%);opacity:0}
+}
