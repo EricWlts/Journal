@@ -2,21 +2,14 @@
 'use strict';
 function writeAids() {
   const e = S.cur; if (!e) return;
-  if (AID.e !== e && !e.id && !hasContent(e)) { AID.e = e; AID.i = -1; AID.mem = false; $('eImp').dataset.for = ''; } // neues, leeres Blatt
+  if (AID.e !== e && !e.id && !hasContent(e)) { AID.e = e; AID.i = -1; $('eImp').dataset.for = ''; } // neues, leeres Blatt
   const fresh = AID.e === e, empty = !hasContent(e);
   const box = $('eImp'), want = fresh && WS.imp;
   if (want && !IMP) loadImp();
-  box.hidden = !(want && IMP); if (!empty && !box.hidden && !box.classList.contains('wr')) fitImpSmall(box); box.classList.toggle('wr', !empty);
-  if (!box.hidden) { if (box.dataset.for !== e.created + '|' + impIdx()) paintImp(); }
+  box.hidden = !(want && IMP); box.classList.toggle('wr', !empty); // beim Schreiben tritt der Impuls nur zurück (Farbe), die Lage bleibt
+  if (!box.hidden && box.dataset.for !== e.created + '|' + impIdx()) paintImp();
   { const b = $('eBody'); if (fresh && empty && WS.greet) b.dataset.g = greetWord(); else delete b.dataset.g; }
   $('eBody').dataset.ph = !box.hidden ? 'Oder einfach losschreiben …' : 'Was möchtest du festhalten?';
-  const m = $('eMem'), last = fresh && WS.mem ? yearAgo(e.date) : null;
-  m.hidden = !last;
-  if (last) {
-    if (m.dataset.id !== last.id) { m.dataset.id = last.id; $('eMemT').textContent = titleOf(last); $('eMemX').textContent = (last.text || '').replace(/\s+/g, ' ').trim(); $('eMemW').textContent = last.wx || ''; }
-    m.classList.toggle('off', !empty); m.classList.toggle('open', AID.mem && empty);
-    if (isDesktop()) { const b = $('eBody').getBoundingClientRect(), r = $('entry').getBoundingClientRect(); m.style.left = Math.round(b.left - r.left) + 'px'; } else m.style.left = '';
-  }
 }
 const writeAidsSoon = writeAids;
 
@@ -77,7 +70,7 @@ function onEdit() {
 }
 // Mülleimer nur, wenn es wirklich etwas zu löschen gibt (gespeichert und nicht leer)
 const hasContent = (e) => !!(e && ((e.title || '').trim() || (e.text || '').trim() || (e.photos || []).length));
-function syncTrash() { const e = S.cur; $('entry').classList.toggle('has-id', !!(e && e.id && hasContent(e))); }
+function syncTrash() { const e = S.cur; $('entry').classList.toggle('has-id', !!(e && e.id)); } // premium-6: auch ein leerer, gespeicherter Eintrag (z. B. vom anderen Gerät) lässt sich löschen
 const sigOf = (e) => (e.title || '') + '\u0001' + (e.text || '') + '\u0001' + (e.photos || []).join(',');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /* Speichern: _savedSig erst nach erfolgreichem DB.put; bis zu 3 neue Versuche (0,5 s, 1,5 s, 4 s), dann sichtbar melden.
@@ -161,7 +154,8 @@ function renderTrash() {
 }
 let homeTimer = null;
 function renderHomeSoon() { clearTimeout(homeTimer); homeTimer = setTimeout(renderHome, 400); }
-function openEntry(e, dir) { S.cur = e; $('eTrouble').hidden = true; if (e._unsaved) showFull(); if (e._savedSig === undefined && !e._unsaved) e._savedSig = sigOf(e); renderEntry(dir); }
+function openEntry(e, dir) { const prev = S.cur; if (prev && prev !== e && prev.id && !hasContent(prev) && !prev.deleted) saveEntry(prev, true); // leeren Eintrag verlassen (Mac wechselt ohne „Zurück“): still in den Papierkorb bzw. weg
+  S.cur = e; $('eTrouble').hidden = true; if (e._unsaved) showFull(); if (e._savedSig === undefined && !e._unsaved) e._savedSig = sigOf(e); renderEntry(dir); }
 function openEntryById(id) { const e = S.entries.find((x) => x.id === id); if (e) { go('entry'); openEntry(e); } }
 function openDay(k) {
   S.navList = null;

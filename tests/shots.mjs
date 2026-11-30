@@ -29,7 +29,7 @@ const DATA = [
   ['s12', '2026-09-30', 'Dreißig', 'Geburtstagswochenende.'],
 ].map(([id, date, title, text]) => ({ id, date, title, text }));
 
-const HIDE = '*,*::before,*::after{caret-color:transparent!important}.rail,.scrub,#toast{display:none!important}';
+const HIDE = '*,*::before,*::after{caret-color:transparent!important}.rail,.scrub,#toast,.ecaret{display:none!important}';
 const settle = (page, ms) => page.waitForTimeout(ms);
 const VIEWS = [
   { n: 'startseite-woche', dev: 'iPhone', go: async () => {} },

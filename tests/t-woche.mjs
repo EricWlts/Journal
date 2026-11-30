@@ -74,7 +74,7 @@ export default (test, h) => {
     ok((await st(page)).h === 48, 'Höhe nicht zurück'); ok(!errors.length, 'Konsolenfehler: ' + errors.join(' | '));
   }, ['iPhone']);
 
-  test('Woche zuerst: Kalender-Zeichen – Eintrag = Punkt statt Kreis, heute immer Kupferring, anderer gewählter Tag heller Ring, Zukunft/außerhalb leiser', async ({ page, device }) => {
+  test('Woche zuerst: Kalender-Zeichen – Eintrag = Punkt im Kreis, heute immer Kupferring, anderer gewählter Tag heller Ring, Zukunft/außerhalb leiser', async ({ page, device }) => {
     await seed(page, many()); await page.waitForTimeout(500);
     if (device === 'iPhone') { await page.evaluate(() => S.monthToggle()); await page.waitForFunction(() => S.mOpen && S.hp === 0, null, { timeout: 3000 }); await page.waitForTimeout(500); }
     const r = await page.evaluate(() => {
@@ -82,13 +82,13 @@ export default (test, h) => {
       const ent = q('.is-entry:not(.is-now):not(.out)'), now = q('.is-now'), dot = ent.querySelector('.dot'), nd = now.querySelector('.dot');
       const other = [...root.querySelectorAll('.is-entry:not(.is-now):not(.out)')].find((c) => c !== ent && c.getBoundingClientRect().height > 0);
       const cr = ent.getBoundingClientRect(), a = cs(dot, '::after'), pr = dot.getBoundingClientRect();
-      const markBottom = pr.top + parseFloat(a.top) + 4;
-      return { bg: cs(dot).backgroundColor, ab: a.backgroundColor, ao: +a.opacity, aw: a.width, gap: Math.round(cr.bottom - markBottom), nowRing: cs(nd, '::before').boxShadow, nowO: +cs(nd, '::before').opacity,
+      const markBottom = pr.bottom - parseFloat(a.bottom), ringIn = pr.bottom - 1.5; // premium-6: Punkt liegt IM Kreis, unter der Zahl
+      return { bg: cs(dot).backgroundColor, ab: a.backgroundColor, ao: +a.opacity, aw: a.width, gap: Math.round(ringIn - markBottom), nowRing: cs(nd, '::before').boxShadow, nowO: +cs(nd, '::before').opacity,
         selO: +cs(dot, '::before').opacity, nowAfter: +cs(nd, '::after').opacity, fut: (q('.is-future .dot') ? cs(q('.is-future .dot')).color : null) };
     });
     ok(r.bg === 'rgba(0, 0, 0, 0)', 'Eintragstag hat gefüllten Kreis: ' + r.bg);
-    ok(r.aw === '4px' && r.ao === 0.75 && /244, 239, 229/.test(r.ab), 'Eintragspunkt: ' + JSON.stringify(r));
-    ok(r.gap === 2, 'Punkt nicht 2px über Unterkante des Tagesfelds: ' + r.gap);
+    ok(r.aw === '3.5px' && r.ao === 0.75 && /244, 239, 229/.test(r.ab), 'Eintragspunkt: ' + JSON.stringify(r));
+    ok(r.gap >= 3 && r.gap <= 6, 'Punkt sitzt nicht im Kreis (Abstand zur Ringinnenkante ' + r.gap + ' px, erwartet 3–6)');
     ok(r.nowO === 1 && /194, 122, 82/.test(r.nowRing) && /1\.5px/.test(r.nowRing), 'Heute ohne Kupferring: ' + r.nowRing + ' ' + r.nowO);
     ok(r.selO === 0, 'nicht gewählter Tag trägt Ring');
     if (r.fut) ok(/rgba\(244, 239, 229, 0\.5\)/.test(r.fut), 'Zukunft nicht Deckkraft .5: ' + r.fut);

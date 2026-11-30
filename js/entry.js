@@ -53,13 +53,13 @@ function tidyBody(b) { // erste Zeile in einen eigenen Absatz holen, sobald die 
   for (const c of b.children) c.classList.toggle('bl', !c.textContent.replace(/[​\s]/g, '') && !c.querySelector('img'));
 }
 
-/* ---------- Beim Schreiben: Tagesimpuls, Begrüßung, Heute vor einem Jahr ---------- */
-const WS = (() => { const d = { greet: true, imp: true }; try { Object.assign(d, JSON.parse(localStorage.getItem('journal.write') || '{}')); } catch (e) {} d.mem = true; /* „Heute vor einem Jahr“ fest an (N) */ return d; })();
+/* ---------- Beim Schreiben: Tagesimpuls, Begrüßung ---------- */
+const WS = (() => { const d = { greet: true, imp: true }; try { Object.assign(d, JSON.parse(localStorage.getItem('journal.write') || '{}')); } catch (e) {} return d; })(); // „Heute vor einem Jahr“ ist seit premium-6 entfernt
 function markW() { document.querySelectorAll('.wrow[data-k]').forEach((r) => r.setAttribute('aria-checked', WS[r.dataset.k] ? 'true' : 'false')); }
 function toggleW(k) { WS[k] = !WS[k]; try { localStorage.setItem('journal.write', JSON.stringify({ greet: WS.greet, imp: WS.imp })); } catch (e) {} markW(); if (k === 'greet') writeAids(); }
 let IMP = null;
 function loadImp() { if (IMP || loadImp.p) return; loadImp.p = fetch('impulse.json').then((r) => r.json()).then((j) => { if (Array.isArray(j) && j.length) { IMP = j; writeAids(); } }).catch(() => { loadImp.p = null; }); }
-const AID = { e: null, i: -1, mem: false }; // das neue Blatt, für das Impuls und Erinnerung gelten; i < 0 = Impuls des Tages
+const AID = { e: null, i: -1 }; // das neue Blatt, für das der Impuls gilt; i < 0 = Impuls des Tages
 const doyOf = (k) => { const d = parseKey(k); return Math.round((d - new Date(d.getFullYear(), 0, 1)) / 864e5) + 1; };
 const typo = (t) => String(t || '').replace(/"([^"]*)"/g, '„$1“').replace(/ - /g, ' – ').replace(/\.\.\./g, '…');
 function greetWord() { const h = new Date().getHours(); return (h >= 5 && h < 11 ? 'Guten Morgen' : h >= 11 && h < 17 ? 'Guten Tag' : 'Guten Abend') + '.'; }
@@ -70,41 +70,33 @@ function acceptGreet() { // Vorschlag übernehmen: die Anrede wird echte erste Z
   onEdit(); return true;
 }
 const impIdx = () => AID.i >= 0 ? AID.i : (doyOf(S.cur.date) - 1) % IMP.length;
-function paintImp() { // Wörter bauen sich gestaffelt auf, danach zieht sich die Haarlinie neu auf
-  const e = S.cur, i = impIdx(), c = IMP[i], d = parseKey(e.date), ph = $('eImpPh'), pb = $('eImpT');
-  $('eImpK').textContent = (AID.i < 0 ? 'Impuls des Tages · ' : 'Impuls · ') + d.getDate() + '. ' + MONTHS[d.getMonth()];
-  $('eImpNo').textContent = 'Nº ' + (i + 1);
+/* Tagesimpuls als Motto über dem Blatt (wie in einem Buch): natürliche Höhe, keine feste Zeilenzahl.
+   Beim Losschreiben bleibt er genau an seinem Platz und tritt nur farblich zurück – nichts rückt, nichts schrumpft. */
+function paintImp(soft) { // Wörter bauen sich gestaffelt auf (nur opacity/transform)
+  const e = S.cur, i = impIdx(), c = IMP[i], box = $('eImp'), q = $('eImpT');
   const ws = typo(c.t).split(' ');
-  ph.classList.add('pre'); ph.classList.remove('out');
-  pb.innerHTML = ws.map((w, k) => '<span class="wq" style="transition-delay:' + (k * 45) + 'ms">' + esc(w) + '</span>').join(' ');
-  $('eImpS').textContent = typo(c.q);
-  ph.querySelector('.irl').style.transitionDelay = (ws.length * 45 + 250) + 'ms';
-  fitImp();
-  $('eImp').dataset.for = e.created + '|' + i;
-  void ph.offsetWidth; ph.classList.remove('pre');
+  box.classList.add('pre'); box.classList.remove('out');
+  q.innerHTML = ws.map((w, k) => '<span class="wq" style="--k:' + k + '">' + esc(w) + '</span>').join(' ');
+  $('eImpS').textContent = c.q ? '– ' + typo(c.q) : '';
+  box.style.setProperty('--n', ws.length);
+  box.dataset.for = e.created + '|' + i;
+  void box.offsetWidth; box.classList.remove('pre');
 }
-function fitImp() { // immer drei Zeilen: lange Impulse eine oder zwei Stufen kleiner
-  const pb = $('eImpT'); if ($('eImp').classList.contains('wr')) return;
-  pb.style.transition = 'none'; pb.classList.remove('sm', 'xs'); if (pb.scrollHeight > pb.clientHeight + 1) { pb.classList.add('sm'); if (pb.scrollHeight > pb.clientHeight + 1) { pb.classList.remove('sm'); pb.classList.add('xs'); } }
-  void pb.offsetWidth; pb.style.transition = '';
-}
-function fitImpSmall(box) { // kleiner Impuls: Höhe passt genau zum Text (keine Lücke bis #eBody), Wert für CSS-Übergang
-  const c = box.cloneNode(true); c.removeAttribute('id'); c.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id')); c.classList.add('wr');
-  c.style.cssText = 'position:absolute;left:0;right:0;visibility:hidden;pointer-events:none;transition:none';
-  const pb = c.querySelector('.pbox'); pb.style.cssText = 'height:auto;transition:none'; pb.querySelectorAll('.wq').forEach((w) => { w.style.transition = 'none'; });
-  box.parentNode.insertBefore(c, box); const h = Math.round(pb.getBoundingClientRect().height); c.remove();
-  if (h > 0) box.style.setProperty('--wh', h + 'px');
-}
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!$('eImp').hidden) fitImp(); });
-function impNext() { // anderer Impuls: Wörter verschwimmen raus, die neuen bauen sich auf – mehrfaches Tippen ist erlaubt
-  if (!IMP || !S.cur) return; const ph = $('eImpPh'), cur = impIdx(); let ni = cur;
+function impNext() { // anderer Impuls: Wörter treten zurück, die neuen bauen sich auf; die Höhe gleitet, statt zu springen
+  if (!IMP || !S.cur || $('eImp').classList.contains('wr')) return;
+  const box = $('eImp'), cur = impIdx(); let ni = cur;
   while (ni === cur) ni = Math.floor(Math.random() * IMP.length);
-  AID.i = ni; clearTimeout(impNext.t);
-  const ws = ph.querySelectorAll('.wq'); ws.forEach((w, k) => { w.style.transitionDelay = (k * 18) + 'ms'; });
-  ph.querySelector('.irl').style.transitionDelay = '0ms'; ph.classList.remove('pre'); ph.classList.add('out');
-  impNext.t = setTimeout(paintImp, 300 + ws.length * 18);
+  AID.i = ni; clearTimeout(impNext.t); clearTimeout(impNext.h);
+  const h0 = box.getBoundingClientRect().height;
+  box.classList.remove('pre'); box.classList.add('out');
+  impNext.t = setTimeout(() => {
+    box.style.height = h0 + 'px'; paintImp(); box.style.height = 'auto';
+    const h1 = box.getBoundingClientRect().height; box.style.height = h0 + 'px'; void box.offsetWidth;
+    if (Math.abs(h1 - h0) < 1) { box.style.height = ''; return; }
+    box.classList.add('hgt'); box.style.height = h1 + 'px';
+    impNext.h = setTimeout(() => { box.classList.remove('hgt'); box.style.height = ''; }, 600);
+  }, 200);
 }
-function yearAgo(k) { const d = parseKey(k); const y = new Date(d.getFullYear() - 1, d.getMonth(), d.getDate()); if (y.getMonth() !== d.getMonth()) return null; const L = S.byDate.get(keyOf(y)); return L && L.length ? L[L.length - 1] : null; }
 /* Haptik iPhone (iOS 18+, Regel 4): ein versteckter Schalter <input switch> gibt beim Umschalten ein leises Tippen. Scheitert leise. */
 function haptic() { try { if (isDesktop() || !matchMedia('(pointer:coarse)').matches) return; const l = $('hapL'); if (!l) return; const prev = document.activeElement; l.click(); const i = l.querySelector('input'); i.blur(); if (prev && prev !== document.body && prev !== i && prev.focus) prev.focus({ preventScroll: true }); } catch (e) {} } // Fokus nie behalten
 $('hapL').addEventListener('click', (e) => e.stopPropagation());

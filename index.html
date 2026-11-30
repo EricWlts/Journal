@@ -121,15 +121,13 @@ try { var L = localStorage.getItem('journal.light') || 'auto', R = document.docu
         <button class="done" data-act="done" id="doneBtn" aria-label="Fertig"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4 4 9-9.5"/></svg></span></button></div>
       </div>
       <div class="eimp" id="eImp" hidden>
-        <div class="ik ig"><span id="eImpK"></span><span class="ino" id="eImpNo"></span></div>
-        <div class="iph" id="eImpPh"><div class="pbox" id="eImpT"></div><div class="isrc ig" id="eImpS"></div><div class="irl"></div></div>
-        <div class="ibar ig"><button class="ilnk" data-act="impnext"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg>Anderer Impuls</button></div>
+        <p class="iq" id="eImpT"></p>
+        <div class="isrc"><span id="eImpS"></span><button class="inext" data-act="impnext" aria-label="Anderer Impuls" title="Anderer Impuls"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg></button></div>
       </div>
       <div class="ebody" id="eBody" contenteditable="true" lang="de" role="textbox" aria-multiline="true" aria-label="Eintrag – die erste Zeile ist der Titel" data-ph="Was möchtest du festhalten?" spellcheck="true"></div>
       <div class="ephotos" id="ePhotos"></div>
       <div class="etrouble" id="eTrouble" role="alert" hidden></div>
     </div>
-    <button class="emem" id="eMem" data-act="memtoggle" hidden><span class="mk">Heute vor einem Jahr</span><span class="mt2" id="eMemT"></span><span class="mx" id="eMemX"></span><span class="mw" id="eMemW"></span></button>
     <button class="floatbtn" data-act="entryback" id="entryBtn" aria-label="Zurück"><svg class="i-back" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5.5M11 6l-6 6 6 6"/></svg></button>
   </section>
 

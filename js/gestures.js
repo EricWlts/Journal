@@ -176,7 +176,7 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
 /* Seite (Mac): Klick in den Text oder ⌘N spannt das Blatt als hochkante Seite in die Mitte; Esc oder ein Klick ins Dunkel löst es wieder */
 (function pageMode() {
   /* Erst wenn ~3 s am Stück geschrieben wird, tritt alles andere sanft zurück und das Blatt wird zur Seite.
-     Nach 10 s ohne Tippen kehrt die Ansicht von allein sanft zurück. Esc oder ein Klick ins Dunkel löst sie sofort. */
+     Erst nach 60 s ohne Tippen kehrt die Ansicht von allein sanft zurück (Zeit zum Nachdenken). Esc oder ein Klick ins Dunkel löst sie sofort. */
   const app = $('app'); let on = false, start = 0, last = 0, idle = null;
   function set(v) {
     clearTimeout(idle);
@@ -191,7 +191,7 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
     if (now - last > 1500) start = now; // neue Schreibphase beginnt
     last = now;
     if (!on && now - start >= 3000) set(true);
-    if (on) { clearTimeout(idle); idle = setTimeout(() => set(false), 10000); }
+    if (on) { clearTimeout(idle); idle = setTimeout(() => set(false), 60000); }
   };
   $('eBody').addEventListener('input', input);
   app.addEventListener('mousedown', (e) => { if (on && !e.target.closest('#entry, .confirm, .ctxmenu')) { e.preventDefault(); set(false); } });
@@ -312,7 +312,7 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
 (function caret() {
   const vv = window.visualViewport; if (!vv) return;
   function keep() {
-    if (!typing() || S.stack[S.stack.length - 1] !== 'entry') return;
+    if (isDesktop() || !typing() || S.stack[S.stack.length - 1] !== 'entry') return; // Mac: Schreibmaschine übernimmt
     const sel = getSelection(); if (!sel.rangeCount) return;
     const r = sel.getRangeAt(0).getBoundingClientRect(); if (!r || (!r.top && !r.bottom)) return;
     const limit = vv.height - 36;
@@ -322,7 +322,7 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
   $('eBody').addEventListener('input', () => requestAnimationFrame(keep));
 })();
 
-/* Schreibmaschine (Mac): erreicht die Schreibzeile 5/8 der Blatthöhe, rückt das Papier von allein sanft nach oben – die Zeile bleibt dort stehen */
+/* Schreibmaschine (Mac): erreicht die Schreibzeile ~70 % der Blatthöhe, hebt sich das Papier in einem ruhigen Zug (siehe glide) */
 (function typewriter() {
   const v = $('entry'); let anim = null, target = 0;
   function caretBottom() {
@@ -338,18 +338,25 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
     }
     return r && r.bottom ? r.bottom : null;
   }
-  function glide() {
-    if (anim) return; let lastT = performance.now();
-    const step = (t) => { const dt = Math.min(48, t - lastT); lastT = t; const d = target - v.scrollTop;
-      if (Math.abs(d) < 0.6) { v.scrollTop = target; anim = null; return; }
-      v.scrollTop += d * (1 - Math.pow(0.0035, dt / 1000 * 1.6)); anim = requestAnimationFrame(step); };
+  /* premium-6: nicht mehr Zeile für Zeile nachschieben (der Text wanderte bei jedem Umbruch ein Stück – wirkte wie Springen),
+     sondern selten und ruhig: erreicht die Schreibzeile ~70 % der Blatthöhe, hebt sich das Papier in einem Zug, bis sie bei ~42 % steht.
+     Zeitbasiert (läuft bei 60, 120 oder gedrosselten 30 Bildern gleich), weiches Ein- und Ausgleiten. */
+  const ease = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+  let from = 0, t0 = 0, dur = 900;
+  function glide(to) {
+    from = v.scrollTop; target = to; t0 = performance.now(); dur = Math.min(1100, Math.max(620, Math.abs(to - from) * 2.6));
+    if (anim) return;
+    const step = (t) => { const x = Math.min(1, (t - t0) / dur); v.scrollTop = from + (target - from) * ease(x);
+      if (x >= 1) { anim = null; return; } anim = requestAnimationFrame(step); };
     anim = requestAnimationFrame(step);
   }
   function keep() {
     if (!isDesktop() || S.stack[S.stack.length - 1] !== 'entry') return;
     const b = caretBottom(); if (b == null) return;
-    const vr = v.getBoundingClientRect(), line = vr.top + vr.height * 0.625;
-    if (b > line) { const want = Math.min(v.scrollHeight - v.clientHeight, v.scrollTop + (b - line)); target = anim ? Math.max(target, want) : want; glide(); } // gemessen an der aktuellen Lage – nichts doppelt zählen
+    const vr = v.getBoundingClientRect(), hi = vr.top + vr.height * 0.7, rest = vr.top + vr.height * 0.42;
+    if (anim && b > hi - 4) return; // hebt sich schon – nicht nachlegen, sonst ruckt es
+    if (b > hi) { const want = Math.min(v.scrollHeight - v.clientHeight, v.scrollTop + (b - rest)); if (want > v.scrollTop + 2) glide(want); }
+    else if (b > vr.bottom - 24) v.scrollTop += b - (vr.bottom - 24); // Notfall (z. B. eingefügter langer Text): sofort sichtbar
   }
   $('eBody').addEventListener('input', () => requestAnimationFrame(keep));
   $('eBody').addEventListener('keyup', (e) => { if (/^Arrow(Up|Down)$|^Enter$/.test(e.key)) requestAnimationFrame(keep); });
@@ -416,4 +423,46 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
     else if (top === 'calendar' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) shiftCal(e.key === 'ArrowLeft' ? -1 : 1);
     else if (top === 'entry' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) switchEntry(e.key === 'ArrowLeft' ? -1 : 1);
   });
+})();
+
+/* Eigene Schreibmarke (Mac, premium-6): die des Systems ist in Safari so hoch wie die ganze Zeile und blinkt hart.
+   Diese ist schmal (1,5 px), etwa so hoch wie die Buchstaben, blinkt weich und gleitet beim Tippen in derselben Zeile kaum merklich mit.
+   Fällt sie aus (keine Messung möglich), bleibt das Feld bedienbar – dann zeigt sie sich einfach nicht. */
+(function softCaret() {
+  const b = $('eBody'), host = $('entryInner'); if (!b || !host || !matchMedia('(pointer:fine)').matches) return;
+  const c = document.createElement('i'); c.className = 'ecaret'; c.setAttribute('aria-hidden', 'true'); host.appendChild(c);
+  let lastTop = null, holdT = null, raf = 0;
+  const active = () => isDesktop() && document.activeElement === b && S.stack[S.stack.length - 1] === 'entry';
+  function rectAt(rg) { // Lage der Schreibmarke: erst die Range selbst, sonst die leere Zeile (div mit <br>) als Ganzes
+    let r = rg.getClientRects()[0];
+    if (r && (r.height || r.top)) return { x: r.left, top: r.top, h: r.height, el: rg.startContainer.nodeType === 3 ? rg.startContainer.parentElement : rg.startContainer };
+    let n = rg.startContainer; if (n.nodeType === 3) n = n.parentElement;
+    if (n === b) n = b.childNodes[rg.startOffset] || b.lastChild || b;
+    if (n && n.nodeType === 3) n = n.parentElement;
+    if (!n || !n.getBoundingClientRect) return null;
+    const cs = getComputedStyle(n), q = n.getBoundingClientRect(), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.6;
+    return { x: q.left + (parseFloat(cs.paddingLeft) || 0), top: q.top + (parseFloat(cs.paddingTop) || 0), h: lh, el: n, line: true };
+  }
+  function place() {
+    raf = 0;
+    const sel = getSelection();
+    if (!active() || !sel.rangeCount || !sel.isCollapsed) { c.classList.remove('on'); b.classList.toggle('cc', isDesktop()); lastTop = null; return; }
+    const rg = sel.getRangeAt(0); if (!b.contains(rg.startContainer) && rg.startContainer !== b) { c.classList.remove('on'); return; }
+    const p = rectAt(rg); if (!p) { b.classList.remove('cc'); c.classList.remove('on'); return; } // ohne Messung: System-Schreibmarke zeigen
+    const el = p.el && p.el.nodeType === 1 ? p.el : b, fs = parseFloat(getComputedStyle(el).fontSize) || 20;
+    const h = Math.round(fs * 1.02), top = p.top + (p.h - h) / 2 + fs * 0.04, hr = host.getBoundingClientRect();
+    const x = Math.round((p.x - hr.left) * 2) / 2 - 0.5, y = Math.round((top - hr.top) * 2) / 2;
+    c.classList.toggle('glide', lastTop !== null && Math.abs(lastTop - y) < 2); // nur innerhalb einer Zeile gleiten, Zeilenwechsel sofort
+    c.style.height = h + 'px'; c.style.setProperty('--cx', x + 'px'); c.style.setProperty('--cy', y + 'px');
+    lastTop = y; b.classList.add('cc'); c.classList.add('on');
+  }
+  const soon = () => { if (!raf) raf = requestAnimationFrame(place); };
+  const typed = () => { c.classList.add('hold'); clearTimeout(holdT); holdT = setTimeout(() => c.classList.remove('hold'), 520); soon(); }; // beim Tippen ruhig stehen, danach wieder weich blinken
+  document.addEventListener('selectionchange', soon);
+  b.addEventListener('input', typed); b.addEventListener('keydown', typed);
+  b.addEventListener('focus', soon); b.addEventListener('blur', () => { c.classList.remove('on'); lastTop = null; });
+  window.addEventListener('resize', soon);
+  if (window.ResizeObserver) new ResizeObserver(soon).observe(host); // Impuls wechselt, Fotos laden: Zeilen rücken – die Marke rückt mit
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(soon);
+  S.caretPlace = soon;
 })();

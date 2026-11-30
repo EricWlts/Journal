@@ -90,7 +90,8 @@
 })();
 $('confirm').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeConfirm(); closeRow(); } });
 $('home').addEventListener('scroll', () => { if (S.openRow) closeRow(); }, { passive: true });
-function focusEnd(el) { el.focus({ preventScroll: true }); const r = document.createRange(); let n = el; while (n.lastChild && n.lastChild.nodeType === 1 && !/^(BR|IMG)$/.test(n.lastChild.nodeName)) n = n.lastChild; r.selectNodeContents(n); r.collapse(false); if (n.lastChild && n.lastChild.nodeName === 'BR') { r.setStart(n, n.childNodes.length - 1); r.collapse(true); } const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
+function focusEnd(el) { const v = $('entry'), y0 = v.scrollTop; el.focus({ preventScroll: true }); const r = document.createRange(); let n = el; while (n.lastChild && n.lastChild.nodeType === 1 && !/^(BR|IMG)$/.test(n.lastChild.nodeName)) n = n.lastChild; r.selectNodeContents(n); r.collapse(false); if (n.lastChild && n.lastChild.nodeName === 'BR') { r.setStart(n, n.childNodes.length - 1); r.collapse(true); } const s = getSelection(); s.removeAllRanges(); s.addRange(r);
+  if (v.contains(el)) { v.scrollTop = y0; requestAnimationFrame(() => { if (v.scrollTop !== y0) v.scrollTop = y0; }); } } // Safari scrollt sonst zur Schreibmarke am Ende – ein Eintrag öffnet immer oben
 function caretEnd() { // Mac: ein geöffneter Eintrag steht mit der Schreibmarke am Textende bereit (iPhone erst beim Antippen)
   if (!isDesktop() || S.dsearch || S.stack[S.stack.length - 1] !== 'entry') return; focusEnd($('eBody'));
 }
@@ -381,10 +382,11 @@ function linkTitle(next, p) {
 
 /* Mac: Liste und Kalender gehen zusammen */
 function topRowOfList() {
-  const L = $('list'), r = L.getBoundingClientRect();
-  const el = document.elementFromPoint(r.left + 60, r.top + 52); let row = el && el.closest('.row, .sep');
+  const L = $('list'), r = L.getBoundingClientRect(), tc = L.querySelector('.row.todaycard'); // feste Heute-Karte oben überspringen
+  const y = tc ? Math.max(52, tc.getBoundingClientRect().bottom - r.top + 14) : 52;
+  const el = document.elementFromPoint(r.left + 60, r.top + y); let row = el && el.closest('.row, .sep');
   if (row && row.classList.contains('sep')) row = row.nextElementSibling;
-  return row && row.classList.contains('row') ? row : null;
+  return row && row.classList.contains('row') && row.dataset.date ? row : null;
 }
 function sideJump(next, manual, after) { // zu einem Zeitraum gleiten; der Zielinhalt liegt schon im Nachbarfeld bereit
   const cur = S.side; const dir = cur.mode === 'week' ? Math.sign(next.w - cur.w) : cur.mode === 'month' ? Math.sign((next.y * 12 + next.m) - (cur.y * 12 + cur.m)) : Math.sign(next.y - cur.y);
@@ -424,9 +426,18 @@ function scrollListTo(id, gentle) { // Wischen/Pfeile: Eintrag wandert nach oben
     $('home').classList.toggle('cal-in', h <= 0.5);
     updateTitle();
   }
+  let userTop = false; // nur wenn der Mensch selbst nach oben scrollt (nicht beim Nachführen nach einem Klick)
+  function toNow() { // ganz oben steht wieder der heutige Zeitraum (premium-6) – vorher blieb der Monat des zuletzt angeklickten Eintrags stehen
+    if (S.dsearch || trackBusy) return; const t = today(), s = S.side; let ch = false;
+    if (s.mode === 'week') { if (s.w !== 0) { s.w = 0; ch = true; } }
+    else if (s.y !== t.getFullYear() || (s.mode === 'month' && s.m !== t.getMonth())) { s.y = t.getFullYear(); s.m = t.getMonth(); ch = true; }
+    if (ch) { S.listTitle = null; renderSide(); updateSideSel(); }
+  }
   function updateTitle() {
     if (raf) return; raf = requestAnimationFrame(() => {
       raf = 0; const on = L.scrollTop > 2 && $('home').classList.contains('cal-in');
+      if (!on && L.scrollTop <= 2 && userTop) toNow();
+      userTop = false;
       const link = on ? listMonthAt(L.getBoundingClientRect().top) : null;
       S.listTitle = link && link.cur ? link.cur : null;
       S.updateHomeTitleSoft && S.updateHomeTitleSoft();
@@ -443,11 +454,11 @@ function scrollListTo(id, gentle) { // Wischen/Pfeile: Eintrag wandert nach oben
     const f = full(); if (h == null) h = f;
     const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
     if (dy > 0 && h > 0) { e.preventDefault(); apply(h - dy); }
-    else if (dy < 0 && L.scrollTop <= 0 && h < f) { e.preventDefault(); apply(h - dy); }
+    else if (dy < 0 && L.scrollTop <= 0 && h < f) { e.preventDefault(); userTop = true; apply(h - dy); }
     else return;
     clearTimeout(snapT); snapT = setTimeout(settle, 160);
   }, { passive: false });
-  L.addEventListener('scroll', () => { if (isDesktop()) updateTitle(); }, { passive: true });
+  L.addEventListener('scroll', () => { if (!isDesktop()) return; if (performance.now() > (S.autoScrollUntil || 0)) userTop = true; updateTitle(); }, { passive: true });
   S.calExpand = () => apply(full(), true);
   S.calIsOpen = () => h == null || h >= full() - 0.5;
   S.calOpen = () => { // auf die volle Höhe der (neuen) Ansicht ausfahren – auch wenn die Ansicht gerade ihre Höhe ändert
@@ -478,7 +489,7 @@ function scrollListTo(id, gentle) { // Wischen/Pfeile: Eintrag wandert nach oben
 
 /* Tippen/Klicken in die freie Fläche unter dem Text: weiterschreiben am Ende */
 $('entry').addEventListener('click', (ev) => {
-  const b = $('eBody'); if (S.stack[S.stack.length - 1] !== 'entry' || ev.defaultPrevented || b.contains(ev.target) || ev.target.closest('button,a,input,label,img,.eimp,.emem,#ePhotos')) return;
+  const b = $('eBody'); if (S.stack[S.stack.length - 1] !== 'entry' || ev.defaultPrevented || b.contains(ev.target) || ev.target.closest('button,a,input,label,img,.eimp,#ePhotos')) return;
   const r = b.getBoundingClientRect(); if (ev.clientY < r.bottom || ev.clientX < r.left - 40 || ev.clientX > r.right + 40) return;
   if (document.activeElement !== b) focusEnd(b);
 });

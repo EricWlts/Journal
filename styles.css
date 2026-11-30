@@ -397,15 +397,14 @@ html.night .scrub i{color:#8a7f71}
 .sidecal .is-today .dot{color:var(--linen)}
 /* Kalender-Zeichen (Woche, Monat, iPhone + Mac): Eintrag = kleiner Punkt unten im Tagesfeld (kein gefüllter Kreis), heute = Kupferring, gewählter anderer Tag = heller Ring.
    Ringe liegen INNEN im 36/38px-Kreis (inset) und können nie vom Kopf oder vom Einfahren abgeschnitten werden; sie blenden/wachsen nur über opacity/transform. */
-.dot{position:relative;--mk:38px}
-.mday .dot{--mk:38px} .wday .dot{--mk:var(--wmk,42px)} .cell .dot{--mk:37px} .sidecal .cell .dot{--mk:34px} .sidecal .wday .dot{--mk:54px}
+.dot{position:relative;padding-bottom:2.5px} /* premium-6: Zahl 1¼ px über der Mitte, damit Zahl + Punkt zusammen mittig im Ring stehen */
 .dot::before{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 0 0 1.5px rgba(244,239,229,.9);opacity:0;transform:scale(.86);
   transition:opacity var(--t1) var(--ease), transform var(--t3) var(--sheet);pointer-events:none}
 .is-sel .dot::before{opacity:1;transform:none;transition:opacity var(--t2) var(--ease), transform var(--t3) var(--sheet)}
 .is-now .dot::before{box-shadow:inset 0 0 0 1.5px var(--cu);opacity:1;transform:none}
 .light .dot::before{box-shadow:inset 0 0 0 1.5px var(--ink)}
 .light .is-now .dot::before{box-shadow:inset 0 0 0 1.5px var(--cu)}
-.dot::after{content:'';position:absolute;left:50%;top:var(--mk);width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--linen);
+.dot::after{content:'';position:absolute;left:50%;top:auto;bottom:13%;width:3.5px;height:3.5px;margin-left:-1.75px;border-radius:50%;background:var(--linen); /* premium-6: Punkt sitzt im Kreis unter der Zahl – im Ring von heute/gewähltem Tag */
   opacity:0;pointer-events:none;transition:opacity var(--t2) var(--ease)}
 .is-entry .dot::after{opacity:.75}
 .light .dot::after{background:var(--ink)}
@@ -874,7 +873,7 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
      Ist dafür zu wenig Platz (kleiner Bildschirm), gleiten die Ränder stufenlos zurück auf je --m. */
   .entry{--m:72px;--T:660px;--dc:164px;--pr:max(var(--m), calc((100% - var(--T)) / 2));
     position:relative;display:grid;grid-template-columns:120px minmax(0,1fr);column-gap:44px;align-content:start;
-    padding:104px var(--pr) 45vh max(var(--m), calc(var(--pr) - var(--dc)));max-width:none}
+    padding:104px var(--pr) 60vh max(var(--m), calc(var(--pr) - var(--dc)));max-width:none} /* 60vh: Platz, damit sich das Papier beim Schreiben ruhig heben kann */
   .entry .enav{display:contents}
   .entry .eact{position:absolute;top:22px;right:22px;transition:opacity var(--t3) var(--ease)}
   @media (hover:hover){ #entry:not(:hover) .entry .eact:not(:focus-within){opacity:0} }
@@ -1012,54 +1011,35 @@ html.night .ebody{color:#ddd4c6}
 @media (min-width:1500px){ .ebody{font-size:21.5px} }
 @media (min-width:1800px){ .ebody{font-size:22.5px} }
 
-/* Schritt 5 · Tagesimpuls (nur auf neuen, leeren Blättern) */
-.eimp{margin-top:26px;overflow:hidden}
+/* Tagesimpuls (premium-6): Motto über dem Blatt wie in einem Buch – natürliche Höhe, keine Kopfzeile, keine Linie.
+   Beim Losschreiben bleibt alles an seinem Platz; der Impuls tritt nur farblich zurück (kein Schrumpfen, kein Springen). */
+.eimp{margin:30px 0 0;max-width:30em;transition:opacity var(--t4) var(--ease)}
 .eimp[hidden]{display:none}
-.eimp .ig{overflow:hidden;max-height:90px;transition:max-height var(--t3) var(--sheet), opacity var(--t3) var(--ease), filter var(--t3) var(--ease), margin var(--t3) var(--sheet)}
-.ik{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px;font-size:11.5px;font-weight:500;letter-spacing:.13em;color:var(--olive);text-transform:uppercase}
-.ino{font-family:var(--serif);font-style:italic;font-weight:400;font-size:15px;letter-spacing:0;text-transform:none;color:var(--dimtext);font-variant-numeric:lining-nums proportional-nums}
-.pbox{height:98px;overflow:hidden;font-family:var(--serif);font-size:25px;line-height:1.28;letter-spacing:-.008em;text-wrap:balance;color:var(--ink);
-  transition:height var(--t3) var(--sheet), font-size var(--t3) var(--sheet), color var(--t3) var(--ease)}
-.pbox.sm{font-size:21.5px}
-.pbox.xs{font-size:18.5px}
-.wq{display:inline-block;transition:opacity var(--t3) var(--ease), filter var(--t3) var(--ease), transform var(--t4) var(--ease)}
-.iph.out .wq{opacity:0;filter:blur(6px);transform:translateY(-6px);transition-duration:var(--t2)}
-.iph.pre .wq{opacity:0;filter:blur(6px);transform:translateY(8px);transition:none}
-.isrc{font-size:11px;letter-spacing:.04em;color:var(--dimtext);height:16px;line-height:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:10px;transition:opacity var(--t3) var(--ease) var(--t2), filter var(--t3) var(--ease) var(--t2), max-height var(--t4) var(--sheet)}
-.iph:is(.out,.pre) .isrc{opacity:0;filter:blur(4px);transition:opacity var(--t1) var(--ease), filter var(--t1) var(--ease)}
-.irl{height:1px;margin-top:14px;background:var(--line);transform-origin:0 50%;transition:transform var(--t4) var(--sheet)}
-.iph:is(.out,.pre) .irl{transform:scaleX(0);transition:transform var(--t2) var(--ease)}
-.ibar{display:flex;align-items:center;margin:4px 0 0}
-.ilnk{display:inline-flex;align-items:center;gap:6px;padding:8px 0;font-size:13px;color:var(--olive)}
-.ilnk svg{transition:transform var(--t3) var(--sheet)} .ilnk:active svg{transform:rotate(-180deg)}
-/* beim Tippen: der Impuls wird klein über dem Text und bleibt */
-.eimp.wr .ig{max-height:0;opacity:0;filter:blur(4px);margin-top:0;margin-bottom:0;transition:max-height var(--t3) var(--sheet), opacity var(--t2) var(--ease), filter var(--t2) var(--ease), margin var(--t3) var(--sheet)}
-.eimp.wr .pbox{height:var(--wh,40px);font-size:15px;color:var(--dimtext)}
-.irl{transition:transform var(--t3) var(--sheet), margin var(--t3) var(--sheet), height var(--t3) var(--sheet)}
-.eimp.wr .irl{transform:scaleX(0);margin-top:0;height:0}
-.eimp.wr:not([hidden]) + .ebody{margin-top:14px}
+.eimp.hgt{overflow:hidden;transition:height var(--t3) var(--sheet), opacity var(--t4) var(--ease)}
+.iq{margin:0;font-family:'Newsreader', Georgia, serif;font-style:italic;font-weight:400;font-size:18px;line-height:1.45;letter-spacing:-.003em;color:var(--ink);text-wrap:balance;
+  font-variant-numeric:oldstyle-nums proportional-nums;transition:color var(--t4) var(--ease)}
+.wq{display:inline-block;transition:opacity var(--t3) var(--ease) calc(var(--k,0) * 32ms), transform var(--t3) var(--sheet) calc(var(--k,0) * 32ms)}
+.eimp.pre .wq{opacity:0;transform:translateY(5px);transition:none}
+.eimp.out .wq{opacity:0;transform:translateY(-3px);transition:opacity var(--t1) var(--ease), transform var(--t1) var(--ease)}
+.isrc{display:flex;align-items:center;gap:10px;margin-top:8px;min-height:22px;font-size:12px;font-weight:400;letter-spacing:.05em;color:var(--dimtext);
+  transition:opacity var(--t3) var(--ease) calc(var(--n,6) * 32ms + 120ms)}
+.isrc:has(#eImpS:empty) #eImpS{display:none}
+.eimp:is(.pre,.out) .isrc{opacity:0;transition:opacity var(--t1) var(--ease)}
+.inext{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin:-2px 0;border-radius:50%;color:var(--dimtext);opacity:.8;
+  transition:opacity var(--t3) var(--ease), transform var(--t3) var(--sheet)}
+.inext svg{transition:transform var(--t3) var(--sheet)}
+.inext:active svg{transform:rotate(-180deg)}
+@media (hover:hover){ .inext:hover{opacity:1;color:var(--ink)} .inext:hover svg{transform:rotate(-90deg)} }
+/* beim Schreiben: Farbe tritt zurück, der Knopf blendet aus – die Lage bleibt exakt gleich */
+.eimp.wr .iq{color:var(--dimtext)}
+.eimp.wr{opacity:.62}
+.eimp.wr .inext{opacity:0;pointer-events:none;transform:scale(.8)}
+.eimp:not([hidden]) + .ebody{margin-top:34px}
 @media (min-width:960px){
-  .eimp{grid-column:2;margin:-4px 0 30px}
-  .eimp.wr{margin-bottom:18px}
-  .eimp.wr:not([hidden]) + .ebody{margin-top:0}
-  .pbox{height:118px;font-size:30px}
-  .pbox.sm{font-size:26px}
-  .pbox.xs{font-size:22px}
-  .eimp.wr .pbox{height:var(--wh,44px);font-size:16px}
+  .eimp{grid-column:2;margin:2px 0 0}
+  .iq{font-size:21px;line-height:1.42}
+  .eimp:not([hidden]) + .ebody{margin-top:40px}
 }
-/* Heute vor einem Jahr: Karte unten auf dem leeren Blatt, Antippen klappt sie auf */
-.emem{position:absolute;z-index:2;left:12px;right:88px;bottom:calc(var(--safe-b) + 30px);display:block;text-align:left;background:var(--paper);border-radius:14px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6);padding:14px 16px;color:var(--ink);
-  max-height:76px;overflow:hidden;transition:opacity var(--t3) var(--ease), transform var(--t3) var(--sheet), max-height var(--t3) var(--sheet)}
-.emem[hidden]{display:none}
-.emem.open{max-height:240px}
-.emem.off{opacity:0;transform:translateY(24px);pointer-events:none;transition:opacity var(--t2) var(--ease), transform var(--t3) var(--sheet), max-height var(--t3) var(--sheet)}
-.emem .mk{display:block;font-family:var(--serif);font-style:italic;font-size:14px;color:var(--dimtext)}
-.emem .mt2{display:block;font-family:var(--serif);font-size:20px;line-height:1.2;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.emem .mx{display:block;font-size:13px;line-height:1.6;color:var(--ink2);margin-top:10px;text-wrap:pretty;display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
-.emem .mw{display:block;font-size:11px;color:var(--dimtext);margin-top:8px;font-variant-numeric:lining-nums proportional-nums}
-.emem .mw:empty{display:none}
-html.night .emem{box-shadow:0 0 0 1px var(--hair)}
-@media (min-width:960px){ .emem{right:auto;width:460px;bottom:40px} }
 /* Einstellungen › Beim Schreiben: Federschalter */
 .wsets{border-bottom:1px solid var(--line)}
 .wrow{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:14px 0;border-top:1px solid var(--line);text-align:left;color:var(--ink)}
@@ -1311,3 +1291,24 @@ html.night #list .row.todaycard{box-shadow:inset 0 0 0 1px rgba(244,239,229,.16)
 @media (max-width:959px){#home.plustop .topbar .newbtn{display:flex}}
 #settings .field span{font-size:13px;letter-spacing:0;text-transform:none;color:var(--dimtext)} /* Feldname leise, nicht als zweite Überschrift */
 :is(.dark,.light,.sidecal) :is(.wday,.mday,.cell) .dot{font-weight:400} /* O: alle Kalenderzahlen gleich normal – Eintrag = Punkt, heute = Ring */
+
+/* Q · Schreiben am Mac (premium-6) */
+.ecaret{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
+@media (min-width:960px){
+  #entry{scrollbar-width:none} #entry::-webkit-scrollbar{display:none;width:0;height:0} /* kein Balken am Blatt – auch nicht im Vollbild beim Schreiben; ändert keine Breite, also kein Umbruch */
+  /* eigene Schreibmarke: schmaler und kürzer als die des Systems, blinkt weich */
+  .ebody.cc{caret-color:transparent}
+  .ecaret{position:absolute;left:0;top:0;width:1.5px;height:20px;border-radius:1px;background:var(--copper);pointer-events:none;z-index:2;opacity:0;
+    transform:translate3d(var(--cx,0px),var(--cy,0px),0);will-change:transform,opacity}
+  .ecaret.on{opacity:1;animation:cblink 1.15s cubic-bezier(.45,0,.55,1) .5s infinite}
+  .ecaret.on.hold{animation:none;opacity:1}
+  .ecaret.glide{transition:transform 70ms cubic-bezier(0.2,0.7,0.2,1)}
+}
+@keyframes cblink{0%,38%{opacity:1}55%,88%{opacity:.08}100%{opacity:1}}
+@media (prefers-reduced-motion:reduce){ .ecaret.on{animation:none} }
+/* „Heute schreiben …“ bleibt am Mac oben stehen, solange heute noch nichts geschrieben ist; die Einträge laufen darunter durch (premium-6) */
+@media (min-width:960px){
+  #list .row.todaycard{position:sticky;top:0;z-index:4;background:var(--paper);box-shadow:inset 0 0 0 1px rgba(42,38,34,.16), 0 0 0 6px var(--paper), 0 16px 12px -6px var(--paper)}
+  html.night #list .row.todaycard{box-shadow:inset 0 0 0 1px rgba(244,239,229,.16), 0 0 0 6px var(--paper), 0 16px 12px -6px var(--paper)}
+  #list .row.todaycard:active{background:var(--paper)}
+}

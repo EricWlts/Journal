@@ -32,17 +32,15 @@ export default (test, h) => {
     ok(r[2] === 'Kurz und gut.', 'kurzer Text verändert: ' + r[2]);
   });
 
-  test('Feinschliff: Lücke unter dem kleinen Impuls höchstens 18 px', async ({ page, device }) => {
-    await newEntryViaUI(page, device); await page.waitForTimeout(600);
-    await page.keyboard.type('Hallo'); await page.waitForTimeout(1500);
-    const g = await page.evaluate(() => {
-      ok_ = document.getElementById('eImp').classList.contains('wr');
-      const pb = document.getElementById('eImpT'); const rg = document.createRange(); rg.selectNodeContents(pb); const tb = rg.getBoundingClientRect();
-      const eb = document.getElementById('eBody').getBoundingClientRect();
-      return { wr: ok_, gap: eb.top - tb.bottom };
-    });
-    ok(g.wr, 'Impuls nicht im kleinen Zustand');
-    ok(g.gap <= 18.5, 'Lücke ' + g.gap.toFixed(1) + ' px');
+  test('Feinschliff: Impuls bleibt beim Losschreiben stehen – nichts rückt, keine Lücke', async ({ page, device }) => {
+    await newEntryViaUI(page, device); await page.waitForFunction(() => !document.getElementById('eImp').hidden && document.getElementById('eImpT').textContent.length > 3, null, { timeout: 4000 });
+    await page.waitForTimeout(900);
+    const pos = () => page.evaluate(() => ({ b: document.getElementById('eBody').getBoundingClientRect().top + document.getElementById('entry').scrollTop, i: document.getElementById('eImp').getBoundingClientRect().height,
+      gap: document.getElementById('eBody').getBoundingClientRect().top - document.getElementById('eImp').getBoundingClientRect().bottom, wr: document.getElementById('eImp').classList.contains('wr') }));
+    const a = await pos(); await page.keyboard.type('Hallo'); await page.waitForTimeout(1200); const z = await pos();
+    ok(z.wr, 'Impuls tritt beim Schreiben nicht zurück');
+    ok(Math.abs(z.b - a.b) < 0.6 && Math.abs(z.i - a.i) < 0.6, 'Text/Impuls rückt beim Losschreiben: ' + JSON.stringify({ a, z }));
+    ok(a.gap > 20 && a.gap < 48, 'Abstand Impuls → Text ungewöhnlich: ' + a.gap);
   });
 
   test('Feinschliff: Tastatur-Fokusrahmen sichtbar (warm, nicht kupfer – Kupfer nur an drei Stellen), Maus ohne', async ({ page, device }) => {

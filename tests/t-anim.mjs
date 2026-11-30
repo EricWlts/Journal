@@ -7,6 +7,7 @@ export default (test, h) => {
     [/^#entry\.view$/, 'Mac-Blatt: Schatten-Rückweg 1,2 s gehört zum Schreibmodus'],
     [/\.app::before/, 'Schreibmodus: Verdunklung 1,3 s'],
     [/\.ptr\.spin svg/, 'Dauerschleife des Ladekreisels (infinite)'],
+    [/\.ecaret/, 'Schreibmarke (Mac): weiches Blinken 1,15 s (Dauerschleife), Mitgleiten in der Zeile 70 ms – schneller als --t1, sonst hinkt sie dem Tippen nach'],
   ];
   const LAYOUT_OK = [
     [/\.weekwrap$/, 'Kopfblock (iPhone): eine Höhe, Liste hält per transform; Umbau würde Sticky-Kopf neu aufbauen'],
@@ -16,7 +17,7 @@ export default (test, h) => {
     [/\.scp-h/, 'Mac-Heute-Kapsel 34×≤90px, rechtsbündig, verschiebt nichts'],
     [/\.scview$|\.scfoot$|\.sidecal\.snapping/, 'Mac-Seitenleiste: Höhe folgt dem Trackpad (direkt), nur Einrasten animiert; eigene kleine Spalte'],
     [/\.row\.snap::after/, 'Löschen-Fläche einer Zeile, absolut, nur beim Zuschnappen'],
-    [/\.eimp|\.pbox|\.isrc|\.irl|\.emem/, 'Tagesimpuls/Erinnerung: einmal pro leerem Blatt, kleine Kästen, Text darunter rückt mit'],
+    [/\.eimp|\.pbox|\.isrc|\.irl|\.emem/, 'Tagesimpuls: Höhe gleitet nur beim Tipp auf „Anderer Impuls“ (vor dem Schreiben), sonst steht er fest'],
     [/\.ylay \.yh/, 'unsichtbare Trefferfläche (nur Hintergrundfarbe)'],
     [/\.view|\.sctabs|\.dsearch/, 'reduced-motion-Liste / Sammelregel']
   ];

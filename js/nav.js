@@ -215,7 +215,6 @@ document.addEventListener('click', (ev) => {
   else if (a === 'setlight') { S.light = b.dataset.light; try { localStorage.setItem('journal.light', S.light); } catch (e) {} applyLight(); }
   else if (a === 'setloc') toggleLocation();
   else if (a === 'impnext') impNext();
-  else if (a === 'memtoggle') { AID.mem = !AID.mem; writeAids(); }
   else if (a === 'wset') toggleW(b.dataset.k);
   else if (a === 'trashcur') { if (S.cur && S.cur.id && hasContent(S.cur)) askDelete(S.cur.id); else syncTrash(); }
   else if (a === 'ctxopen') { const id = S.ctxId; hideCtx(); if (id) { S.navList = null; openEntryById(id); } }
