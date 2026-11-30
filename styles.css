@@ -97,7 +97,7 @@ label:focus-within{outline:2px solid var(--olive);outline-offset:2px}
   display:grid;grid-template-columns:repeat(7,minmax(0,1fr));text-align:center;font-size:12px;font-weight:500;letter-spacing:.13em;line-height:14px}
 .yline{position:relative;height:1px;background:var(--nline);--yp:50%}
 .yline::before{content:'';position:absolute;left:0;top:0;height:1px;width:var(--yp);background:color-mix(in srgb, var(--yc) 70%, transparent)}
-.yline::after{content:'';position:absolute;top:-3px;left:var(--yp);width:1px;height:7px;background:var(--yc)}
+.yline::after{content:'';position:absolute;top:-4.5px;left:var(--yp);width:1.5px;height:10px;margin-left:-.75px;border-radius:1px;background:var(--yc);box-shadow:0 0 0 1.5px var(--head)} /* Heute-Marke: oben und unten gleich weit über der Linie, abgerundet; ein schmaler Saum im Kopfton trennt sie vom hellen Monatsabschnitt */
 .yline .ym{position:absolute;left:0;top:-1px;height:3px;width:calc(31 / var(--yd, 365) * 100%);border-radius:2px;background:rgba(244,239,229,.55);pointer-events:none;transform-origin:0 50%;
   transform:translateX(calc(var(--mx, 0) * 100%)) scaleX(var(--ms, 1));opacity:var(--mo, 1);transition:transform var(--t4) var(--sheet), opacity var(--t2) var(--ease)}
 .yline .ym.ymj{transition:none} .yline .ymx{transition:none} /* Jahreswechsel: neuer Platz sofort, Überblendung per Web Animation */
@@ -871,7 +871,7 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
   #home > .hero:first-of-type{margin:18px 18px 0;border-radius:14px 14px 0 0;padding:4px 16px 0}
   #home > .stickytitle{margin:0 18px;padding:0 16px}
   #home > .herorest{margin:0 18px;border-radius:0 0 14px 14px;padding:0 16px 8px}
-  #home .sidecal{margin:8px -16px 0;padding:0 16px}
+  #home .sidecal{margin:3px -16px 0;padding:5px 16px 0} /* premium-9: 5px Luft über der Jahreslinie, damit die Heute-Marke oben nicht abgeschnitten wird (Lage unverändert) */
   #home .scview{margin:10px -16px 0}
   #home .scview .calpanel,#sidecal .weekpanel{padding:0 16px}
   .stickytitle .titlenext{left:16px}
