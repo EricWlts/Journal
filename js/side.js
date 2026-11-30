@@ -110,7 +110,7 @@ function sideMove(dir, next, ms, after) {
     slideTrack(tr, dir, () => { Object.assign(S.side, next); renderSide(); if (after) after(); }, ms || 440);
     return;
   }
-  trackBusy = true;
+  trackBusy = true; yearFlyEnd(); // Monate ⇄ Übersicht abschließen, damit der Geist die richtige Lage zeigt
   const vp = tr.parentElement, old = tr.children[1];
   const off = Math.round(new DOMMatrix(getComputedStyle(tr).transform).m41 - trackX(tr)); // falls das Trackpad den Kalender schon verschoben hat
   const o0 = parseFloat(getComputedStyle(old).opacity) || 1, clone = old.cloneNode(true); clone.style.opacity = ''; clone.style.transition = '';
@@ -235,7 +235,7 @@ function sideZoomEnd() {
   z.ghost.remove(); trackBusy = false;
 }
 function sideZoom(mode, y, m) {
-  const tr = $('sctrack'), vp = tr.parentElement, toYear = mode === 'year', ov = S.yl === 'overview', z = S.sz;
+  yearFlyEnd(); const tr = $('sctrack'), vp = tr.parentElement, toYear = mode === 'year', ov = S.yl === 'overview', z = S.sz;
   if (z) {
     if (z.toYear !== toYear && (m == null || m === z.m) && (y == null || y === S.side.y)) { // mitten im Zoom noch einmal getippt: von hier aus zurück
       z.toYear = toYear; S.side.mode = mode; sideZoomApply(z); renderSide(true);

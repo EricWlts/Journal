@@ -29,7 +29,7 @@ function yearLayerBuild(y, kind, act, LW, id, pre) {
     for (let d = 1; d <= n; d++) {
       const k = first + d - 1, dd = new Date(y, m, d), st = dayState(dd), c = ({ 'is-entry': 'e', 'is-missed': 'm', 'is-today': 't', 'is-future': 'f' })[st] + (st === 'is-entry' && keyOf(dd) === tk ? ' n' : '');
       if (S.hitDays && st === 'is-entry') mh++;
-      h += '<span class="yz ' + c + '" data-m="' + m + '" style="--mx:' + r(cx + (k % 7) * g.px) + 'px;--my:' + r(cy + g.lab + Math.floor(k / 7) * g.py) + 'px;--ox:' + r(g.x0 + g.oxd(d)) + 'px;--oy:' + r(g.oy(m)) + 'px;--sdl:' + (m * 22 + d * 2) + 'ms"><i>' + d + '</i></span>';
+      h += '<span class="yz ' + c + '" data-m="' + m + '" style="--mx:' + r(cx + (k % 7) * g.px) + 'px;--my:' + r(cy + g.lab + Math.floor(k / 7) * g.py) + 'px;--ox:' + r(g.x0 + g.oxd(d)) + 'px;--oy:' + r(g.oy(m)) + 'px;--sdl:' + (m * 22 + d * 2) + 'ms"><i>' + (c === 't' || c === 'e n' ? '<s></s>' : '') + '</i><b>' + d + '</b></span>';
     }
     h += '</span><span class="yl' + (y === t.getFullYear() && m === t.getMonth() ? ' now' : '') + (mh ? ' lit' : '') + '" data-m="' + m + '" style="--lmx:' + r(cx + 3) + 'px;--lmy:' + r(cy) + 'px;--lox:' + r(g.x0) + 'px;--loy:' + r(g.ly(m)) + 'px">' + MSHORT[m] + '</span>';
   }
@@ -47,7 +47,7 @@ function yearSig(y, LW) { // ändert sich, sobald Einträge (auch verschobene), 
 }
 function yearIdle() { // Mac: Jahresebenen (Vorjahr, dieses, Folgejahr) im Leerlauf vorbauen, damit das erste Zoomen nicht blockiert
   clearTimeout(yearIdle.t); if (!isDesktop()) return;
-  yearIdle.t = setTimeout(() => { if (S.side.mode === 'year' || S.sz) return; for (const o of [0, -1, 1]) yearLayerHTML(S.side.y + o, 'd', 'sidepick', sideLW()); }, 900);
+  yearIdle.t = setTimeout(() => { if (S.sz) return; if (S.side.mode === 'year') { yearFlyPlan(yearLayOn()); return; } for (const o of [0, -1, 1]) yearLayerHTML(S.side.y + o, 'd', 'sidepick', sideLW()); }, 900); // im Jahr: Plan für Monate ⇄ Übersicht
 }
 function yearPrep(lay, sel) { // Einflug aus dem gewählten Monat: er bleibt stehen, die anderen kommen von ihm aus nach außen (gestaffelt nach Abstand)
   const g = yearGeo(lay.classList.contains('mac') ? 'd' : 'p', lay.offsetWidth || (lay.classList.contains('mac') ? 456 : 390)), ov = lay.classList.contains('o'), sc = sel % g.cols, sr = Math.floor(sel / g.cols);
@@ -68,13 +68,81 @@ function zoomVars(panel, m, g, ov) { // Monatsfeld (Panel) so verkleinern, dass 
   else { sx = (g.W - g.ox) / (7 * cw); sy = g.dh * 2 / (rows * ch); tx = g.x0 + g.ox - x0 * sx; ty = g.oy(m) + g.dh / 2 - rows * ch * sy / 2 - y0 * sy; }
   const st = panel.style; st.setProperty('--zx', tx.toFixed(2) + 'px'); st.setProperty('--zy', ty.toFixed(2) + 'px'); st.setProperty('--zsx', sx.toFixed(4)); st.setProperty('--zsy', sy.toFixed(4));
 }
-function yearLayout(l) { // Monate | Übersicht: jeder Tag wandert einzeln an seinen neuen Platz (die Lage steckt in den Variablen, CSS animiert)
-  if (l === S.yl) return; S.yl = l; try { localStorage.setItem('journal.yl', l); } catch (e) {}
-  const ov = l === 'overview';
-  document.querySelectorAll('.ylay').forEach((el) => { el.classList.toggle('o', ov); el.classList.toggle('m', !ov); });
-  document.querySelectorAll('.yseg').forEach((el) => { el.classList.toggle('o', ov); el.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.l === l))); });
-  $('home').classList.toggle('yo', ov);
+/* Monate | Übersicht (Leistung, 30.11.2026): jeder Punkt (i) und jede Ziffer (b) wandert per Web Animations API an seinen neuen Platz – nur
+   transform/opacity, läuft im Kompositor weiter, auch wenn Safari im Stromsparmodus den Hauptfaden auf 30 fps drosselt. Die Grundlage (.o) bleibt
+   während der Bewegung stehen (keine Stil-Neuberechnung von 365 Feldern beim Klick); alle Animationen sind gleich lang (Staffel steckt in den
+   Schlüsselbildern), enden also im selben Bild, dann wechselt die Grundlage und die Animationen fallen weg – ein Schreibdurchgang am Ende statt
+   Aufräumen in jedem Bild. Schlüsselbilder baut yearFlyPlan vorab (im Leerlauf, nur Inline-Stile gelesen, kein Layout). Nur die sichtbare Ebene
+   bewegt sich, andere (Mac: Nachbarjahre) ziehen danach still nach. Erneuter Klick mitten drin: jede Bewegung kehrt von ihrer Stelle um (reverse). */
+const YF_E = 'cubic-bezier(0.32, 0.72, 0, 1)', YF_EZ = 'cubic-bezier(0.2, 0.7, 0.2, 1)';
+function yearLayOn() { // die gerade sichtbare Jahresebene (iPhone: Kopf, Mac: mittleres Feld der Seitenleiste)
+  if (isDesktop()) { if (S.side.mode !== 'year' || S.sz) return null; const p = $('sctrack').children[1]; return p ? p.querySelector('.ylay') : null; }
+  return S.yr ? $('yearlay') : null;
 }
+function yearFlyPlan(lay) { // Schlüsselbilder je Richtung (o: Monate → Übersicht, m: zurück): [[Element, Schlüsselbilder], …] und gemeinsame Dauer
+  if (!lay || !lay.firstChild) return null; if (lay._fly) return lay._fly;
+  const v = (el, n) => parseFloat(el.style.getPropertyValue(n)) || 0, cx = v(lay, '--ow') / 2 - v(lay, '--mw') / 2, cy = v(lay, '--oh') / 2 - v(lay, '--mh') / 2, msn = lay.classList.contains('mac') ? 10 : 11;
+  const zs = [...lay.getElementsByClassName('yz')], D = 550, T = D + Math.max(0, ...zs.map((z) => v(z, '--sdl'))), c = D / T;
+  const tf = (x, y, k) => 'translate(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px) scale(' + k + ')', o = [], m = [];
+  const mv = (A, B, a, e, o0) => o0 == null ? [{ offset: 0, transform: A }, { offset: a, transform: A, easing: YF_E }, { offset: e, transform: B }, { offset: 1, transform: B }]
+    : [{ offset: 0, transform: A, opacity: o0, easing: YF_EZ }, { offset: a, transform: A, easing: YF_E }, { offset: c, opacity: 1 - o0 }, { offset: e, transform: B }, { offset: 1, transform: B, opacity: 1 - o0 }];
+  for (const z of zs) { // Grundlage Monate: Übersicht liegt bei −Δ; Grundlage Übersicht: Monate liegen bei +Δ (Δ = Monate − Übersicht)
+    const cl = z.classList, i = z.firstElementChild, b = i.nextElementSibling, k = (cl.contains('f') ? 2 : cl.contains('t') ? 8 : 6) / msn;
+    const dx = v(z, '--mx') - v(z, '--ox') - cx, dy = v(z, '--my') - v(z, '--oy') - cy, dl = v(z, '--sdl'), a = dl / T, e = (dl + D) / T, fade = cl.contains('m') || cl.contains('f');
+    const M0 = tf(0, 0, 1), Mo = tf(-dx, -dy, k), O0 = tf(0, 0, k), Om = tf(dx, dy, 1);
+    o.push([b, mv(M0, Mo, a, e, 1)], [i, mv(M0, Mo, a, e, fade ? 0 : null)]); // Ziffer blendet wie bisher die Farbe (t3 --ease ab Klick), Weg ab der eigenen Staffel
+    m.push([b, mv(O0, Om, a, e, 0)], [i, mv(O0, Om, a, e, fade ? 1 : null)]);
+    const r = i.firstElementChild; if (r) { o.push([r, [{ opacity: 0, easing: YF_EZ }, { offset: c, opacity: 1 }, { opacity: 1 }]]); m.push([r, [{ opacity: 1, easing: YF_EZ }, { offset: c, opacity: 0 }, { opacity: 0 }]]); } // Ring um heute: dickere Fassung der Übersicht blendet über (statt box-shadow zu animieren)
+  }
+  for (const l of lay.getElementsByClassName('yl')) { const p = (x, y) => 'translate(' + v(l, x) + 'px,' + v(l, y) + 'px)', M = p('--lmx', '--lmy'), O = p('--lox', '--loy'); // Monatsnamen: absolute Lage (ohne Staffel)
+    const f = (A, B) => [{ offset: 0, transform: A, easing: YF_E }, { offset: c, transform: B }, { offset: 1, transform: B }];
+    o.push([l, f(M, O)]); m.push([l, f(O, M)]); }
+  const P = (lay._fly = { o, m, T, c, A: { o: [], m: [] } });
+  (function step(d, n) { if (lay._fly !== P || !lay.isConnected) return; const a = yearFlyAnims(P, d, n + 120); if (a.length < P[d].length) setTimeout(() => step(d, a.length), 16); else if (d === 'o') setTimeout(() => step('m', P.A.m.length), 16); })('o', 0); // Animationen ruhend vorbauen, in kleinen Happen (kein langer Block)
+  return P;
+}
+function yearFlyAnims(P, d, upTo) { // ruhende Animationen je Richtung (bis upTo, sonst alle); beim Klick nur noch play(); nach cancel() wiederverwendbar
+  const A = P.A[d], L = P[d], end = Math.min(L.length, upTo == null ? L.length : upTo), t = { duration: P.T, fill: 'both' };
+  for (let n = A.length; n < end; n++) A.push(new Animation(new KeyframeEffect(L[n][0], L[n][1], t), document.timeline));
+  return A;
+}
+function yearSet(el, l) { const ov = (l || S.yl) === 'overview'; el.classList.toggle('o', ov); el.classList.toggle('m', !ov); }
+function yearLayout(l) {
+  if (l === S.yl) return; S.yl = l; try { localStorage.setItem('journal.yl', l); } catch (e) {}
+  ySegSync();
+  const f = S.yfly, lay = yearLayOn(), ov = l === 'overview';
+  if (f && f.lay === lay && lay.isConnected) { for (const a of f.anims) a.reverse(); yearFlyWatch(f); return; } // Grundlage steht noch: zurück an die Ausgangslage
+  yearFlyEnd();
+  const rest = [...document.querySelectorAll('.ylay')].filter((x) => x !== lay), P = yearFlyPlan(lay);
+  if (!P || !lay.animate || lay.classList.contains('o') === ov) { if (lay) yearSet(lay); yearRest(rest); return; }
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { // kurze Überblendung statt Wandern
+    const gh = lay.cloneNode(true); gh.removeAttribute('id'); gh.setAttribute('aria-hidden', 'true'); gh.style.pointerEvents = 'none'; lay.after(gh); yearSet(lay);
+    gh.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: YF_EZ, fill: 'forwards' }).onfinish = () => gh.remove();
+    lay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: YF_EZ }); yearRest(rest); return;
+  }
+  const anims = yearFlyAnims(P, ov ? 'o' : 'm'); for (const a of anims) { if (a.playbackRate !== 1) a.playbackRate = 1; a.play(); } // alle im selben Schritt: gleiche Startzeit
+  S.yfly = { lay, anims, rest, gen: 0 }; yearFlyWatch(S.yfly);
+}
+function yearFlyWatch(f) { const g = ++f.gen; Promise.all(f.anims.map((a) => a.finished)).then(() => { if (S.yfly === f && f.gen === g) yearFlyEnd(); }, () => {}); }
+function yearFlyEnd() { // Ende oder Abbruch (Wischen, Zoomen): Grundlage = gewählte Lage, Animationen weg – im selben Schritt, damit nichts zuckt
+  const f = S.yfly; if (!f) return; S.yfly = null;
+  if (f.lay.isConnected) yearSet(f.lay);
+  for (const a of f.anims) a.cancel();
+  f.lay.classList.remove('wc'); clearTimeout(yearWarm.t); if (matchMedia('(hover: hover)').matches && document.querySelector('.yseg:hover')) yearWarm(true); // Zeiger noch über dem Schalter (Mac): bereit für den nächsten Klick
+  yearRest(f.rest);
+}
+function yearWarm(on) { // Zeiger über/auf dem Schalter: Ebenen der Punkte vorab anlegen (will-change), damit der Klick nur noch startet; ohne Klick nach kurzer Zeit wieder weg
+  clearTimeout(yearWarm.t); const lay = yearLayOn();
+  if (on && lay && !S.yfly) { yearFlyPlan(lay); lay.classList.add('wc'); yearWarm.t = setTimeout(() => yearWarm(false), 2500); return; }
+  if (!on && !S.yfly) document.querySelectorAll('.ylay.wc').forEach((x) => x.classList.remove('wc'));
+}
+(function yearWarmHooks() {
+  const hit = (e) => e.target.closest && e.target.closest('.yseg');
+  document.addEventListener('pointerover', (e) => { if (hit(e)) yearWarm(true); }, { passive: true });
+  document.addEventListener('pointerdown', (e) => { if (hit(e)) yearWarm(true); }, { passive: true, capture: true });
+  document.addEventListener('pointerout', (e) => { if (hit(e) && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.yseg'))) { clearTimeout(yearWarm.t); yearWarm.t = setTimeout(() => yearWarm(false), 600); } }, { passive: true });
+})();
+function yearRest(rest) { clearTimeout(yearRest.t); yearRest.t = setTimeout(() => { for (const x of rest) if (x.isConnected && !(S.yfly && S.yfly.lay === x)) yearSet(x); }, 120); } // übrige Ebenen ohne Bewegung, nach dem Wechsel
 function ySegSync() { const ov = S.yl === 'overview'; document.querySelectorAll('.yseg').forEach((el) => { el.classList.toggle('o', ov); el.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.l === S.yl))); }); $('home').classList.toggle('yo', ov); }
 /* iPhone: Tipp auf den großen Monatstitel */
 function yrPhoneLayer() { // Jahresebene im Kopf: nur neu aufbauen, wenn Jahr, Einträge oder Breite sich geändert haben
@@ -98,6 +166,7 @@ function yrEnter() {
   else zInit([lay, mp], () => { lay.classList.add('pre'); yearPrep(lay, S.hm.m); zoomVars(mp, S.hm.m, g, ov); mp.classList.add('zmo'); mp.classList.remove('zhide'); });
   animTitle(S.weekTitle, 0, true); yrPill();
   wk.classList.add('yrt', 'yr'); home.classList.add('yr', 'ylock'); lay.classList.remove('pre'); mp.classList.add('zhide');
+  clearTimeout(yrIdle.t); if (!lay._fly) yrIdle.t = setTimeout(() => { if (S.yr) yearFlyPlan($('yearlay')); }, 900); // Plan für Monate ⇄ Übersicht nach dem Einflug
 }
 function yrLeave(m) {
   if (!S.yr) return; const wk = $('weekwrap'), home = $('home'), st = S.hm, t = today(); clearTimeout(S.yrT);
@@ -124,7 +193,7 @@ function yrPill() { // Heute-Kapsel im Jahr (ohne Pfeil-Paar): nur in einem ande
   const mi = $('yrMini'), ty = today().getFullYear(), on = !!S.yr && S.hm.y !== ty; mi.classList.toggle('on', on); mi.tabIndex = on ? 0 : -1; mi.classList.toggle('dir-r', S.hm.y < ty);
 }
 function yrMove(dir, toY) { // Jahreswechsel im Kopf: Tage wie beim Monat als Welle (alter Inhalt gleitet 12px weg, neuer kommt von 16px), Titel wischt mit
-  if (trackBusy || !S.yr) return; trackBusy = true;
+  if (trackBusy || !S.yr) return; trackBusy = true; yearFlyEnd(); // Lagewechsel abschließen, damit der Geist die richtige Lage zeigt
   const wk = $('weekwrap'), old = $('yearlay'), st = S.hm, t = today(), y = toY != null ? toY : st.y + dir;
   const dx = parseFloat(old.style.getPropertyValue('--dx')) || 0, dop = old.style.getPropertyValue('--do') ? parseFloat(old.style.getPropertyValue('--do')) : 1;
   const ghost = old.cloneNode(true); ghost.removeAttribute('id'); ghost.classList.remove('dragging'); ghost.style.removeProperty('--dx'); ghost.style.removeProperty('--do'); ghost.style.pointerEvents = 'none';
@@ -134,7 +203,7 @@ function yrMove(dir, toY) { // Jahreswechsel im Kopf: Tage wie beim Monat als We
   const np = $('yearlay'), E = 'cubic-bezier(0.32, 0.72, 0, 1)', ord = (c) => { const r = c.getBoundingClientRect(), col = Math.max(0, Math.min(6, r.left / (wk.clientWidth || 390) * 6)); return dir > 0 ? col : 6 - col; };
   ghost.querySelectorAll('.yz').forEach((c) => c.animate([{ opacity: dop, transform: 'translate3d(' + dx + 'px,0,0)' }, { opacity: 0, transform: 'translate3d(' + (dx - dir * 12) + 'px,0,0)' }], { duration: 160, delay: ord(c) * 14, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' }));
   np.querySelectorAll('.yz').forEach((c) => c.animate([{ opacity: 0, transform: 'translate3d(' + (dir * 16) + 'px,0,0)' }, { opacity: 1, transform: 'none' }], { duration: 550, delay: 80 + ord(c) * 28, easing: E, fill: 'backwards' }));
-  setTimeout(() => { ghost.remove(); trackBusy = false; }, 720);
+  setTimeout(() => { ghost.remove(); trackBusy = false; setTimeout(() => { if (S.yr && !trackBusy) yearFlyPlan($('yearlay')); }, 300); }, 720); // Plan für Monate ⇄ Übersicht der neuen Ebene
 }
 function yrToday() { // Daumenkino durch die Jahre (ab 3 Schritten), dann landet die Welle
   const ty = today().getFullYear(), n = ty - S.hm.y, dir = Math.sign(n); if (!dir || trackBusy || !S.yr) return;
