@@ -136,3 +136,12 @@ Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zei
 - start.js: Aufräumen verwaister Schlüssel (`journal.fx`, `journal.sunday`, `journal.write.mem`, „hell“)
 - io.js: `renderAbout` liest die Version aus sw.js
 - Tests: t-licht (Sonne Leer, Papierkontrast), t-kopf (Heute-Karte, Kopf-Plus, Titel-Tipp), t-woche (Kalender-Zeichen)
+
+## premium-6 (30.11.2026)
+- index.html: `#eImp` nur noch `#eImpT` (Frage, `.iq`) + `.isrc` mit `#eImpS` und Knopf `.inext` (`impnext`); `#eMem` entfernt
+- entry.js: `paintImp`, `impNext` (Höhe gleitet über `.hgt`), `WS` ohne `mem`; `yearAgo`, `fitImp`, `fitImpSmall` entfernt
+- save.js: `writeAids` ohne Erinnerung; `syncTrash` (nur `e.id`); `openEntry` räumt leer verlassenen Eintrag auf
+- gestures.js: `pageMode` 60 s; `caret` nur iPhone; `typewriter` mit `glide(to)` (zeitbasiert, 70 % → 42 %); neu `softCaret` (`.ecaret`, `probe`, Map `K`, `S.caretPlace`)
+- ui.js: `focusEnd` hält `#entry.scrollTop`; `listSync` mit `toNow`/`userTop`; `topRowOfList` überspringt `.todaycard`
+- styles.css: Abschnitt „Tagesimpuls (premium-6)“ (ersetzt Schritt 5 + `.emem`), `.dot::after` im Kreis, am Ende „Q · Schreiben am Mac“ (Scrollbalken, `.ecaret`, `@keyframes cblink`) und sticky `.todaycard` (Mac)
+- Tests: t-feinschliff (Impuls rückt nicht), t-woche (Punkt im Kreis), t-kopf (Mac-Heute-Karte sticky), t-anim (Ausnahme `.ecaret`)
