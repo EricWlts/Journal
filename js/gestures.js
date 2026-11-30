@@ -431,17 +431,28 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
 (function softCaret() {
   const b = $('eBody'), host = $('entryInner'); if (!b || !host || !matchMedia('(pointer:fine)').matches) return;
   const c = document.createElement('i'); c.className = 'ecaret'; c.setAttribute('aria-hidden', 'true'); host.appendChild(c);
-  let lastTop = null, holdT = null, raf = 0;
+  let lastTop = null, holdT = null, raf = 0; const K = new Map();
   const active = () => isDesktop() && document.activeElement === b && S.stack[S.stack.length - 1] === 'entry';
+  function probe(cs) { // noch keine Messung für diese Schrift: einmal unsichtbar außerhalb des Feldes nachmessen (das Feld selbst bleibt unberührt)
+    const d = document.createElement('div'); d.style.cssText = 'position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;white-space:pre;padding:0;margin:0';
+    for (const k of ['fontFamily', 'fontSize', 'fontStyle', 'fontWeight', 'fontStretch', 'fontOpticalSizing', 'fontVariationSettings', 'lineHeight']) d.style[k] = cs[k]; d.style.letterSpacing = cs.letterSpacing; d.textContent = 'Hx';
+    host.appendChild(d); const rg = document.createRange(); rg.setStart(d.firstChild, 0); rg.setEnd(d.firstChild, 1);
+    const r = rg.getClientRects()[0], t = d.getBoundingClientRect().top, fs = parseFloat(cs.fontSize) || 20; d.remove();
+    if (!r || !r.height) return null; const m = { k: r.height / fs, o: r.top - t }; K.set(cs.fontFamily + cs.fontStyle + fs, m); return m;
+  }
   function rectAt(rg) { // Lage der Schreibmarke: erst die Range selbst, sonst die leere Zeile (div mit <br>) als Ganzes
     let r = rg.getClientRects()[0];
-    if (r && (r.height || r.top)) return { x: r.left, top: r.top, h: r.height, el: rg.startContainer.nodeType === 3 ? rg.startContainer.parentElement : rg.startContainer };
+    if (r && (r.height || r.top)) { const el = rg.startContainer.nodeType === 3 ? rg.startContainer.parentElement : rg.startContainer, cs = getComputedStyle(el), fs = parseFloat(cs.fontSize);
+      if (fs && r.height && el !== b) { const lh = parseFloat(cs.lineHeight) || fs * 1.6, top0 = el.getBoundingClientRect().top + (parseFloat(cs.paddingTop) || 0), n = Math.max(0, Math.round((r.top - top0) / lh));
+        K.set(cs.fontFamily + cs.fontStyle + fs, { k: r.height / fs, o: r.top - top0 - n * lh }); } // Glyphenfläche und Lage in der Zeile merken – damit leere Zeilen exakt gleich sitzen
+      return { x: r.left, top: r.top, h: r.height, el }; }
     let n = rg.startContainer; if (n.nodeType === 3) n = n.parentElement;
     if (n === b) n = b.childNodes[rg.startOffset] || b.lastChild || b;
     if (n && n.nodeType === 3) n = n.parentElement;
     if (!n || !n.getBoundingClientRect) return null;
-    const cs = getComputedStyle(n), q = n.getBoundingClientRect(), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.6;
-    return { x: q.left + (parseFloat(cs.paddingLeft) || 0), top: q.top + (parseFloat(cs.paddingTop) || 0), h: lh, el: n, line: true };
+    const cs = getComputedStyle(n), q = n.getBoundingClientRect(), fs = parseFloat(cs.fontSize) || 20, lh = parseFloat(cs.lineHeight) || fs * 1.6;
+    const m = K.get(cs.fontFamily + cs.fontStyle + fs) || probe(cs), ca = fs * (m ? m.k : /Instrument/.test(cs.fontFamily) ? 1.3 : 0.976); // leere Zeile: so, wie dieselbe Schrift mit Text säße
+    return { x: q.left + (parseFloat(cs.paddingLeft) || 0), top: q.top + (parseFloat(cs.paddingTop) || 0) + (m ? m.o : (lh - ca) / 2), h: ca, el: n, line: true };
   }
   function place() {
     raf = 0;
@@ -462,7 +473,8 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
   b.addEventListener('input', typed); b.addEventListener('keydown', typed);
   b.addEventListener('focus', soon); b.addEventListener('blur', () => { c.classList.remove('on'); lastTop = null; });
   window.addEventListener('resize', soon);
-  if (window.ResizeObserver) new ResizeObserver(soon).observe(host); // Impuls wechselt, Fotos laden: Zeilen rücken – die Marke rückt mit
+  if (window.ResizeObserver) { const ro = new ResizeObserver(soon); ro.observe(host); ro.observe(b); ro.observe($('eImp')); } // Impuls wechselt, Fotos laden: Zeilen rücken – die Marke rückt mit
+  for (const ev of ['transitionend', 'animationend']) host.addEventListener(ev, (e) => { if (e.target !== c && document.activeElement === b) soon(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(soon);
   S.caretPlace = soon;
 })();
