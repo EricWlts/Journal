@@ -121,7 +121,7 @@
         t.style.transition = 'transform ' + ms + 'ms cubic-bezier(0.2, 0.8, 0.2, 1)';
         t.style.transform = 'translate3d(0,100%,0)';
         u.classList.remove('dragging'); void u.offsetWidth;
-        u.style.transition = 'transform ' + ms + 'ms cubic-bezier(0.2, 0.8, 0.2, 1), border-radius ' + ms + 'ms cubic-bezier(0.2, 0.8, 0.2, 1)';
+        u.style.transition = 'transform ' + ms + 'ms cubic-bezier(0.2, 0.8, 0.2, 1), border-radius 0s linear ' + ms + 'ms'; // Rundung springt erst am Ende (bildschirmgroß) – kein Masken-Neuzeichnen je Bild in Safari
         u.style.transform = 'translate3d(0,0,0) scale(1)'; u.style.borderRadius = '0px'; u.style.setProperty('--dm', '0');
         setTimeout(() => {
           t.style.transition = 'none'; u.style.transition = 'none'; clean(); u.style.borderRadius = ''; back();

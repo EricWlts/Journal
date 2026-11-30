@@ -21,6 +21,12 @@ const entries = (today) => { // 45 Einträge, alle 2 Tage rückwärts ab heute (
 const click = (sel) => `const b=document.querySelector(${JSON.stringify(sel)}); b.click();`;
 const rowAt = `const rs=[...document.querySelectorAll('#list .row')].filter((r)=>{const q=r.getBoundingClientRect();return q.top>260&&q.bottom<700;}); const r=rs[0]; r.click();`;
 const P = { iPhone: 'iPhone', Mac: 'Mac' };
+// Liste scrollen wie mit dem Finger: scrollTop je Bild (zeitbasiert, ~1,8 px/ms), über Monatsgrenzen (Titel + Jahreslinie gekoppelt)
+const scrollBy = (dy, ms) => `const h=document.getElementById('home'),s0=h.scrollTop,t0=performance.now();(function f(n){const k=Math.min(1,(n-t0)/${ms});h.scrollTop=s0+${dy}*k;if(k<1)requestAnimationFrame(f);})(t0);`;
+// Touch-Ereignisse auf einer Karte (Gedrückt halten, Löschen-Wischen); Touch-Objekte wie im Browser
+const touchOn = (type, dx) => `const r=window.__row||(window.__row=[...document.querySelectorAll('#list .row:not(.todaycard)')].find((x)=>{const q=x.getBoundingClientRect();return q.top>300&&q.bottom<700;}));const q=r.getBoundingClientRect();
+  const t=new Touch({identifier:1,target:r,clientX:q.left+200+(${dx}||0),clientY:q.top+20});r.dispatchEvent(new TouchEvent('${type}',{touches:'${type}'==='touchend'?[]:[t],changedTouches:[t],targetTouches:'${type}'==='touchend'?[]:[t],bubbles:true,cancelable:true}));`;
+const swipe = (to) => `${touchOn('touchstart', 0)} let i=0;const t0=performance.now();(function f(n){const k=Math.min(1,(n-t0)/260);eval(${JSON.stringify(touchOn('touchmove', 'DX'))}.replace('DX',String(Math.round(${to}*k))));if(k<1)requestAnimationFrame(f);else eval(${JSON.stringify(touchOn('touchend', 'DX'))}.replace('DX',String(${to})));})(t0);`;
 // Ablauf: { n, dev, setup (Seite-JS, async), a: [Code, ms, Name], b: [Code, ms, Name], pre (optional, vor jeder Wiederholung hin) }
 const SC = [
   { n: 'Leerlauf (Vergleich, nichts passiert)', dev: P.Mac, a: ['', 700, 'ruhig'], b: ['', 700, 'ruhig'] },
@@ -36,6 +42,9 @@ const SC = [
   { n: 'Suche auf / zu', dev: P.iPhone, a: [`const b=[...document.querySelectorAll('[data-act="search"]')].find((x)=>x.getBoundingClientRect().width>0); b.click();`, 650, 'auf'], b: [`const b=[...document.querySelectorAll('[data-act="search"]')].find((x)=>x.getBoundingClientRect().width>0); b.click();`, 650, 'zu'] },
   { n: 'Suche auf / zu', dev: P.Mac, a: [click('#searchBtn'), 650, 'auf'], b: [click('#searchBtn'), 650, 'zu'] },
   { n: 'Einstellungen auf / zu', dev: P.iPhone, a: [click('[data-act="settings"]'), 650, 'auf'], b: [`document.querySelector('#settings [data-act="back"], #settings .floatbtn').click();`, 650, 'zu'] },
+  { n: 'Liste scrollen (Titel + Jahreslinie gekoppelt)', dev: P.iPhone, setup: `document.getElementById('home').scrollTop=400;`, a: [scrollBy(1300, 700), 750, 'runter'], b: [scrollBy(-1300, 700), 750, 'hoch'] },
+  { n: 'Gedrückt halten (Vorschau)', dev: P.iPhone, a: [touchOn('touchstart', 0), 1150, 'halten'], b: [touchOn('touchend', 0) + `window.__row=null;document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));`, 700, 'schließen'] },
+  { n: 'Löschen-Wischen', dev: P.iPhone, a: [swipe(-110), 900, 'auf'], b: [`window.__row=null;closeRow();`, 650, 'zu'] },
   { n: 'Einstellungen auf / zu', dev: P.Mac, a: [click('[data-act="settings"]'), 950, 'auf'], b: [click('[data-act="settings"]'), 1250, 'zu'] },
 ];
 
@@ -72,6 +81,7 @@ for (const sc of SC) {
       const T0 = (events.find((e) => e.name === tag + '-start') || {}).ts, T1 = (events.find((e) => e.name === tag + '-end') || {}).ts;
       if (!T0 || !T1) { notes.push('Marke fehlt: ' + sc.n + ' ' + tag); continue; }
       const inW = events.filter((e) => e.ts >= T0 && e.ts <= T1 && e.ph === 'X');
+      const mainTid = (events.find((e) => e.name === 'thread_name' && e.args && e.args.name === 'CrRendererMain') || inW.find((e) => e.name === 'UpdateLayoutTree') || {}).tid;
       const commit = inW.filter((e) => e.name === 'Commit').sort((x, y) => x.ts - y.ts)[0];
       const fcEnd = commit ? commit.ts + (commit.dur || 0) : T0;
       const pre = inW.filter((e) => e.ts < fcEnd), post = inW.filter((e) => e.ts >= fcEnd);
@@ -81,7 +91,9 @@ for (const sc of SC) {
       const gaps = F.fr.filter(([t, g]) => t - g >= fcP).map((x) => x[1]);
       const tasks = post.filter((e) => e.name === 'RunTask').map((e) => e.dur / 1000);
       const r = { L: lay.length, S: sty.length, lay: Math.max(0, ...lay.map((e) => e.dur / 1000)), longest: Math.max(0, ...gaps), over: gaps.filter((g) => g > 17.5).length, task: Math.max(0, ...tasks), tover: tasks.filter((t) => t > 16).length,
-        first: (fcEnd - T0) / 1000, hand: F.hand, fS: sum(pre, 'UpdateLayoutTree'), fL: sum(pre, 'Layout') };
+        first: (fcEnd - T0) / 1000, hand: F.hand, fS: sum(pre, 'UpdateLayoutTree'), fL: sum(pre, 'Layout'),
+        // Rechenzeit des Hauptfadens (Thread-Zeit tdur statt Wanduhr): unempfindlich, wenn die Maschine nebenher ausgelastet ist
+        cpu1: pre.filter((e) => e.name === 'RunTask' && e.tid === mainTid).reduce((s, e) => s + (e.tdur || 0), 0) / 1000, cpu: inW.filter((e) => e.name === 'RunTask' && e.tid === mainTid).reduce((s, e) => s + (e.tdur || 0), 0) / 1000 };
       if (STACK) { // Ursache je spätem Layout: umschließende JS-Ereignisse (FunctionCall/Timer/rAF) samt Installationsstelle des Timers
         const fr = (d) => ((d && d.stackTrace) || []).slice(0, 3).map((s) => s.functionName + ':' + s.url.split('/').pop() + ':' + s.lineNumber).join(' < ');
         const tin = new Map(events.filter((e) => e.name === 'TimerInstall').map((e) => [e.args.data.timerId, fr(e.args.data) + ' (' + e.args.data.timeout + 'ms)']));
@@ -102,13 +114,14 @@ for (const sc of SC) {
     }
   }
   for (const k of ['a', 'b']) { const a = agg[k]; if (!a) continue; const R = a.runs, mx = (f) => Math.max(...R.map((x) => x[f]));
-    results.push({ n: sc.n, dev: sc.dev, dir: a.name, L: mx('L'), S: mx('S'), longest: mx('longest'), over: mx('over'), task: mx('task'), tover: mx('tover'), first: mx('first'), hand: mx('hand'), fS: mx('fS'), fL: mx('fL'), late: R.flatMap((x) => x.late || []) }); }
+    const md = (f) => med(R.map((x) => x[f]));
+    results.push({ n: sc.n, dev: sc.dev, dir: a.name, L: mx('L'), S: mx('S'), longest: mx('longest'), over: mx('over'), task: mx('task'), tover: mx('tover'), first: mx('first'), hand: mx('hand'), fS: mx('fS'), fL: mx('fL'), cpu1: md('cpu1'), cpu: md('cpu'), late: R.flatMap((x) => x.late || []) }); }
   if (env.errors.length) notes.push(sc.n + ' ' + sc.dev + ': Konsolenfehler ' + env.errors.join(' | '));
   await ctx.close();
 }
 await shutdown(); srv.close();
-const head = '| Ablauf | Gerät | Richtung | Layout (L) / Stil (S) nach 1. Bild | längstes Bild ms | Bilder > 16,7 ms | Main-Aufgaben > 16 ms / längste ms | 1. Bild ms (Handler / Stil / Layout) |\n|---|---|---|---|---|---|---|---|\n';
-const table = head + results.map((r) => `| ${r.n} | ${r.dev} | ${r.dir} | ${r.L} / ${r.S} | ${f1(r.longest)} | ${r.over} | ${r.tover} / ${f1(r.task)} | ${f1(r.first)} (${f1(r.hand)} / ${f1(r.fS)} / ${f1(r.fL)}) |`).join('\n') + '\n';
+const head = '| Ablauf | Gerät | Richtung | Layout (L) / Stil (S) nach 1. Bild | längstes Bild ms | Bilder > 16,7 ms | Main-Aufgaben > 16 ms / längste ms | 1. Bild ms (Handler / Stil / Layout) | CPU Hauptfaden ms, Median (1. Bild / ganzer Ablauf) |\n|---|---|---|---|---|---|---|---|---|\n';
+const table = head + results.map((r) => `| ${r.n} | ${r.dev} | ${r.dir} | ${r.L} / ${r.S} | ${f1(r.longest)} | ${r.over} | ${r.tover} / ${f1(r.task)} | ${f1(r.first)} (${f1(r.hand)} / ${f1(r.fS)} / ${f1(r.fL)}) | ${f1(r.cpu1)} / ${f1(r.cpu)} |`).join('\n') + '\n';
 console.log(table); if (notes.length) console.log(notes.join('\n'));
 if (STACK) for (const r of results) if (r.late.length) console.log('## ' + r.n + ' ' + r.dev + ' ' + r.dir + '\n' + r.late.slice(0, 40).join('\n'));
 if (SAVE && !FILTER) {

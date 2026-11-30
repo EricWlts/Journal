@@ -18,15 +18,15 @@
   const ok = () => { const sc = SC(); return (isDesktop() ? S.stack[0] === 'home' : S.stack.length === 1 && S.stack[0] === 'home') && sc.scrollHeight > sc.clientHeight + 4 && L.querySelector('.row:not(.todaycard)'); };
   function geo() {
     const sc = SC(), ch = sc.clientHeight, sh = sc.scrollHeight;
-    if (isDesktop()) { const r = L.getBoundingClientRect(); top = r.top + 4; H = r.height - 8; th = Math.max(36, H * ch / sh); R.style.transform = 'translate3d(' + Math.round(r.right - 15) + 'px,' + Math.round(top) + 'px,0)'; }
+    if (isDesktop()) { const r = L.getBoundingClientRect(); top = r.top + 4; H = r.height - 8; th = Math.max(36, H * ch / sh); W(R, 'transform', 'translate3d(' + Math.round(r.right - 15) + 'px,' + Math.round(top) + 'px,0)'); }
     else if (drag) { top = drag.top0; H = drag.H0; th = Math.max(44, H * ch / sh); } // beim Ziehen steht die Leiste still, auch wenn der Kopf einklappt
-    else { const r = HOME.getBoundingClientRect(); top = Math.max(L.getBoundingClientRect().top, edge()) + 10; H = Math.max(60, window.innerHeight - safeB() - 18 - top); th = Math.max(44, H * ch / sh); R.style.transform = 'translate3d(' + Math.round(r.right - 26) + 'px,' + Math.round(top) + 'px,0)'; }
-    R.style.height = H + 'px';
+    else { const r = HOME.getBoundingClientRect(); top = Math.max(L.getBoundingClientRect().top, edge()) + 10; H = Math.max(60, window.innerHeight - safeB() - 18 - top); th = Math.max(44, H * ch / sh); W(R, 'transform', 'translate3d(' + Math.round(r.right - 26) + 'px,' + Math.round(top) + 'px,0)'); }
+    W(R, 'height', H + 'px');
     return { ch, sh };
   }
   function place() {
     const sc = SC(), { ch, sh } = geo(), y = (sh > ch ? sc.scrollTop / (sh - ch) : 0) * (H - th);
-    T.style.height = th + 'px'; T.style.transform = 'translate3d(0,' + y.toFixed(1) + 'px,0)'; thumbY = y;
+    W(T, 'height', th + 'px'); W(T, 'transform', 'translate3d(0,' + y.toFixed(1) + 'px,0)'); thumbY = y;
     return top + y + th / 2;
   }
   function years() { // Jahresanfänge als Legende, an der Stelle, an der der Daumen stünde
@@ -53,8 +53,11 @@
     M.style.transform = 'translate3d(' + Math.round(right) + 'px,' + Math.round(cy) + 'px,0) translate(-100%,-50%)';
     M.leaving = false; M.classList.add('on'); clearTimeout(mT); mT = setTimeout(() => { if (!drag) M.classList.remove('on'); }, 900);
   }
-  function onScroll(e) {
-    if (e.currentTarget !== SC() || !ok()) { if (!isDesktop() && e.currentTarget === HOME) { R.classList.remove('on', 'legend'); M.classList.remove('on'); } return; }
+  // P · Safari: Arbeit einmal je Bild (im rAF, zusammen mit dem Titel) statt in jedem scroll-Ereignis; Stil nur schreiben, wenn er sich ändert
+  let sraf = 0, sTgt = null; const W = (el, k, v) => { if (el['_' + k] !== v) { el['_' + k] = v; el.style[k] = v; } };
+  function onScroll(e) { sTgt = e.currentTarget; if (!sraf) sraf = requestAnimationFrame(() => { sraf = 0; railScroll(sTgt); }); }
+  function railScroll(tgt) {
+    if (tgt !== SC() || !ok()) { if (!isDesktop() && tgt === HOME) { R.classList.remove('on', 'legend'); M.classList.remove('on'); } return; }
     const sc = SC(), cy = place();
     if (!isDesktop() && sc.scrollTop < 8 && !drag) { R.classList.remove('on'); return; } // ganz oben: keine Leiste (wie iOS)
     show(isDesktop() ? 2600 : 1600);
@@ -244,57 +247,64 @@ function linkTitle(next, p) {
 /* Startseite: Monatstitel bleibt oben stehen und folgt dem Monat der Einträge darunter */
 (function stickyTitle() {
   const home = $('home'), bar = $('stickyTitle'); let raf = 0, shown = '';
+  let fitKey = '';
   function update() {
     raf = 0;
-    const barRect = bar.getBoundingClientRect(), homeRect = home.getBoundingClientRect();
-    const stuck = home.scrollTop > 0 && barRect.top <= homeRect.top + (parseFloat(getComputedStyle(bar).top) || 0) + 0.5;
-    bar.classList.toggle('stuck', stuck); bar.querySelector('.stickysearch').tabIndex = stuck ? 0 : -1;
-    home.classList.toggle('sqstuck', stuck && !!S.dsearch && !isDesktop()); // Suche + eingeklappt: das Feld rückt an die Stelle des Titels
-    if (!isDesktop()) fitStuck(stuck);
+    const barRect = bar.getBoundingClientRect(), homeRect = home.getBoundingClientRect(), safeT = parseFloat(getComputedStyle(bar).top) || 0;
+    const stuck = home.scrollTop > 0 && barRect.top <= homeRect.top + safeT + 0.5;
     let label = isDesktop() ? (S.listTitle || S.sideTitle) : S.weekTitle;
     if (isDesktop()) {
+      bar.classList.toggle('stuck', stuck); bar.querySelector('.stickysearch').tabIndex = stuck ? 0 : -1; home.classList.remove('sqstuck');
       if (!label) return; shown = label;
       if (S.listTitle) setTitleNow(label); else { linkTitle(null, 0); animTitle(label, S.titleDir || 0, S.titleVert); }
       S.titleDir = 0; S.titleVert = false; return;
     }
+    /* P · Safari (iPhone): erst alles messen, dann alles schreiben – vorher wechselten Schreiben (--p, Deckkraft) und Messen je Bild mehrfach
+       (erzwungener Stil/Layout zwei- bis dreimal pro Bild). Was --pt verschiebt (Liste, Zählzeile), wird vor dem Schreiben gemessen und um die Änderung (dpt) versetzt. */
     // Monatsblock: --p (0 Monat offen … 1 Woche) kommt aus dem Zustand S.mOpen (siehe monthSnap): im Leerlauf 1 (Woche), beim Tippen aus einem Tween,
     // bei offenem Monat und Scrollen 1:1 aus der Scrollposition. Scrollen allein fährt den Monat nie aus.
-    const wk = $('weekwrap'), tb = bar.offsetHeight;
-    if (tb && S.tb !== tb) { S.tb = tb; home.style.setProperty('--tb', tb + 'px'); }
-    const safeT = parseFloat(getComputedStyle(bar).top) || 0, hero = home.querySelector(':scope > .hero');
+    const wk = $('weekwrap'), L = $('list'), tb = bar.offsetHeight, hero = home.querySelector(':scope > .hero');
     const d0 = S.d0 = (hero ? Math.max(0, hero.offsetHeight - safeT) : 0); // so weit scrollt der obere Streifen weg, bevor der Monat einklappt
-    const p = S.mCalc ? S.mCalc() : 1, pt = S.mPt ? S.mPt(p) : 0;
-    if (p !== S.hpA || pt !== S.ptA) {
+    const p = S.mCalc ? S.mCalc() : 1, pt = S.mPt ? S.mPt(p) : 0; // mCalc kann am Ende des Einklappens die Höhe umstellen (selten) – danach wird frisch gemessen
+    const pChange = p !== S.hpA || pt !== S.ptA, ptOld = parseFloat(home.style.getPropertyValue('--pt')) || 0;
+    const dpt = pChange && !S.yr && !S.yrT ? Math.round(pt * 10) / 10 - ptOld : 0;
+    const wkr = wk.getBoundingClientRect(), blockBottom = Math.max(barRect.bottom, S.yr || S.yrT ? wkr.bottom : wkr.top + 48 + (S.mOpen ? (S.hch || HM_CH) * (1 - p) : 0));
+    const card = L.querySelector('.todaycard'), cardBottom = card ? card.getBoundingClientRect().bottom + dpt : 0;
+    const heroR = home.querySelector(':scope > .herorest'), listTop = L.getBoundingClientRect().top + dpt;
+    const fades = [[$('todayLine'), 0, 0], [document.querySelector('#home .herofoot'), 6, 6]].filter((x) => x[0]).map(([el, pt_, pb]) => {
+      const r = el.getBoundingClientRect(), t0 = r.top + dpt + pt_, b0 = r.bottom + dpt - pb; return [el, Math.max(0, Math.min(1, (b0 - blockBottom) / Math.max(1, b0 - t0)))];
+    });
+    const edge = blockBottom + (stuck ? 14 : 0);
+    let link = { next: null, p: 0 };
+    if (stuck && listTop < edge) { link = listMonthAt(edge - dpt); if (link.cur) label = link.cur; } // Kicker liegen in der Liste: um dpt versetzt messen
+    // ab hier nur noch schreiben
+    if (stuck !== bar.classList.contains('stuck')) { bar.classList.toggle('stuck', stuck); bar.querySelector('.stickysearch').tabIndex = stuck ? 0 : -1; }
+    home.classList.toggle('sqstuck', stuck && !!S.dsearch); // Suche + eingeklappt: das Feld rückt an die Stelle des Titels
+    if (tb && S.tb !== tb) { S.tb = tb; home.style.setProperty('--tb', tb + 'px'); }
+    if (pChange) {
       const was = (S.hpA == null ? 1 : S.hpA) > 0.999; S.hpA = S.hp = p; S.ptA = pt; wk.style.setProperty('--p', p.toFixed(4)); clearTimeout(S.psT); S.psT = setTimeout(() => $('weektrack').style.setProperty('--ps', p.toFixed(4)), 160); /* Nachbarfelder (außerhalb des Bildes) folgen erst nach der Bewegung */
       if (!S.yr && !S.yrT) home.style.setProperty('--pt', pt.toFixed(1) + 'px');
       const col = p > 0.5; if (col !== wk.classList.contains('col')) { wk.classList.toggle('col', col); hmPill(); }
       if ((p > 0.999) !== was) hmPill();
     }
-    // was unter den Monatsblock gleitet, blendet weich aus – keine halben Ringe oder Punkte unter dem Monat
-    const wkr = wk.getBoundingClientRect(), blockBottom = Math.max(barRect.bottom, S.yr || S.yrT ? wkr.bottom : wkr.top + 48 + (S.mOpen ? (S.hch || HM_CH) * (1 - p) : 0));
     { // Plus im Kopf (iPhone): sichtbar, wenn heute schon etwas steht oder die Heute-Karte aus dem Bild ist
-      const card = $('list').querySelector('.todaycard'), hp = $('headPlus');
-      const on = !isDesktop() && !S.dsearch && !S.yr && !S.yrT && stuck && (!card || card.getBoundingClientRect().bottom <= blockBottom + 2);
-      home.classList.toggle('plustop', !isDesktop() && !card); // oben (Kopf noch nicht eingeklappt) und heute schon ein Eintrag: das Plus sitzt oben in der Leiste neben den Einstellungen
+      const hp = $('headPlus'), on = !S.dsearch && !S.yr && !S.yrT && stuck && (!card || cardBottom <= blockBottom + 2);
+      home.classList.toggle('plustop', !card); // oben (Kopf noch nicht eingeklappt) und heute schon ein Eintrag: das Plus sitzt oben in der Leiste neben den Einstellungen
       if (on !== hp.classList.contains('on')) { hp.classList.toggle('on', on); hp.tabIndex = on ? 0 : -1; }
     }
-    const heroR = home.querySelector(':scope > .herorest'); // Band mit runden Ecken erst, wenn Zählzeile und Kapsel ganz unter dem Block sind
     // runde Außenecken unter dem Block (.capped) genau dann, wenn die echte Kante der Liste unter den Block geschoben ist – dann deckt sich ihre Rundung mit den Ecken
-    const listTop = $('list').getBoundingClientRect().top, cap = !S.yr && !S.yrT && !!heroR && listTop <= blockBottom + 0.5;
+    const cap = !S.yr && !S.yrT && !!heroR && listTop <= blockBottom + 0.5;
     if (cap !== wk.classList.contains('capped')) wk.classList.toggle('capped', cap);
     const pin = p > 0.999 && cap;
     if (pin !== wk.classList.contains('pinned')) { wk.classList.toggle('pinned', pin); hmPill(); }
-    for (const [el, pt_, pb] of [[$('todayLine'), 0, 0], [document.querySelector('#home .herofoot'), 6, 6]]) {
-      if (!el) continue; const r = el.getBoundingClientRect(), t0 = r.top + pt_, b0 = r.bottom - pb;
-      const f = Math.max(0, Math.min(1, (b0 - blockBottom) / Math.max(1, b0 - t0)));
-      el.style.opacity = f < 1 ? (f * f).toFixed(3) : '';
-    }
-    const edge = blockBottom + (stuck ? 14 : 0);
-    let link = { next: null, p: 0 };
-    if (stuck && $('list').getBoundingClientRect().top < edge) { link = listMonthAt(edge); if (link.cur) label = link.cur; }
-    S.listLinked = !!(stuck && link.cur && link.p !== undefined && $('list').getBoundingClientRect().top < edge);
-    if (label && label !== shown) { shown = label; if (setTitleNow(label)) fitStuck(stuck); }
+    for (const [el, f] of fades) { const o = f < 1 ? (f * f).toFixed(3) : ''; if (el._o !== o) { el._o = o; el.style.opacity = o; } } // was unter den Monatsblock gleitet, blendet weich aus
+    S.listLinked = !!(stuck && link.cur && link.p !== undefined && listTop < edge);
+    let refit = false;
+    if (label && label !== shown && !S.titleHold) { shown = label; refit = setTitleNow(label); }
     linkTitle(link.next, link.p); yMonthLink(S.listLinked ? link.cur : null, link.next, link.p);
+    // Titel nur neu einpassen, wenn sich Zustand oder Text geändert haben (fitStuck misst die Breite – je Bild wäre das ein erzwungenes Layout)
+    const fk = stuck + '|' + $('homeTitle').textContent + '|' + $('homeTitleNext').textContent;
+    if (refit || fk !== fitKey) { fitKey = fk; fitStuck(stuck); }
   }
   home.addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(update); }, { passive: true });
   S.updateHomeTitle = () => { shown = ''; update(); };

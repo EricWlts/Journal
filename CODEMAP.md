@@ -145,3 +145,9 @@ Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zei
 - ui.js: `focusEnd` hält `#entry.scrollTop`; `listSync` mit `toNow`/`userTop`; `topRowOfList` überspringt `.todaycard`
 - styles.css: Abschnitt „Tagesimpuls (premium-6)“ (ersetzt Schritt 5 + `.emem`), `.dot::after` im Kreis, am Ende „Q · Schreiben am Mac“ (Scrollbalken, `.ecaret`, `@keyframes cblink`) und sticky `.todaycard` (Mac)
 - Tests: t-feinschliff (Impuls rückt nicht), t-woche (Punkt im Kreis), t-kopf (Mac-Heute-Karte sticky), t-anim (Ausnahme `.ecaret`)
+## P · Safari-Glätte (30.11.2026)
+- styles.css: Abschnitt „P · Safari-Glätte“ am Dateiende (Rundungen von `.view`/`#settings`/Startseite unter dem Blatt springen verdeckt statt zu animieren); lokal geändert: `.mday` 2D + 3D nur `.weekwrap.mopen .mpanel:nth-child(2) .mday`, `.row > span`/`.row::after` (Löschen per transform, 96px-Feld + Schatten), `@property --hch` (nicht vererbt, `.wkext`/`.weekwrap::after` erben)
+- home.js: `renderHome` tauscht nur den Kopf der Liste (Heute-Karte ⇄ Vorschläge), wenn die Karten gleich bleiben (`S.listBody`, `S.listHeadN`); `renderHomeMonth(lazy)` baut nicht neu bei gleichem Inhalt (`S.hmHTML`), `lazy` = nur das sichtbare Feld, Nachbarn nach 760 ms (`renderHomeMonth.t`); `hmSelect` verwirft den Merker und baut bei offenem Monat keine Nachbarn; `hmMove` startet Geist + Titel sofort, baut im übernächsten Bild (doppeltes rAF); `hmFollow` setzt den Zwischenstand ohne Titel (`S.titleHold`)
+- ui.js: `rail` → `onScroll` sammelt, `railScroll` einmal je Bild, Stil nur bei Änderung (`W`); `stickyTitle.update` misst erst (Versatz `dpt` für alles unter --pt), schreibt dann; `fitStuck` nur bei geändertem Zustand/Text (`fitKey`)
+- gestures.js: Runterziehen der Einstellungen – Rundung der Startseite springt am Ende statt zu animieren
+- tests/perf.mjs: neue Abläufe „Liste scrollen“, „Gedrückt halten“, „Löschen-Wischen“; Spalte Rechenzeit Hauptfaden (Thread-Zeit, Median)
