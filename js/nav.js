@@ -81,7 +81,7 @@ function sfGeo(ent, card, fr) { // Kartenlage (fr in App-Koordinaten) als CSS-Va
   const set = (el, o) => { for (const k in o) el.style.setProperty(k, o[k]); };
   set(sf, { '--gx': fr.left.toFixed(2) + 'px', '--gs': (fr.width / W).toFixed(5), '--ty': cT.toFixed(2) + 'px', '--my': Math.max(0.001, (fr.height - 32) / (Hs - 16)).toFixed(5),
     '--by': (cT + fr.height - 16 - Hs).toFixed(2) + 'px', '--sfc': sfBg(card), '--sfr': getComputedStyle(card).borderTopLeftRadius });
-  const dn = $('eDn'), px = (el) => parseFloat(getComputedStyle(el).fontSize), n = card.querySelector('.n') || card.querySelector('.d') || card;
+  const dn = $('eDn'), px = (el) => parseFloat(getComputedStyle(el).fontSize), n = card.querySelector('.n') || card.querySelector('.tsg') || card.querySelector('.d') || card; // Heute-Karte: die Tageszahl kommt aus dem Gruß
   const fn = sfRel(dn, ent), cn = sfRel(n, card);
   set(ent, { '--rx': fr.left.toFixed(2) + 'px', '--ry': cT.toFixed(2) + 'px',
     '--ntf': 'translate(' + (fr.left + cn.x - fn.x).toFixed(2) + 'px,' + (cT + cn.y - fn.y).toFixed(2) + 'px) scale(' + ((px(n) / px(dn)) || 1).toFixed(4) + ')' });

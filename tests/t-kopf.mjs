@@ -94,8 +94,8 @@ export default (test, h) => {
     if (device === 'iPhone') {
       ok(await page.locator('#list .todaycard').count() === 1, 'Heute-Karte fehlt');
       ok(!(await page.locator('#list .todaycard[data-id]').count()), 'Karte hat data-id');
-      ok((await page.locator('#list .todaycard .ex').innerText()).startsWith('Heute schreiben'), 'Text falsch');
-      ok(await page.evaluate(() => getComputedStyle(document.querySelector('#list .todaycard')).backgroundColor === 'rgba(0, 0, 0, 0)'), 'Karte hat Füllton');
+      ok((await page.locator('#list .todaycard .tsg').innerText()).startsWith('Schön, dass du da bist'), 'Text falsch');
+      ok((await page.locator('#list .todaycard .tss').innerText()).startsWith('Heute noch nichts'), 'Zeile 2 falsch');
     } else { // Mac (H8): keine Karte in der Liste, sondern das Papierblatt unten im Kalender
       ok(await page.locator('#list .todaycard').count() === 0, 'Mac: Heute-Karte noch in der Liste');
       ok(await page.evaluate(() => { const t = document.getElementById('todaySheet'); return !t.classList.contains('off') && t.getBoundingClientRect().height > 40 && /Schön, dass du da bist/.test(t.textContent); }), 'Mac: Papierblatt im Kalender fehlt');

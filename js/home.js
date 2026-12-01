@@ -19,8 +19,8 @@ function chipsHTML() {
   return '<div class="qchips" aria-label="Vorschläge">' + w.map((x, i) => '<button class="qchip" data-act="qchip" data-w="' + esc(x) + '" style="--i:' + i + '">' + esc(x) + '</button>').join('') + '</div>';
 }
 function todayCardHTML(t) {
-  return '<button class="row todaycard" data-act="today" aria-label="Heute schreiben"><span class="d"><span class="n">' + t.getDate() + '</span><span class="wd">' + WD[mondayIdx(t)] +
-    '</span></span><span class="tx"><span class="ex">Heute schreiben …</span></span></button>';
+  return '<button class="row todaycard" data-act="today" aria-label="Heute schreiben"><span class="tst"><span class="tsg">Schön, dass du da bist.</span>' + // wie das Papierblatt am Mac (v128)
+    '<span class="tss">Heute noch nichts geschrieben</span></span></button>';
 }
 function renderHome() {
   const t = today();

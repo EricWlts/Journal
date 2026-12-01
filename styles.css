@@ -750,10 +750,12 @@ html.night .view:not(#home){box-shadow:0 0 0 1px rgba(244,239,229,.07), 0 30px 6
 .ptr.spin svg{animation:ptrspin var(--t4) cubic-bezier(0.5, 0.15, 0.5, 0.85) infinite}
 @keyframes ptrspin{from{transform:rotate(-90deg)}to{transform:rotate(270deg)}}
 @media (min-width: 960px){.ptr{display:none}}
-/* Mac: Hintergrund dunkler als die Karten – die Einträge liegen hell darauf wie Blätter auf dem Tisch (je Lichtstufe) */
+/* Hintergrund dunkler als die Karten – die Einträge liegen hell darauf wie Blätter auf dem Tisch (je Lichtstufe).
+   Seit v128 auf iPhone UND Mac gleich (vorher waren die Karten am iPhone dunkler als das Papier). */
+html:not(.night){--card:rgba(255,252,245,.6);--cardh:rgba(255,252,245,.75);--cardp:rgba(255,252,245,.88)}
+html.night{--card:rgba(244,239,229,.055);--cardh:rgba(244,239,229,.085)}
 @media (min-width: 960px){
-  html:not(.night){--card:rgba(255,252,245,.6);--cardh:rgba(255,252,245,.75);--cardp:rgba(255,252,245,.88)}
-  html.night{--paper:#12100d;--card:rgba(244,239,229,.055);--cardh:rgba(244,239,229,.085)}
+  html.night{--paper:#12100d}
 }
 /* Nacht verfeinert (Entwurf J1, 25.11.2026): ein feiner Rand trägt die Form statt Schatten; feste, leicht grüne Kartentöne; Text etwas ruhiger */
 html.night{color-scheme:dark;--hair:rgba(244,239,229,.07)}
@@ -1300,12 +1302,13 @@ body{font-variant-numeric:lining-nums proportional-nums}
 :is(.ebody,.row .ex,.cardx,.eimp,.otd .tx){font-variant-numeric:oldstyle-nums proportional-nums}
 
 /* O · Heute-Karte und Plus im Kopf */
-#list .row.todaycard{background:transparent;box-shadow:inset 0 0 0 1px rgba(42,38,34,.16)}
-html.night #list .row.todaycard{box-shadow:inset 0 0 0 1px rgba(244,239,229,.16)}
-#list .row.todaycard:active{background:transparent}
-#list .row.todaycard .tx{align-items:center}
-#list .row.todaycard .ex{font-family:var(--serif);font-style:italic;font-size:22px;line-height:1.2;color:var(--dimtext);-webkit-line-clamp:1}
-@media (min-width:960px){#list .row.todaycard .ex{font-size:20px}}
+/* Heute-Karte (iPhone) wie das Papierblatt am Mac: „Schön, dass du da bist.“ / „Heute noch nichts geschrieben“ (v128, passend zur Eröffnung) */
+:is(#list,.rep) .row.todaycard{display:block;background:var(--sheetbg);box-shadow:none;padding:16px 16px 15px;text-align:left}
+html.night :is(#list,.rep) .row.todaycard{box-shadow:inset 0 0 0 1px var(--hair)}
+#list .row.todaycard:active{background:var(--sheetbg)}
+:is(#list,.rep) .row.todaycard .tst{display:flex;flex-direction:column;gap:3px}
+:is(#list,.rep) .row.todaycard .tsg{font-family:var(--serif);font-style:italic;font-size:22px;line-height:1.15;color:color-mix(in srgb, var(--ink) 62%, transparent)}
+:is(#list,.rep) .row.todaycard .tss{font-size:13px;color:var(--dimtext)}
 .headplus{position:absolute;z-index:2;right:58px;top:8px;color:var(--linen);opacity:0;transform:scale(.8);pointer-events:none;
   transition:opacity var(--t2) var(--ease), transform var(--t2) var(--sheet)}
 .headplus.on{opacity:1;transform:none;pointer-events:auto}
@@ -1451,3 +1454,51 @@ html.night #list .row.todaycard{box-shadow:inset 0 0 0 1px rgba(244,239,229,.16)
 /* Monat → Woche (Mac): die Zeilen des Monats blenden als Geist aus, während die Kartenkante hochfährt – vorher schnitt die schon 80px hohe
    Ansicht sie im ersten Bild ab. Waagerecht bleibt geschnitten (Nachbarzeiträume), senkrecht schneidet nur die wandernde Kante (#sidecal). */
 @media (min-width:960px){ .sidecal.is-week .scview{overflow-x:clip;overflow-y:visible} }
+
+/* ───────────── E · Eröffnung (v128, Erics Wahl 01.12.2026: iPhone „5“, Mac „3j“ im Canvas „Journal – Eröffnung“) ─────────────
+   Einmal am Tag beim ersten Öffnen. Bühne als eigene Ebene (#intro): Dunkel, breite Sonne, Datum, Gruß, Strich. Danach bewegt js/intro.js die ECHTE
+   Startseite (nur transform/opacity/filter per Web Animations → Kompositor, auch im Stromsparmodus). Klassen am <html>:
+   intro-on (Bühne sichtbar) · intro-run (App läuft darunter mit: Hintergründe durchsichtig, Karten deckend) · intro-hg (warmer Kopfverlauf aus)
+   · intro-hair (feiner Rand um die Mac-Karte, solange sie im Dunkeln steht) · intro-end (einen Takt ohne Hintergrund-Übergang). */
+.intro{display:none}
+@keyframes introSafe{to{opacity:0;visibility:hidden;pointer-events:none}}
+html.intro-on .intro{animation:introSafe var(--t2) linear 18s forwards;display:block;position:fixed;inset:0;z-index:300;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:none}
+.intro .i-dark{position:absolute;inset:0;background:var(--head)}
+.intro .i-sun,.intro .i-drift,.intro .i-swell,.intro .i-wide{position:absolute;inset:0;pointer-events:none}
+.intro .i-ga,.intro .i-gb{position:absolute;border-radius:50%}
+.intro .i-ga{background:radial-gradient(closest-side,rgba(206,124,78,.46),rgba(170,98,62,.2) 50%,rgba(194,122,82,0))}
+.intro .i-gb{background:radial-gradient(closest-side,rgba(246,178,130,.36),rgba(220,136,88,.16) 50%,rgba(194,122,82,0))}
+.intro .i-cam{position:absolute;inset:0}
+.intro .i-kick{position:absolute;left:0;right:0;text-align:center;font-family:var(--sans);font-weight:500;font-size:11.5px;line-height:14px;letter-spacing:.22em;text-transform:uppercase;color:rgba(244,239,229,.62)}
+.intro .i-greet{position:absolute;white-space:nowrap}
+.intro .i-greet .wm{-webkit-mask-image:linear-gradient(90deg,#000 40%,transparent 60%);mask-image:linear-gradient(90deg,#000 40%,transparent 60%)}
+.intro .i-gt{font-family:var(--serif);font-style:italic;font-weight:400;color:var(--linen);white-space:nowrap}
+.intro .i-line{position:absolute;height:1px;--yp:50%}
+.intro .i-tr{position:absolute;inset:0;background:var(--nline);opacity:0}
+.intro .i-cu{position:absolute;left:0;top:0;height:1px;width:var(--yp);background:color-mix(in srgb, var(--yc) 70%, transparent);transform-origin:0 50%}
+.intro .i-tk{position:absolute;top:-4.5px;left:var(--yp);width:1.5px;height:10px;margin-left:-.75px;border-radius:1px;background:var(--yc);box-shadow:0 0 0 1.5px var(--head)}
+html.intro-hg[data-light]{--hg:rgba(204,126,82,0)}
+/* App läuft unter der Bühne mit */
+html.intro-run :is(.app,#home,#list),html.intro-end :is(.app,#home,.list){transition:none !important}
+html.intro-run :is(.app,#home){background-color:transparent !important}
+html.intro-run #home .fadebot,html.intro-run #home .listfade{visibility:hidden}
+html.intro-run :is(#list,.rep) .row:not(.todaycard){background:var(--icard,var(--card))}
+#introBg,#introBg > i{position:absolute;inset:0;pointer-events:none}
+#introBg .p{background:var(--paper)} #introBg .a{background:#8a6448} #introBg .d{background:var(--head)}
+.i-shade{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:30;background:linear-gradient(90deg,rgba(40,30,22,.32),rgba(40,30,22,.1))}
+@media (max-width:959px){
+  /* iPhone: der Grund der Liste wird Dunkel → gedämpftes Bernstein → Papier (zwei Ebenen über dem Papier, unter den Karten) */
+  html.intro-run #list::before,html.intro-run #list::after{content:'';position:absolute;inset:-2px;border-radius:18px 18px 0 0;z-index:-1;pointer-events:none} /* 2px größer: deckt die Kantenglättung des Papiers (sonst heller Saum an den runden Ecken) */
+  html.intro-run #list::before{background:#6f5442}
+  html.intro-run #list::after{background:var(--head)}
+}
+@media (min-width:960px){
+  html.intro-run #list{background-color:transparent !important}
+  html.intro-run #home > .hero:first-of-type,html.intro-run #home > .stickytitle,html.intro-run #home > .herorest{transition:box-shadow var(--t4) var(--ease)}
+  html.intro-hair #home > .hero:first-of-type{box-shadow:inset 1px 0 0 rgba(244,239,229,.1), inset -1px 0 0 rgba(244,239,229,.1), inset 0 1px 0 rgba(244,239,229,.1)}
+  html.intro-hair #home > .stickytitle{box-shadow:inset 1px 0 0 rgba(244,239,229,.1), inset -1px 0 0 rgba(244,239,229,.1)}
+  html.intro-hair #home > .herorest{box-shadow:inset 1px 0 0 rgba(244,239,229,.1), inset -1px 0 0 rgba(244,239,229,.1), inset 0 -1px 0 rgba(244,239,229,.1)}
+}
+/* Nacht: kein Bernstein-Zwischenton (das Ziel ist selbst dunkel) – das Dunkel geht direkt in das Nacht-Papier über */
+html.night #introBg .a{display:none}
+@media (max-width:959px){ html.night.intro-run #list::before{display:none} }

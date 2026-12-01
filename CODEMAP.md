@@ -19,6 +19,7 @@ Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zei
 - `js/io.js` (260): ZIP lesen und schreiben (`crc32`, `makeZip`), Day-One-Import, Sicherung, Markdown-Export, Fehlerprotokoll, Info
 - `js/sync.js` (236): Abgleich mit GitHub (Sync, Zustandsanzeige `syncHint`, `applyRemote`)
 - `js/start.js` (33): Start (läuft zuletzt)
+- `js/intro.js`: Eröffnung „Schön, dass du da bist.“ (einmal am Tag, läuft nach start.js)
 - `sw.js` (42): Service Worker, Cache-Version `journal-v124` (Zeile 2), Dateiliste `SHELL` (Zeile 3)
 - `impulse.json`: Tagesimpulse (im SW-Cache)
 - `tests/`: Playwright-Tests `run.mjs`, `t-*.mjs` (u. a. t-alltag, t-stoerfall, t-export, t-umbruch, t-woche, t-jahr, t-kopf, t-kontrast, t-anim), `shots.mjs` mit Bildern in `tests/shots/`, `perf.mjs` mit `PERF.md`, `ANIMATIONEN.md`, Hilfen `helpers.mjs`, `mock-github.mjs`, `server.mjs`
@@ -175,3 +176,10 @@ Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zei
 - Tests S (01.12.2026): `tests/strom.mjs` (Stromsparmodus-Prüfung je Ablauf), `tests/ablaeufe.mjs` (gemeinsame Abläufe für perf.mjs und strom.mjs), `tests/t-strom.mjs` (Monat aus/ein: Kompositor = CSS-Formel)
 - Tests F (01.12.2026, v127): `tests/glitch.mjs` (Bildfolgen aller Abläufe + Unterbrechungen, Reste-Prüfung) und `tests/glitch.py` (Blitzer/Sprünge). Code dazu: `queueShift`/`whenFree`/`drainShift` (nav.js, schnelle Pfeil-Klicks), `S.ready` (start.js, erst danach bewegt sich die Mac-Karte), `wkgMovers` inkl. `.otdy` (calendar.js), `animTitle`-Phasen `el._ph` (side.js), `morph` animiert auch `.scnav` (ui.js), `morphSwap` Geist mit aktueller Deckkraft
 - S (01.12.2026 nachmittags): calendar.js `wkGrowStart` 168 / `wkGrowRun` 175 (Jahr auf/zu iPhone: Höhe springt, `.wkgrow` + FLIP), ui.js `morph` 495 / `mEnd` 490 in `listSync` (Mac-Kalenderkarte: `S.calMorph`, genutzt von `apply`, `S.calOpen`, `renderSide` (is-week), `renderHome` (Papierblatt))
+
+## E · Eröffnung (01.12.2026, v128)
+- `index.html`: Kopf-Skript setzt `intro-on` + `intro-hg` vor dem ersten Bild, wenn `journal.intro` ≠ heutiger Tag (4-Uhr-Grenze; unter `navigator.webdriver` nur mit `journal.introTest`); Bühne `#intro` (`.i-dark`, Sonne `.i-sun > .i-drift > .i-wide/.i-swell`, `.i-cam` mit Kicker `.i-kick`, Begrüßung `.i-greet > .wm > .i-gt`, Linie `.i-line` mit `.i-tr/.i-cu/.i-tk`) nach `.statusfill`.
+- `js/intro.js` (`Intro`): `begin` (Maße aus der echten Jahreslinie, Zeitplan Mac T=3,45 s / iPhone T=3,3 s), `phaseB` (wartet auf `S.ready`; `--icard`, Startseite per `translate` von der Linie an ihren Platz, Kopf blendet ein, Karten klappen gestaffelt auf, Mac-Blatt öffnet wie eine Seite `rotateY`, Hintergrund dunkel → Bernstein → Papier über `#introBg` (Mac) bzw. `#list::before/::after` (iPhone)), `finish(quick)` räumt alles ab (Animationen, Inline-Stile, Klassen, Bühne). Überspringen: pointerdown/keydown; `visibilitychange` beendet; Netze 16 s (JS) und 18 s (CSS `introSafe`).
+- styles.css: Abschnitt „E · Eröffnung“ am Ende (`intro-run`, `intro-hair`, `intro-end`, Nacht ohne Bernstein-Zwischenton).
+- Karten-Ton einheitlich (iPhone = Mac): `--card` rgba(255,252,245,.6), Nacht Leinen 5,5 %. iPhone-Heute-Karte = Papierblatt „Schön, dass du da bist.“ (`.tst/.tsg/.tss`, `todayCardHTML`; `sfGeo` nimmt `.tsg` als Anker).
+- Test: `tests/t-intro.mjs` (einmal am Tag, nur Kompositor-Eigenschaften, sauberes Ende, Tippen überspringt, reduzierte Bewegung).

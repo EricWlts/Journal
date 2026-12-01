@@ -108,3 +108,13 @@ Farbwechsel (Karten-Auswahl, Pfeilfarbe, Löschen-Fläche) bewegen nichts und se
 - Geister (Kopien) übernehmen die aktuelle Deckkraft/Lage des Originals – eine Kopie trägt keine Animation.
 - Schnelle Wiederholungen: Phase merken (Aus-/Einblenden) und weiterlaufen bzw. umkehren, nicht neu von vorn.
 - Rückmeldung (gewählte Karte, Ring) sofort im Klick, die schwere Arbeit danach.
+
+## E · Eröffnung (01.12.2026, v128)
+| Übergang | Gerät | Dauer | Eigenschaften | Bewertung |
+|---|---|---|---|---|
+| Sonne steigt, Begrüßung schreibt sich, Kupferlinie zieht | beide | ~3,3–3,5 s | transform, opacity, filter (Blur nur auf Text) | 9/10 – ruhig, ein Höhepunkt |
+| Startseite gleitet von der Linie an ihren Platz (Linie = Jahreslinie) | beide | 1,1 s Mac / 1,4 s iPhone | `translate` (WAAPI) | 9/10 |
+| Karten klappen gestaffelt auf | beide | 0,16 s Versatz | transform (rotateX), opacity | 9/10 |
+| Blatt öffnet wie eine Seite | Mac | ~1 s | transform (rotateY, Scharnier links), opacity | 9/10 |
+| Hintergrund dunkel → Bernstein → Papier | beide | 1,8–2,1 s | opacity eigener Ebenen | 9/10; Nacht ohne Bernstein |
+Alles Web Animations auf dem Kompositor → im Energiesparmodus (Safari iPhone/Mac) und in Chrome gleich flüssig. Reduzierte Bewegung: ruhige Bühne, nach 1,4 s 0,45 s Überblendung.
