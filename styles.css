@@ -136,7 +136,7 @@ html.night .yline .ym{background:rgba(244,239,229,.38)}
    Monate/Übersicht sind nur zwei Lagen derselben Felder (--mx/--my bzw. --ox/--oy). Beim Umschalten lässt yearLayout jeden Punkt und jede Ziffer
    per Web Animations API an den neuen Platz wandern (nur transform/opacity, Kompositor, gestaffelt nach Monat und Tag); die Grundlage (.o) wechselt
    erst, wenn alle angekommen sind. Erneuter Klick kehrt jede Bewegung von ihrer Stelle um (reverse). Kein Farb-/Schatten-Übergang je Tag. */
-.zmo{transform-origin:0 0;transition:transform var(--t3) var(--sheet), opacity var(--t2) var(--ease) var(--t2)}
+.zmo{transform-origin:0 0;transition:transform var(--t3) var(--sheet), opacity var(--t2) var(--ease) var(--t1)} /* zurück aus dem Jahr: der Monat blendet schon unterwegs ein (vorher erst nach 0,28 s – dazwischen war die Fläche kurz leer) */
 .zmo.zhide{transform:translate3d(var(--zx,0px),var(--zy,0px),0) scale(var(--zsx,.3),var(--zsy,.3));opacity:0;pointer-events:none;transition:transform var(--t3) var(--sheet), opacity var(--t1) var(--ease) var(--t3)}
 .ylay{position:absolute;left:0;top:0;right:0;height:100%;z-index:3;visibility:visible;transition:visibility 0s;--ms:11px;--msn:11;--mfs:7.5px;--ys:#544b41}
 .ylay.mac{--ms:10px;--msn:10;--mfs:7px}
@@ -786,8 +786,9 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
   /* Mac: Ansichten wechseln als ruhige Überblendung mit leichtem Zoom statt Hereinschieben */
   .view{transition:transform var(--t3) var(--sheet), opacity var(--t2) var(--ease) .08s, visibility 0s linear 0s}
   .view.is-top{box-shadow:none}
-  .view.is-off{transform:translate3d(0,14px,0) scale(.99);opacity:0;transition:transform var(--t3) var(--sheet), opacity var(--t1) var(--ease), visibility 0s linear var(--t3)}
-  .view.is-under{transform:scale(.988);opacity:0;transition:transform var(--t3) var(--sheet), opacity var(--t1) var(--ease), visibility 0s}
+  /* die abgehende Ansicht blendet erst aus, wenn die neue darüber ganz da ist – vorher blendeten beide zugleich und das Blatt selbst flackerte kurz bis aufs Papier */
+  .view.is-off{transform:translate3d(0,14px,0) scale(.99);opacity:0;transition:transform var(--t3) var(--sheet) .36s, opacity var(--t1) var(--ease) .36s, visibility 0s linear .91s}
+  .view.is-under{transform:scale(.988);opacity:0;transition:transform var(--t3) var(--sheet) .36s, opacity var(--t1) var(--ease) .36s, visibility 0s}
   .view::after{display:none}
   .app{background:var(--paper)}
   /* rechts: der Schreibbereich als schwebendes Blatt mit runden Ecken auf dem Papierton */
@@ -1430,3 +1431,23 @@ html.night #list .row.todaycard{box-shadow:inset 0 0 0 1px rgba(244,239,229,.16)
   #home.lcv > .lcover{display:block;position:absolute;left:0;width:var(--side);bottom:0;height:18px;background:var(--paper);z-index:3;pointer-events:none}
 }
 @media (min-width:960px){#home.lcv{overflow:hidden}}
+/* Jahr (iPhone): solange die Jahresebene steht oder gleitet, liegt hinter Liste und „An diesem Tag“ nur Papier – vorher schien der zweifarbige Grund (oben Kopfton)
+   durch die halb durchsichtige Liste und durch die Lücke unter dem Kopfrest (dunkler Streifen beim Öffnen) */
+@media (max-width:959px){#home.ylock,#home.yr{background:linear-gradient(var(--paper),var(--paper))}} /* als Bild, nicht als Farbe: die Hintergrundfarbe hat einen 2,4-s-Übergang (Licht) */
+/* iPhone: eine Ansicht, die geht, bleibt bis zum Ende ihrer Bewegung OBEN (z-index springt erst danach) – vorher fiel sie sofort hinter die
+   Startseite: die Einstellungen verschwanden beim Schließen in einem Bild, statt in den Regler zurückzuschrumpfen. Sie nimmt dabei keine Tipps mehr an. */
+@media (max-width:959px) and (prefers-reduced-motion:no-preference){
+  .view.is-off{pointer-events:none;transition:transform var(--t3) var(--sheet), visibility 0s linear var(--t3), z-index 0s linear var(--t3)}
+  #entry.is-off{transition:transform var(--t3) var(--sheet), visibility 0s linear var(--t3), z-index 0s linear var(--t3)}
+  #settings.is-off{transition:transform var(--t2) var(--sheet), opacity var(--t1) var(--ease) .1s, border-radius 0s, visibility 0s linear .39s, z-index 0s linear .39s}
+}
+/* iPhone, Karte wird Blatt: die Tageszahl ist vom ersten Bild an da und fliegt sichtbar an ihren Platz (vorher erst nach 0,16 s eingeblendet –
+   dazwischen war das wachsende Blatt kurz ganz leer, weil die Kartenkopie schon ausgeblendet war) */
+@media (max-width:959px){
+  #entry.fx.pre #eDn{opacity:1}
+  #entry.fx #eDn{transition:transform var(--t3) var(--sheet), opacity var(--t2) var(--ease)}
+}
+@media (min-width:960px){ .cmorph.hero.herorest::after{bottom:14px;border-radius:14px 14px 0 0} } /* Kartenboden trägt unten den vollen Tageston selbst – sonst lag der Verlauf doppelt auf dem Rand (kupferner Streifen) */
+/* Monat → Woche (Mac): die Zeilen des Monats blenden als Geist aus, während die Kartenkante hochfährt – vorher schnitt die schon 80px hohe
+   Ansicht sie im ersten Bild ab. Waagerecht bleibt geschnitten (Nachbarzeiträume), senkrecht schneidet nur die wandernde Kante (#sidecal). */
+@media (min-width:960px){ .sidecal.is-week .scview{overflow-x:clip;overflow-y:visible} }

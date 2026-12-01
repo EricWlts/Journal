@@ -100,3 +100,11 @@ Safari drosselt im Energiesparmodus rAF und alle Animationen, die der Hauptfaden
 | Jahr auf/zu (iPhone) | height des Kopfblocks | Höhe springt, dunkle Fläche wächst über `.wkgrow` (Klammer + gleitende Fläche), Kopfrest/Liste per FLIP (calendar.js `wkGrowRun`) |
 | Mac-Kalenderkarte (Einrasten, Titel, Woche ⇄ Monat, Papierblatt) | height (`.sidecal.snapping`, `.scview`, `.tsheet` grid-rows) | Layout auf die kleinere Höhe, `#sidecal` schneidet und gleitet (Inhalt gegenläufig), Kartenboden `.cmext` gleitet aus einer Klammer, Liste per FLIP, `.lcover` unten (ui.js `morph`, `S.calMorph`) |
 Farbwechsel (Karten-Auswahl, Pfeilfarbe, Löschen-Fläche) bewegen nichts und sehen mit 30 Bildern/s gleich aus – gemeldet, nicht gewertet.
+
+## F · Fehlersuche Bild für Bild (01.12.2026, v127)
+`node tests/glitch.mjs [Filter]` + `python3 tests/glitch.py`: Bildfolgen jedes Ablaufs (auch unterbrochen) auf Blitzer (A-B-A) und Sprünge prüfen. Regeln daraus:
+- Abgehende Ansicht (Mac) blendet erst aus, wenn die neue darüber steht – sonst blinkt das gemeinsame Blatt.
+- Was an einer Kante hängt (Zeile „x/y Tage“), fährt mit der Kante; nichts verschwindet im ersten Bild hinter einem schon geschrumpften Rahmen.
+- Geister (Kopien) übernehmen die aktuelle Deckkraft/Lage des Originals – eine Kopie trägt keine Animation.
+- Schnelle Wiederholungen: Phase merken (Aus-/Einblenden) und weiterlaufen bzw. umkehren, nicht neu von vorn.
+- Rückmeldung (gewählte Karte, Ring) sofort im Klick, die schwere Arbeit danach.

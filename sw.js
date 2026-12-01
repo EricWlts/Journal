@@ -1,5 +1,5 @@
 // Journal – Service Worker: macht die App offline nutzbar.
-const VERSION = 'journal-v126';
+const VERSION = 'journal-v127';
 // Stile und Skripte tragen die Versionsnummer im Namen (index.html: styles.css?v=NN, js/*.js?v=NN) – so passen Seite, Stile und Skripte immer zusammen,
 // auch wenn GitHub Pages einzelne Dateien noch bis zu 10 Minuten zwischenspeichert (vorher konnte eine alte Seite mit neuen Stilen zusammenkommen).
 const V = VERSION.split('-v').pop(), VQ = (f) => /^(styles\.css|js\/.+\.js)$/.test(f) ? f + '?v=' + V : f;

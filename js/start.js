@@ -22,6 +22,7 @@
   setInterval(syncHint, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) syncHint(); });
   if (isDesktop()) { S.stack = ['home', 'entry']; openEntry((S.byDate.get(keyOf(t)) || [])[0] || draftFor(keyOf(t))); }
   applyStack();
+  const ready = () => setTimeout(() => { S.ready = true; }, 300); if (document.fonts && document.fonts.ready) document.fonts.ready.then(ready, ready); else ready(); // ab jetzt dürfen Höhen gleiten (S.calMorph)
   matchMedia('(min-width: 960px)').addEventListener('change', () => {
     if (isDesktop() && S.stack[1] !== 'entry') { S.stack.splice(1, 0, 'entry'); if (!S.cur) openEntry(draftFor(keyOf(today()))); }
     applyStack(); renderHome();

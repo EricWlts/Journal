@@ -200,10 +200,10 @@ document.addEventListener('click', (ev) => {
   else if (a === 'yrtoday') yrToday();
   else if (a === 'yrpick') yrLeave(+b.dataset.m);
   else if (a === 'sidepick') setSideMode('month', +b.dataset.y, +b.dataset.m);
-  else if (a === 'sideshift') shiftSide(+b.dataset.dir);
-  else if (a === 'sidetoday') sideToday();
-  else if (a === 'thisweek') weekToToday();
-  else if (a === 'weekshift') shiftWeek(+b.dataset.dir);
+  else if (a === 'sideshift') { if (trackBusy) queueShift(shiftSide, +b.dataset.dir); else shiftSide(+b.dataset.dir); }
+  else if (a === 'sidetoday') { S.shiftQ = null; whenFree(sideToday); } // Heute hebt gemerkte Pfeil-Klicks auf und läuft, sobald die Bahn frei ist (vorher ging der Klick mitten im Blättern verloren, die Kapsel blieb zu)
+  else if (a === 'thisweek') { S.shiftQ = null; whenFree(weekToToday); }
+  else if (a === 'weekshift') { if (trackBusy) queueShift(shiftWeek, +b.dataset.dir); else shiftWeek(+b.dataset.dir); }
   else if (a === 'calshift') shiftCal(+b.dataset.dir);
   else if (a === 'caltoday') calToday();
   else if (a === 'day' && b.closest('#weektrack')) hmPick(b.dataset.key); // Startseite iPhone: erst wählen, zweites Tippen öffnet
@@ -228,6 +228,7 @@ document.addEventListener('click', (ev) => {
   else if (a === 'open') {
     S.navList = (S.dsearch && b.closest('#list') && S.deskHits) ? S.deskHits : null; const id = b.dataset.id;
         if (!isDesktop() && b.matches('#list .row')) { if (SF.on) sfEnd(); if (sfOpen(b, id)) return; }
+    if (isDesktop() && b.matches('#list .row') && !(S.cur && S.cur.id === id)) { document.querySelectorAll('#list .row.is-current').forEach((r) => r.classList.remove('is-current')); b.classList.add('is-current'); const e = S.entries.find((x) => x.id === id); if (e && document.querySelector('#sctrack [data-key="' + e.date + '"]')) document.querySelectorAll('#sctrack .cell, #sctrack .wday').forEach((c) => c.classList.toggle('is-sel', c.dataset.key === e.date)); } // Mac: Karte und Ring im Kalender antworten sofort (vorher erst nach der Ausblende des Blatts, 0,16 s)
     deskFade(() => { openEntryById(id); caretEnd(); }, id);
   }
   else if (a === 'today') {
@@ -262,7 +263,10 @@ function deskSearch(open) { // Mac und iPhone: das Suchfeld wächst aus der Lupe
     if (isDesktop()) { $('list').scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => $('dq').focus({ preventScroll: true }), 80); }
     else { $('dq').focus({ preventScroll: true }); if (!S.yr) $('home').scrollTo({ top: 0, behavior: 'smooth' }); renderHome(); } // iPhone: Fokus im Tipp (Tastatur), Monat klappt auf, Vorschläge erscheinen
   }
-  else { $('dq').value = ''; if (S.navList && S.navList === S.deskHits) S.navList = null; S.deskHits = null; $('dq').blur(); renderHome(); }
+  else {
+    const had = !!$('dq').value.trim(); $('dq').value = ''; if (S.navList && S.navList === S.deskHits) S.navList = null; S.deskHits = null; $('dq').blur(); renderHome();
+    if (had && !matchMedia('(prefers-reduced-motion: reduce)').matches) $('list').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }); // Treffer → ganze Liste: weich statt in einem Bild (nur Deckkraft)
+  }
 }
 function dqRun() { clearTimeout(S.dqT); S.qKeep = true; renderHome(); if (isDesktop()) $('list').scrollTop = 0; else if (S.dsearch && $('dq').value.trim() && document.activeElement === $('dq') && S.foldMonth) S.foldMonth(); } // Tastatur offen: der Monat klappt zur Woche ein, die Treffer bekommen Platz
 $('dq').addEventListener('input', () => { clearTimeout(S.dqT); if (!$('dq').value.trim()) dqRun(); else S.dqT = setTimeout(dqRun, 160); }); // entprellt: das Licht fängt nicht bei jedem Tastendruck neu an
@@ -273,6 +277,21 @@ function setRow(row, x, snap) {
   if (S.openRow && S.openRow !== row) closeRow();
   row.classList.toggle('snap', !!snap); row.style.setProperty('--sx', x + 'px');
   row.classList.toggle('is-open', x < 0); S.openRow = x < 0 ? row : null;
+}
+/* Pfeile schnell hintereinander: Klicks während einer Bewegung gingen verloren (trackBusy). Jetzt werden bis zu drei gemerkt und nacheinander
+   abgespielt, sobald die Bahn frei ist; ein Klick in die Gegenrichtung hebt gemerkte auf. */
+function queueShift(fn, dir) {
+  const q = S.shiftQ;
+  if (q && q.fn === fn && q.dir === dir) q.n = Math.min(3, q.n + 1); else if (q && q.fn === fn) { S.shiftQ = null; return; } else S.shiftQ = { fn, dir, n: 1 };
+  clearTimeout(queueShift.t); queueShift.t = setTimeout(drainShift, 40);
+}
+function whenFree(fn) { clearTimeout(whenFree.t); if (!trackBusy) { fn(); return; } whenFree.t = setTimeout(() => whenFree(fn), 30); }
+function drainShift() {
+  const q = S.shiftQ; if (!q) return;
+  if (trackBusy) { queueShift.t = setTimeout(drainShift, 30); return; }
+  if (--q.n <= 0) S.shiftQ = null;
+  q.fn(q.dir);
+  if (S.shiftQ) queueShift.t = setTimeout(drainShift, 30);
 }
 function closeRow() { const r = S.openRow; if (!r) return; S.openRow = null; r.classList.add('snap'); r.style.setProperty('--sx', '0px'); setTimeout(() => r.classList.remove("is-open"), 570); }
 function askDelete(id) {

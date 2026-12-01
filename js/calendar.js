@@ -162,12 +162,12 @@ function zInit(els, fn) { // Ausgangslage ohne Übergang setzen (Style-Flush dav
    von ihrem alten Platz (FLIP). Mitten in der Bewegung umkehren: es geht an der sichtbaren Stelle weiter. */
 const WKG = { D: 550, E: 'cubic-bezier(0.32, 0.72, 0, 1)', run: null };
 const wkgEase = (() => { const x1 = 0.32, y1 = 0.72, x2 = 0, y2 = 1; return (x) => { let a = 0, b = 1, m = 0; for (let i = 0; i < 20; i++) { m = (a + b) / 2; const cx = 3 * (1 - m) * (1 - m) * m * x1 + 3 * (1 - m) * m * m * x2 + m * m * m; if (cx < x) a = m; else b = m; } return 3 * (1 - m) * (1 - m) * m * y1 + 3 * (1 - m) * m * m * y2 + m * m * m; }; })();
-function wkgMovers() { const home = $('home'); return [...home.querySelectorAll(':scope > .herorest, :scope > .list')]; }
+function wkgMovers() { const home = $('home'); return [...home.querySelectorAll(':scope > .herorest, :scope > .otdy, :scope > .list')]; } // „An diesem Tag“ (.otdy) erscheint im Jahr zwischen Kopfrest und Liste: es reist mit dem Kopfrest, die Liste gibt es frei
 function wkgVis(r) { const k = Math.min(1, Math.max(0, (r.anims[0].currentTime || 0) / WKG.D)); return r.h0 + (r.h1 - r.h0) * wkgEase(k); } // sichtbare Unterkante der dunklen Fläche
 function wkgClean(r) { const wk = $('weekwrap'); r.anims.forEach((a) => a.cancel()); wk.classList.remove('wkg'); wk.style.removeProperty('--gh'); $('home').classList.remove('ygnt'); }
 function wkGrowStart() { // vor der Änderung: sichtbare Lage merken (auch mitten in einer laufenden Bewegung)
   const wk = $('weekwrap'), r = WKG.run, mv = wkgMovers();
-  const st = { h0: r ? wkgVis(r) : wk.offsetHeight, r0: mv.map((e) => e.getBoundingClientRect().top), mv };
+  const st = { h0: r ? wkgVis(r) : wk.offsetHeight, r0: mv.map((e) => e.offsetParent ? e.getBoundingClientRect().top : null), mv }; // null: noch nicht angezeigt
   if (r) { WKG.run = null; wkgClean(r); }
   $('home').classList.add('ygnt'); // Kopfrest/Liste ohne transform-Übergang (ylock): die Endlage ist sofort messbar, bewegt wird per FLIP
   return st;
@@ -179,7 +179,8 @@ function wkGrowRun(st) { // nach der Änderung: neue Lage messen, von der alten 
   let ext = wk.querySelector(':scope > .wkgrow'); if (!ext) { ext = document.createElement('div'); ext.className = 'wkgrow'; ext.setAttribute('aria-hidden', 'true'); ext.innerHTML = '<i></i>'; wk.appendChild(ext); }
   wk.style.setProperty('--gh', lo + 'px'); ext.style.top = lo + 'px'; ext.style.height = d + 'px'; wk.classList.add('wkg'); // eigene Fläche nur bis zur kleineren Höhe, darunter die Verlängerung
   const anims = [ext.firstChild.animate([{ transform: 'translate3d(0,' + (grow ? -d : 0) + 'px,0)' }, { transform: 'translate3d(0,' + (grow ? 0 : -d) + 'px,0)' }], o)];
-  st.mv.forEach((el, i) => { const r1 = el.getBoundingClientRect().top, dy = st.r0[i] - r1; if (Math.abs(dy) < 0.5) return; const f = getComputedStyle(el).transform, fin = f === 'none' ? '' : ' ' + f;
+  let prev = 0;
+  st.mv.forEach((el, i) => { if (!el.offsetParent) return; const r1 = el.getBoundingClientRect().top, dy = st.r0[i] == null ? prev : st.r0[i] - r1; prev = dy; if (Math.abs(dy) < 0.5) return; const f = getComputedStyle(el).transform, fin = f === 'none' ? '' : ' ' + f;
     anims.push(el.animate([{ transform: 'translate3d(0,' + dy.toFixed(1) + 'px,0)' + fin }, { transform: (fin.trim() || 'none') }], o)); });
   const run = WKG.run = { h0: st.h0, h1, anims };
   anims[0].finished.then(() => { if (WKG.run === run) { WKG.run = null; wkgClean(run); } }).catch(() => {});
@@ -213,7 +214,7 @@ function yrLeave(m) {
   if (!same) { zoomVars(mp, m, g, ov); mp.classList.add('zmo', 'zhide'); void wk.offsetHeight; }
   wk.classList.remove('yr'); home.classList.remove('yr'); lay.classList.add('pre'); mp.classList.remove('zhide');
   wkGrowRun(gs);
-  S.yrT = setTimeout(() => { S.yrT = 0; wk.classList.remove('yrt'); home.classList.remove('ylock'); yrNbDrop(); yrIdle(); }, 840); // Scrollen bleibt bis zum Ende der Animation gesperrt
+  S.yrT = setTimeout(() => { S.yrT = 0; wk.classList.remove('yrt'); home.classList.remove('ylock'); yrNbDrop(); yrIdle(); if (S.updateHomeTitle) S.updateHomeTitle(); }, 840); // danach Kopf neu messen: Heute-Linie/Fußzeile blieben sonst ausgeblendet // Scrollen bleibt bis zum Ende der Animation gesperrt
 }
 function yrIdle() { clearTimeout(yrIdle.t); if (isDesktop()) return; yrIdle.t = setTimeout(() => { if (!S.yr && !S.yrT) yrPhoneLayer(); }, 700); } // Ebene vorab bauen: der erste Frame nach dem Tipp kommt sofort
 function yrToggle() { // Kalendersymbol: Woche/Monat → Jahr, im Jahr zurück (iPhone); die Jahresebene braucht den Listenanfang

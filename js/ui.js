@@ -282,6 +282,7 @@ function linkTitle(next, p) {
     const card = L.querySelector('.todaycard'), cardBottom = card ? card.getBoundingClientRect().bottom + dpt : 0;
     const heroR = home.querySelector(':scope > .herorest'), listTop = L.getBoundingClientRect().top + dpt;
     const fades = [[$('todayLine'), 0, 0], [document.querySelector('#home .herofoot'), 6, 6]].filter((x) => x[0]).map(([el, pt_, pb]) => {
+      if (S.yr || S.yrT) return [el, 1]; // im Jahr (und beim Verlassen) liegen Heute-Linie und Fußzeile nie unter dem Block – sonst blieben sie nach dem Schließen ausgeblendet
       const r = el.getBoundingClientRect(), t0 = r.top + dpt + pt_, b0 = r.bottom + dpt - pb; return [el, Math.max(0, Math.min(1, (b0 - blockBottom) / Math.max(1, b0 - t0)))];
     });
     const edge = blockBottom + (stuck ? 14 : 0);
@@ -416,6 +417,7 @@ function linkTitle(next, p) {
   S.monthOpenNow = (c) => { // Jahr aus der Woche: Monatsgeometrie ohne Bewegung herstellen (Liste hält per --pt); c = Ausgleich
     if (S.mOpen) return; const H = hch(); S.mOpen = true; S.mR = 0; S.mP0 = 0; S.hp = 0; S.hpA = null; S.mRef = Math.max(S.d0 || 0, home.scrollTop);
     layout(true); home.style.setProperty('--pt', -H + 'px'); void home.offsetHeight;
+    refresh(); // --p sofort auf „Monat“ schreiben – sonst blieb er auf 1 (Woche): der Monat zoomte nur als Wochenzeile ins Jahr und nach dem Schließen fehlte er ganz (leere dunkle bzw. helle Fläche)
   };
   function takeover() { // Finger mitten in der Bewegung: dort weitermachen, wo sie gerade steht (Stelle sofort schreiben, sonst springt sie ein Bild lang zurück)
     if (!anim) return; stopP(); S.mRef = home.scrollTop - (S.hp || 0) * hch(); refresh();
@@ -493,9 +495,13 @@ function scrollListTo(id, gentle) { // Wischen/Pfeile: Eintrag wandert nach oben
     cal.style.height = hold ? v + 'px' : m.fin; if (hold) h = v;
   }
   function morph(change) { // change() stellt die neue Höhe her (Stil/Klasse), morph lässt sie sichtbar gleiten
-    if (mo) mEnd(true);
-    const h0 = cal.getBoundingClientRect().height, l0 = L.getBoundingClientRect().top;
-    change(); const fin = cal.style.height, h1 = cal.offsetHeight;
+    if (!S.ready) { if (mo) mEnd(false); change(); return; } // beim Start (Ansicht, Papierblatt, Schriften) steht die Karte sofort richtig – keine Bewegung beim Öffnen
+    const nav = inner.querySelector('.scnav'), sv = nav ? nav.getBoundingClientRect().top : 0; // sichtbare Lage der Zeile „x/y Tage · Heute“ (auch mitten in einer Bewegung)
+    let carry = null; if (mo) { carry = mo.fin; mEnd(true); }
+    const held = cal.style.height, h0 = cal.getBoundingClientRect().height, l0 = L.getBoundingClientRect().top;
+    change(); let fin = cal.style.height;
+    if (carry != null && fin === held) { fin = carry; cal.style.height = carry; } // change() setzt keine Höhe (z. B. Papierblatt, Woche ⇄ Monat): das Ziel der unterbrochenen Bewegung gilt weiter – sonst blieb die Zwischenhöhe hängen (Karte mit leerem Raum)
+    const h1 = cal.offsetHeight;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches || !cal.animate || Math.abs(h1 - h0) < 0.5) return;
     const d = Math.abs(h1 - h0), grow = h1 > h0, card = hr(), o = { duration: MD, easing: ME, fill: 'forwards' };
     let ext = card.querySelector(':scope > .cmext'); if (!ext) { ext = document.createElement('div'); ext.className = 'cmext'; ext.setAttribute('aria-hidden', 'true'); ext.innerHTML = '<i></i>'; card.appendChild(ext); }
@@ -504,6 +510,7 @@ function scrollListTo(id, gentle) { // Wischen/Pfeile: Eintrag wandert nach oben
     const T = (y) => 'translate3d(0,' + y.toFixed(1) + 'px,0)', a = (el, y0, y1) => el.animate([{ transform: T(y0) }, { transform: T(y1) }], o);
     const l1 = L.getBoundingClientRect().top; // Liste in der Endlage (kleinere Höhe); sie startet an ihrem alten Platz
     const anims = [a(cal, grow ? -d : 0, grow ? 0 : -d), a(inner, grow ? d : 0, grow ? 0 : d), a(ext.firstChild, grow ? -d : 0, grow ? 0 : -d), a(L, l0 - l1, (l0 - l1) + (h1 - h0))];
+    if (nav) { const dn = sv - nav.getBoundingClientRect().top; if (Math.abs(dn) > 0.5) anims.push(a(nav, dn, 0)); } // Woche ⇄ Monat: die Zeile fährt mit der Kartenkante, statt in einem Bild zu springen bzw. zu verschwinden
     const m = mo = { h0, h1, fin, anims };
     anims[0].finished.then(() => { if (mo === m) mEnd(false); }).catch(() => {});
   }

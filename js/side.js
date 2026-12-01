@@ -43,29 +43,44 @@ function animTitle(label, dir, vertical) { // Monat gleitet seitlich, Jahr rollt
   if (!t || !y) { h.innerHTML = titleHTML(m2, y2); placeStat(); return; }
   h.style.opacity = ''; h.style.transition = '';
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* Schnell hintereinander (Einträge durchklicken, Pfeile): eine laufende Blende wird nicht mehr neu ab „ganz sichtbar“ gestartet (das Wort blitzte
+     dann ein Bild lang voll auf), sondern läuft weiter: beim Hinauswischen zeigt sie am Ende das neueste Ziel, beim Hereinwischen kehrt sie an der
+     Stelle um (reverse) und wischt dann das neueste Ziel herein. */
+  const allA = (el) => [...el.querySelectorAll('*'), el].flatMap((e) => e.getAnimations());
+  const showIn = (el, d, vw, inT) => {
+    allA(el).forEach((a) => a.cancel()); unmask(el);
+    el.textContent = el.dataset.to; placeStat();
+    const w = wipe(el, true, d, vw, 480);
+    el.animate([{ transform: inT, filter: 'blur(1.5px)' }, { transform: 'none', filter: 'blur(0)' }], { duration: 480, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'backwards' });
+    const ph = el._ph = { kind: 'show', anims: allA(el), d, vw, inT };
+    w.onfinish = () => { if (el._ph !== ph) return; el._ph = null; w.cancel(); unmask(el); };
+  };
   for (const [el, txt, axis] of [[t, m2, 'x'], [y, y2, 'y']]) {
     if ((el.dataset.to || el.textContent) === txt) continue;
-    el.dataset.to = txt; el.getAnimations().forEach((a) => a.cancel()); unmask(el);
-    if (still) { el.textContent = txt; continue; }
-    const vert = vertical, dist = 8;
+    el.dataset.to = txt;
+    if (still) { allA(el).forEach((a) => a.cancel()); unmask(el); el._ph = null; el.textContent = txt; continue; }
+    const vert = vertical;
     const d = dir || 1, useX = axis === 'x' && dir && !vert;
     if (S.flipping) {
-      unmask(el); el.textContent = txt;
+      allA(el).forEach((a) => a.cancel()); unmask(el); el._ph = null; el.textContent = txt;
       el.animate([{ opacity: 0.35, transform: useX ? 'translate3d(' + (d * 6) + 'px,0,0)' : 'translate3d(0,' + (d * 0.12) + 'em,0)' }, { opacity: 1, transform: 'none' }], { duration: 160, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
       continue;
     }
-    const out = useX ? 'translate3d(' + (-d * dist) + 'px,0,0)' : 'translate3d(0,' + (-d * 0.35) + 'em,0)';
     /* wie die Tage: das alte Wort wird in Laufrichtung weggewischt, das neue in derselben Richtung aufgedeckt */
     const vw = !useX, outT = useX ? 'translate3d(' + (-d * 6) + 'px,0,0)' : 'translate3d(0,' + (-d * 0.12) + 'em,0)', inT = useX ? 'translate3d(' + (d * 10) + 'px,0,0)' : 'translate3d(0,' + (d * 0.16) + 'em,0)';
+    const ph = el._ph;
+    if (ph && ph.kind === 'hide') continue; // wischt gerade hinaus: am Ende kommt das neueste Ziel (dataset.to)
+    if (ph && ph.kind === 'show' && ph.anims.length && ph.anims.every((a) => a.playState !== 'idle')) { // wischt gerade herein: an der Stelle umkehren
+      const back = { kind: 'hide', anims: ph.anims }; el._ph = back;
+      ph.anims.forEach((a) => a.reverse());
+      const master = ph.anims.find((a) => a.effect && a.effect.target && a.effect.target.classList && a.effect.target.classList.contains('wm')) || ph.anims[0];
+      master.onfinish = () => { if (el._ph === back) showIn(el, d, vw, inT); };
+      continue;
+    }
+    allA(el).forEach((a) => a.cancel()); unmask(el);
     wipe(el, false, d, vw, 160);
-    el.animate([{ transform: 'none' }, { transform: outT }], { duration: 160, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }).onfinish = () => {
-      if (el.dataset.to !== txt) return;
-      el.getAnimations().forEach((a) => a.cancel());
-      el.textContent = txt; placeStat();
-      const w = wipe(el, true, d, vw, 480);
-      el.animate([{ transform: inT, filter: 'blur(1.5px)' }, { transform: 'none', filter: 'blur(0)' }], { duration: 480, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'backwards' });
-      w.onfinish = () => { w.cancel(); unmask(el); };
-    };
+    const hide = { kind: 'hide' }; el._ph = hide;
+    el.animate([{ transform: 'none' }, { transform: outT }], { duration: 160, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' }).onfinish = () => { if (el._ph === hide) showIn(el, d, vw, inT); };
   }
   placeStat();
 }
@@ -75,10 +90,12 @@ function animTitle(label, dir, vertical) { // Monat gleitet seitlich, Jahr rollt
    nach vorn bzw. hinten über, ohne den Satz zu verschieben. */
 function wipe(el, show, dir, vert, dur) {
   unmask(el);
-  const cs = getComputedStyle(el), rc = el.getBoundingClientRect(), W = vert ? rc.height : rc.width, ext = 1.5 * W, padE = parseFloat(vert ? cs.paddingBottom : cs.paddingRight) || 0;
   const m = document.createElement('span'), c = document.createElement('span'); m.className = 'wm'; c.className = 'wc';
   while (el.firstChild) c.appendChild(el.firstChild);
   m.appendChild(c); el.appendChild(m);
+  // Maß aus dem Inhalt selbst (Zeilenkasten der Hülle): bei einem inline-Wort (iPhone) ist der Kasten des Worts niedriger als die Zeile – sonst stand die Maske senkrecht daneben und das Wort blieb unsichtbar
+  const cs = getComputedStyle(el), rc = el.getBoundingClientRect(), rw = c.getBoundingClientRect(), padE = vert ? 0 : parseFloat(cs.paddingRight) || 0;
+  const W = vert ? rw.height : Math.max(rw.width + padE, rc.width), ext = 1.5 * W;
   const ang = vert ? (dir > 0 ? 180 : 0) : (dir > 0 ? 90 : 270);
   const img = 'linear-gradient(' + ang + 'deg, ' + (show ? '#000 40%, transparent 60%' : 'transparent 40%, #000 60%') + ')';
   const S_ = m.style; S_.webkitMaskImage = img; S_.maskImage = img;
@@ -301,12 +318,12 @@ function sideZoom(mode, y, m) {
 function morphSwap(track, zoomOut, render) {
   const vp = track.parentElement, old = track.children[1];
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches || !old || !vp.animate;
-  let ghost = null;
+  let ghost = null; const o0 = old ? +getComputedStyle(old).opacity : 1; // mitten im Einblenden getippt: der Geist beginnt so blass, wie der Zeitraum gerade war (die Kopie trägt keine Animation)
   if (!still) { ghost = document.createElement('div'); ghost.className = 'morphghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.appendChild(old.cloneNode(true)); vp.appendChild(ghost); }
   render();
   if (still) return;
   const ease = 'cubic-bezier(0.32, 0.72, 0, 1)';
-  ghost.animate([{ opacity: 1, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(' + (zoomOut ? 0.92 : 1.08) + ')' }], { duration: 280, easing: ease, fill: 'forwards' }).onfinish = () => ghost.remove();
+  ghost.animate([{ opacity: o0, transform: 'scale(1)' }, { opacity: 0, transform: 'scale(' + (zoomOut ? 0.92 : 1.08) + ')' }], { duration: 280, easing: ease, fill: 'forwards' }).onfinish = () => ghost.remove();
   const np = track.children[1];
   if (np) np.animate([{ opacity: 0, transform: 'scale(' + (zoomOut ? 1.06 : 0.94) + ')' }, { opacity: 1, transform: 'scale(1)' }], { duration: 550, delay: 60, easing: ease, fill: 'backwards' });
 }

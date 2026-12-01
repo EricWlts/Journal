@@ -67,8 +67,14 @@ function renderHome() {
     // P · Safari: Suche auf/zu ändert nur den Kopf der Liste (Heute-Karte ⇄ Vorschläge) – dann nur ihn tauschen statt alle Karten neu zu bauen (1. Bild im Tipp)
     if (listHTML === S.listBody && S.listHeadN != null && L.children.length >= S.listHeadN) {
       if (S.openRow) closeRow();
+      const g0 = L.querySelector(':scope > .mgroup'), y0 = g0 ? g0.getBoundingClientRect().top : null;
       for (let i = 0; i < S.listHeadN; i++) L.firstElementChild.remove();
       if (head) L.insertAdjacentHTML('afterbegin', head);
+      if (g0 && !matchMedia('(prefers-reduced-motion: reduce)').matches) { // die Karten gleiten an den neuen Platz (Vorschläge der Suche, Heute-Karte), statt in einem Bild zu springen – nur transform
+        const dy = y0 - g0.getBoundingClientRect().top;
+        if (dy < -0.5) for (let i = 0, h = L.firstElementChild; h && h !== g0 && i < 8; i++, h = h.nextElementSibling) h.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], { duration: 550, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }); // neuer Kopf erscheint erst, wenn die Karten Platz gemacht haben (sonst schien er durch die halbdurchsichtige erste Karte)
+        if (Math.abs(dy) > 0.5) for (const e of L.querySelectorAll(':scope > .mgroup')) { const r = e.getBoundingClientRect(); if (r.bottom < -Math.abs(dy) || r.top > innerHeight + Math.abs(dy)) continue; e.animate([{ transform: 'translate3d(0,' + dy.toFixed(1) + 'px,0)' }, { transform: 'none' }], { duration: 550, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }); }
+      }
     } else L.innerHTML = head + listHTML;
     const tp = document.createElement('template'); tp.innerHTML = head;
     S.listHTML = head + listHTML; S.listBody = listHTML; S.listHeadN = tp.content.children.length;
@@ -294,7 +300,9 @@ function hmFollow(k) { // zurück aus einem Eintrag: die Auswahl geht auf dessen
   if (hmCollapsed()) {
     const cur = st.sel ? parseKey(st.sel) : hmGridStart(st.y, st.m), n = Math.round((hmMonday(d) - hmMonday(cur)) / (7 * 864e5)), dir = Math.sign(n);
     if (!dir) { hmSelect(k); hmPill(); return; }
-    const land = () => { S.hm = hmStepWeeks(d, -dir); S.titleHold = true; renderHomeMonth(); S.titleHold = false; hmMove(dir, null, true); }; // Zwischenstand setzt den Titel nicht (sonst wischte „November“ über „Dezember“ zurück zu „November“)
+    const keep = st.sel, land = () => { S.hm = hmStepWeeks(d, -dir); S.titleHold = true; renderHomeMonth(); S.titleHold = false; // Zwischenstand setzt den Titel nicht (sonst wischte „November“ über „Dezember“ zurück zu „November“)
+      const pn = tr.children[1]; if (pn) pn.querySelectorAll('.mday').forEach((c) => c.classList.toggle('is-sel', c.dataset.key === keep)); // …und auch keinen Ring: der Zwischenstand rechnet mit „Ziel ± 7 Tage“, der Ring stand dann kurz auf dem falschen Tag (z. B. 6. statt 29.)
+      hmMove(dir, null, true); };
     if (Math.abs(n) >= 2) flipTrack(tr, Math.abs(n), dir, (j) => { S.hm = hmStepWeeks(cur, dir * j); renderHomeMonth(); }, land); else land();
     return;
   }
