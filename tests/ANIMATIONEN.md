@@ -97,6 +97,6 @@ Safari drosselt im Energiesparmodus rAF und alle Animationen, die der Hauptfaden
 | Titel wechselt (Woche/Monat/Jahr, iPhone + Mac) | WAAPI auf mask-position | Hülle mit fester Maske + gegenläufiger Inhalt, nur transform (side.js `wipe`), pixelgleich |
 | Heute-Kapsel (Mac, iPhone) | clip-path inset(…) | translate der Kapsel + gegenläufig Fläche/Knöpfe bzw. Ring/Inhalt |
 | Suchfeld aus der Lupe | clip-path inset(…) | translate des Felds + gegenläufig Eingabe/Linie |
-| Jahr auf/zu (iPhone) | height des Kopfblocks | bleibt (begründet, s. Tabelle oben) |
-| Mac-Kalender rastet ein | height (`.sidecal.snapping`) | bleibt (Karte mit Rundung, Liste folgt im Fluss) |
+| Jahr auf/zu (iPhone) | height des Kopfblocks | Höhe springt, dunkle Fläche wächst über `.wkgrow` (Klammer + gleitende Fläche), Kopfrest/Liste per FLIP (calendar.js `wkGrowRun`) |
+| Mac-Kalenderkarte (Einrasten, Titel, Woche ⇄ Monat, Papierblatt) | height (`.sidecal.snapping`, `.scview`, `.tsheet` grid-rows) | Layout auf die kleinere Höhe, `#sidecal` schneidet und gleitet (Inhalt gegenläufig), Kartenboden `.cmext` gleitet aus einer Klammer, Liste per FLIP, `.lcover` unten (ui.js `morph`, `S.calMorph`) |
 Farbwechsel (Karten-Auswahl, Pfeilfarbe, Löschen-Fläche) bewegen nichts und sehen mit 30 Bildern/s gleich aus – gemeldet, nicht gewertet.

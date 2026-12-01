@@ -62,7 +62,7 @@ function renderHome() {
   if (S.dsearch && !q && !isDesktop() && S.entries.length) head = chipsHTML() + '<p class="qhint">Titel und Text werden durchsucht.</p>'; // iPhone: Vorschläge über der Liste
   const noToday = !S.dsearch && !S.byDate.has(keyOf(t));
   if (noToday && !isDesktop()) head = todayCardHTML(t) + head; // iPhone: Karte oben in der Liste
-  { const ts = $('todaySheet'); if (ts) ts.classList.toggle('off', !(noToday && isDesktop())); } // Mac (H8): Papierblatt unten im Kalender statt Karte in der Liste
+  { const ts = $('todaySheet'), off = !(noToday && isDesktop()); if (ts && ts.classList.contains('off') !== off && !(off && ts.classList.contains('tsfade'))) { if (!S.calMorph || !isDesktop()) ts.classList.toggle('off', off); else if (!off) { ts.classList.remove('tsfade'); clearTimeout(ts._t); S.calMorph(() => ts.classList.remove('off')); } else { ts.classList.add('tsfade'); clearTimeout(ts._t); ts._t = setTimeout(() => S.calMorph(() => { ts.classList.add('off'); ts.classList.remove('tsfade'); }), 280); } } } // Mac (H8): Papierblatt unten im Kalender statt Karte in der Liste; erst blendet das Blatt aus, dann gleitet die Karte auf die neue Höhe (S)
   if (head + listHTML !== S.listHTML) {
     // P · Safari: Suche auf/zu ändert nur den Kopf der Liste (Heute-Karte ⇄ Vorschläge) – dann nur ihn tauschen statt alle Karten neu zu bauen (1. Bild im Tipp)
     if (listHTML === S.listBody && S.listHeadN != null && L.children.length >= S.listHeadN) {

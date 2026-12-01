@@ -173,3 +173,4 @@ Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zei
 - styles.css: Impuls `.iq`/`.isrc` (Kapitel-Motto), am Ende „S · premium-8“ (`.tsheet`, `.pageturn`, `#entry::before`, `.app.a4 .entry` 100vh); alte sticky `.todaycard` (Mac) entfernt
 - Tests: t-brief (Begrüßung nie Titel), t-kopf (Mac-Papierblatt), t-feinschliff (Seiten im Vollbild)
 - Tests S (01.12.2026): `tests/strom.mjs` (Stromsparmodus-Prüfung je Ablauf), `tests/ablaeufe.mjs` (gemeinsame Abläufe für perf.mjs und strom.mjs), `tests/t-strom.mjs` (Monat aus/ein: Kompositor = CSS-Formel)
+- S (01.12.2026 nachmittags): calendar.js `wkGrowStart` 168 / `wkGrowRun` 175 (Jahr auf/zu iPhone: Höhe springt, `.wkgrow` + FLIP), ui.js `morph` 495 / `mEnd` 490 in `listSync` (Mac-Kalenderkarte: `S.calMorph`, genutzt von `apply`, `S.calOpen`, `renderSide` (is-week), `renderHome` (Papierblatt))

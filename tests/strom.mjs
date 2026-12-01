@@ -15,8 +15,6 @@ const DRIVEN = /scrollen|Gedrückt|Wischen/i; // Abläufe, deren Bewegung der Fi
 const COLOR = /^(color|background-color|border(-\w+)?-color|outline-color|box-shadow|fill|stroke|caret-color|text-decoration-color)$/;
 // begründet belassen (siehe tests/ANIMATIONEN.md, Abschnitt S): [Muster auf „Element · Eigenschaft“, Grund]
 const KEEP = [
-  [/#weekwrap.* · height/, 'iPhone Jahr auf/zu: dunkle Fläche wächst mit (Verlauf, Korn, Ecken hängen am Kopfblock) – nur bei S.yr'],
-  [/#sidecal.* · height/, 'Mac: Kalender rastet nach dem Trackpad-Scrollen ein (Höhe der Karte, Liste folgt im Fluss)'],
 ];
 
 const probe = () => { // in der Seite: zählt JS-Bilder und sammelt Hauptfaden-Animationen
@@ -57,6 +55,8 @@ const extra = [ // tägliche Handgriffe, die perf.mjs nicht abdeckt
   { n: 'Woche wechseln (Pfeil)', dev: 'Mac', setup: `document.getElementById('scWeek').click(); await new Promise((r)=>setTimeout(r,900));`, a: [`document.querySelector('[data-act="sideshift"][data-dir="-1"]').click();`, 800, 'zurück'], b: [`document.querySelector('[data-act="sideshift"][data-dir="1"]').click();`, 800, 'vor'] },
   { n: 'Heute (Daumenkino zurück)', dev: 'Mac', setup: `document.getElementById('scMonth').click(); await new Promise((r)=>setTimeout(r,900)); for(let i=0;i<4;i++){document.querySelector('[data-act="sideshift"][data-dir="-1"]').click(); await new Promise((r)=>setTimeout(r,900));}`, a: [`document.getElementById('scTodayBtn').click();`, 1600, 'Heute'], b: ['', 300, '–'] },
   { n: 'Kalender einfahren durch Scrollen', dev: 'Mac', a: [`const L=document.getElementById('list'); L.dispatchEvent(new WheelEvent('wheel',{deltaY:120,bubbles:true})); L.scrollTop+=0;`, 900, 'einfahren'], b: [`const L=document.getElementById('list'); L.scrollTop=0; L.dispatchEvent(new WheelEvent('wheel',{deltaY:-200,bubbles:true}));`, 900, 'ausfahren'] },
+  { n: 'Woche ⇄ Monat (Tab)', dev: 'Mac', setup: `document.getElementById('scWeek').click(); await new Promise((r)=>setTimeout(r,900));`, a: [`document.getElementById('scMonth').click();`, 900, 'Monat'], b: [`document.getElementById('scWeek').click();`, 900, 'Woche'] },
+  { n: 'Monat ⇄ Jahr (Tab, Kalender eingefahren)', dev: 'Mac', setup: `document.getElementById('scWeek').click(); await new Promise((r)=>setTimeout(r,900)); document.getElementById('homeTitle').click(); await new Promise((r)=>setTimeout(r,900));`, a: [`document.getElementById('scMonth').click();`, 900, 'Monat ausfahren'], b: ['', 300, '–'] },
   { n: 'Blatt nach unten ziehen (Einstellungen zu)', dev: 'iPhone', setup: `document.querySelector('[data-act="settings"]').click(); await new Promise((r)=>setTimeout(r,900));`, a: [`document.querySelector('#settings [data-act="back"], #settings .floatbtn').click();`, 700, 'zu'], b: ['', 300, '–'] },
 ];
 for (const sc of SC.concat(extra)) {

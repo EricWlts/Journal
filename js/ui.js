@@ -474,12 +474,48 @@ function scrollListTo(id, gentle) { // Wischen/Pfeile: Eintrag wandert nach oben
      Erst wird die Leiste kleiner, dann scrollt die Liste. Nach oben: am Listenanfang fährt sie wieder aus. */
   const L = $('list'), cal = $('sidecal'), inner = cal.querySelector('.scinner'); let h = null, snapT = null, raf = 0;
   const full = () => inner.offsetHeight;
+  /* S · Stromsparmodus: Die Karte ändert ihre Höhe (Einrasten nach dem Scrollen, Titel-Klick, Woche ⇄ Monat) nicht mehr per height-Übergang
+     (Layout je Bild – im Energiesparmodus 30 Bilder/s), sondern das Layout springt einmal auf die KLEINERE Höhe (so hat die Liste unten nie eine Lücke)
+     und sichtbar läuft alles per transform:
+     · #sidecal ist so hoch wie die größere Höhe (negativer Rand gleicht aus) und schneidet per overflow:hidden; er gleitet nach oben, sein Inhalt
+       gegenläufig – die Schnittkante wandert
+     · unter der Karte gleitet ein Kartenboden (.cmext > i: dunkel, unten rund) aus einer Klammer – die runde Unterkante wandert mit
+     · die Liste gleitet denselben Weg; ein Papierstreifen (.lcover) deckt unten den Überstand ab
+     Unterbrechen (neues Einrasten, Trackpad, Tab) geht an der sichtbaren Stelle weiter. */
+  const MD = 550, ME = 'cubic-bezier(0.32, 0.72, 0, 1)';
+  const mEase = (() => { const x1 = 0.32, y1 = 0.72, x2 = 0, y2 = 1; return (x) => { let a = 0, b = 1, m = 0; for (let i = 0; i < 20; i++) { m = (a + b) / 2; const cx = 3 * (1 - m) * (1 - m) * m * x1 + 3 * (1 - m) * m * m * x2 + m * m * m; if (cx < x) a = m; else b = m; } return 3 * (1 - m) * (1 - m) * m * y1 + 3 * (1 - m) * m * m * y2 + m * m * m; }; })();
+  let mo = null; // laufende Bewegung { h0, h1, fin, anims }
+  const mVis = (m) => m.h0 + (m.h1 - m.h0) * mEase(Math.min(1, Math.max(0, (m.anims[0].currentTime || 0) / MD)));
+  const hr = () => cal.closest('.herorest');
+  function mEnd(hold) { // Bewegung abbauen; hold: an der sichtbaren Stelle festhalten (Unterbrechung), sonst Endzustand
+    const m = mo; if (!m) return; mo = null; const v = hold ? mVis(m) : null;
+    m.anims.forEach((a) => a.cancel()); cal.style.marginBottom = ''; hr().classList.remove('cmorph'); $('home').classList.remove('lcv');
+    cal.style.height = hold ? v + 'px' : m.fin; if (hold) h = v;
+  }
+  function morph(change) { // change() stellt die neue Höhe her (Stil/Klasse), morph lässt sie sichtbar gleiten
+    if (mo) mEnd(true);
+    const h0 = cal.getBoundingClientRect().height, l0 = L.getBoundingClientRect().top;
+    change(); const fin = cal.style.height, h1 = cal.offsetHeight;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches || !cal.animate || Math.abs(h1 - h0) < 0.5) return;
+    const d = Math.abs(h1 - h0), grow = h1 > h0, card = hr(), o = { duration: MD, easing: ME, fill: 'forwards' };
+    let ext = card.querySelector(':scope > .cmext'); if (!ext) { ext = document.createElement('div'); ext.className = 'cmext'; ext.setAttribute('aria-hidden', 'true'); ext.innerHTML = '<i></i>'; card.appendChild(ext); }
+    cal.style.height = Math.max(h0, h1) + 'px'; cal.style.marginBottom = -d + 'px'; ext.style.height = (d + 14) + 'px';
+    card.classList.add('cmorph'); $('home').classList.add('lcv');
+    const T = (y) => 'translate3d(0,' + y.toFixed(1) + 'px,0)', a = (el, y0, y1) => el.animate([{ transform: T(y0) }, { transform: T(y1) }], o);
+    const l1 = L.getBoundingClientRect().top; // Liste in der Endlage (kleinere Höhe); sie startet an ihrem alten Platz
+    const anims = [a(cal, grow ? -d : 0, grow ? 0 : -d), a(inner, grow ? d : 0, grow ? 0 : d), a(ext.firstChild, grow ? -d : 0, grow ? 0 : -d), a(L, l0 - l1, (l0 - l1) + (h1 - h0))];
+    const m = mo = { h0, h1, fin, anims };
+    anims[0].finished.then(() => { if (mo === m) mEnd(false); }).catch(() => {});
+  }
+  S.calMorph = (change) => { if (isDesktop()) morph(change); else change(); };
   function apply(nh, snap) {
+    if (snap) { morph(() => applyNow(nh, true)); return; }
+    if (mo) mEnd(true);
+    applyNow(nh, false);
+  }
+  function applyNow(nh, snap) {
     const f = full(); h = Math.max(0, Math.min(f, nh));
-    cal.classList.toggle('snapping', !!snap);
-    if (h >= f && snap) { cal.style.height = f + 'px'; clearTimeout(apply.t); apply.t = setTimeout(() => { if (h >= full()) { cal.classList.remove('snapping'); cal.style.height = ''; } }, 570); }
-    else if (h >= f) { cal.style.height = ''; }
-    else cal.style.height = h + 'px';
+    cal.style.height = h >= f ? '' : h + 'px';
     const p = f ? h / f : 1;
     inner.style.transition = snap ? 'opacity .55s var(--sheet)' : 'none';
     inner.style.opacity = String(Math.max(0, (p - 0.25) / 0.75).toFixed(3));
@@ -511,6 +547,7 @@ function scrollListTo(id, gentle) { // Wischen/Pfeile: Eintrag wandert nach oben
   }
   L.addEventListener('wheel', (e) => {
     if (!isDesktop() || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return;
+    if (mo) mEnd(true); // mitten im Einrasten: der Finger übernimmt an der sichtbaren Stelle
     const f = full(); if (h == null) h = f;
     const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
     if (dy > 0 && h > 0) { e.preventDefault(); apply(h - dy); }
@@ -521,14 +558,10 @@ function scrollListTo(id, gentle) { // Wischen/Pfeile: Eintrag wandert nach oben
   L.addEventListener('scroll', () => { if (!isDesktop()) return; if (performance.now() > (S.autoScrollUntil || 0)) userTop = true; updateTitle(); }, { passive: true });
   S.calExpand = () => apply(full(), true);
   S.calIsOpen = () => h == null || h >= full() - 0.5;
-  S.calOpen = () => { // auf die volle Höhe der (neuen) Ansicht ausfahren – auch wenn die Ansicht gerade ihre Höhe ändert
-    const sc = $('scview'), finalSc = cal.classList.contains('is-week') ? 80 : 312;
-    const target = inner.offsetHeight - sc.offsetHeight + finalSc, from = cal.getBoundingClientRect().height;
-    cal.classList.remove('snapping'); cal.style.height = from + 'px'; void cal.offsetWidth;
-    cal.classList.add('snapping'); cal.style.height = target + 'px'; h = target;
+  S.calOpen = () => { // auf die volle Höhe der (neuen) Ansicht ausfahren – an der sichtbaren Stelle weiter, auch mitten in einer anderen Bewegung
+    morph(() => { cal.style.height = ''; h = full(); });
     inner.style.transition = 'opacity .55s var(--sheet)'; inner.style.opacity = '1';
     $('home').classList.remove('cal-in'); updateTitle();
-    clearTimeout(apply.t); apply.t = setTimeout(() => { cal.classList.remove('snapping'); cal.style.height = ''; h = full(); }, 570);
   };
   $('homeTitle').addEventListener('click', () => {
     if (!isDesktop()) {

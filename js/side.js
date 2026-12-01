@@ -18,7 +18,8 @@ function renderSide(keepPanels) {
   const { mode, y, m, w } = S.side; const t = today();
   if (!keepPanels) { $('sctrack').innerHTML = [-1, 0, 1].map((o) => { const p = sidePeriod(o); return mode === 'week' ? weekPanelHTML(p.w) : '<div class="calpanel">' + (mode === 'month' ? monthGridHTML(p.y, p.m, true) : (S.lazyNb && o ? '' : yearLayerHTML(p.y, 'd', 'sidepick', sideLW()))) + '</div>'; }).join('');
     resetTrack($('sctrack')); updateSideSel(); } // Auswahlring auch nach dem Wochenwechsel (z. B. Sonntag) sofort wieder setzen
-  $('sidecal').classList.toggle('is-week', mode === 'week'); $('sidecal').classList.toggle('is-year', mode === 'year'); ySegSync(); $('home').classList.toggle('side-week', mode === 'week');
+  { const sc = $('sidecal'), wk = mode === 'week'; if (sc.classList.contains('is-week') !== wk && S.calMorph) S.calMorph(() => sc.classList.toggle('is-week', wk)); else sc.classList.toggle('is-week', wk); } // Woche ⇄ Monat: Karte gleitet auf die neue Höhe (S)
+  $('sidecal').classList.toggle('is-year', mode === 'year'); ySegSync(); $('home').classList.toggle('side-week', mode === 'week');
   const ref = weekRef(w);
   if (mode !== 'year') yMonthShow(mode === 'week' ? ref.getFullYear() : y, mode === 'week' ? ref.getMonth() : m);
   S.sideTitle = mode === 'week' ? MONTHS[ref.getMonth()] + '|' + ref.getFullYear() : (mode === 'month' ? MONTHS[m] : 'Das Jahr') + '|' + y;

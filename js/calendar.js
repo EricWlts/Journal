@@ -156,8 +156,37 @@ function yrPhoneLayer() { // Jahresebene im Kopf: nur neu aufbauen, wenn Jahr, E
 function zInit(els, fn) { // Ausgangslage ohne Übergang setzen (Style-Flush davor und danach), damit der Einflug wirklich aus dem Versteck läuft
   els.forEach((e) => e.classList.add('snap')); fn(); void document.body.offsetHeight; els.forEach((e) => e.classList.remove('snap')); void document.body.offsetHeight;
 }
+/* S · Stromsparmodus: Jahr auf/zu (iPhone) ohne height-Übergang (Layout je Bild, im Energiesparmodus 30 Bilder/s).
+   Die Höhe des Kopfblocks springt einmal auf die neue; sichtbar wächst bzw. schrumpft die dunkle Fläche über eine Verlängerung (.wkgrow: Klammer mit
+   overflow:hidden, darin eine Fläche, die per transform herein- bzw. hinausgleitet – nichts wird gestaucht), Kopfrest und Liste gleiten per transform
+   von ihrem alten Platz (FLIP). Mitten in der Bewegung umkehren: es geht an der sichtbaren Stelle weiter. */
+const WKG = { D: 550, E: 'cubic-bezier(0.32, 0.72, 0, 1)', run: null };
+const wkgEase = (() => { const x1 = 0.32, y1 = 0.72, x2 = 0, y2 = 1; return (x) => { let a = 0, b = 1, m = 0; for (let i = 0; i < 20; i++) { m = (a + b) / 2; const cx = 3 * (1 - m) * (1 - m) * m * x1 + 3 * (1 - m) * m * m * x2 + m * m * m; if (cx < x) a = m; else b = m; } return 3 * (1 - m) * (1 - m) * m * y1 + 3 * (1 - m) * m * m * y2 + m * m * m; }; })();
+function wkgMovers() { const home = $('home'); return [...home.querySelectorAll(':scope > .herorest, :scope > .list')]; }
+function wkgVis(r) { const k = Math.min(1, Math.max(0, (r.anims[0].currentTime || 0) / WKG.D)); return r.h0 + (r.h1 - r.h0) * wkgEase(k); } // sichtbare Unterkante der dunklen Fläche
+function wkgClean(r) { const wk = $('weekwrap'); r.anims.forEach((a) => a.cancel()); wk.classList.remove('wkg'); wk.style.removeProperty('--gh'); $('home').classList.remove('ygnt'); }
+function wkGrowStart() { // vor der Änderung: sichtbare Lage merken (auch mitten in einer laufenden Bewegung)
+  const wk = $('weekwrap'), r = WKG.run, mv = wkgMovers();
+  const st = { h0: r ? wkgVis(r) : wk.offsetHeight, r0: mv.map((e) => e.getBoundingClientRect().top), mv };
+  if (r) { WKG.run = null; wkgClean(r); }
+  $('home').classList.add('ygnt'); // Kopfrest/Liste ohne transform-Übergang (ylock): die Endlage ist sofort messbar, bewegt wird per FLIP
+  return st;
+}
+function wkGrowRun(st) { // nach der Änderung: neue Lage messen, von der alten her gleiten
+  const wk = $('weekwrap'), home = $('home'), h1 = wk.offsetHeight;
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches || !wk.animate || Math.abs(h1 - st.h0) < 0.5) { home.classList.remove('ygnt'); return; }
+  const lo = Math.min(st.h0, h1), d = Math.abs(h1 - st.h0), grow = h1 > st.h0, o = { duration: WKG.D, easing: WKG.E, fill: 'forwards' };
+  let ext = wk.querySelector(':scope > .wkgrow'); if (!ext) { ext = document.createElement('div'); ext.className = 'wkgrow'; ext.setAttribute('aria-hidden', 'true'); ext.innerHTML = '<i></i>'; wk.appendChild(ext); }
+  wk.style.setProperty('--gh', lo + 'px'); ext.style.top = lo + 'px'; ext.style.height = d + 'px'; wk.classList.add('wkg'); // eigene Fläche nur bis zur kleineren Höhe, darunter die Verlängerung
+  const anims = [ext.firstChild.animate([{ transform: 'translate3d(0,' + (grow ? -d : 0) + 'px,0)' }, { transform: 'translate3d(0,' + (grow ? 0 : -d) + 'px,0)' }], o)];
+  st.mv.forEach((el, i) => { const r1 = el.getBoundingClientRect().top, dy = st.r0[i] - r1; if (Math.abs(dy) < 0.5) return; const f = getComputedStyle(el).transform, fin = f === 'none' ? '' : ' ' + f;
+    anims.push(el.animate([{ transform: 'translate3d(0,' + dy.toFixed(1) + 'px,0)' + fin }, { transform: (fin.trim() || 'none') }], o)); });
+  const run = WKG.run = { h0: st.h0, h1, anims };
+  anims[0].finished.then(() => { if (WKG.run === run) { WKG.run = null; wkgClean(run); } }).catch(() => {});
+}
 function yrEnter() {
   const wk = $('weekwrap'), home = $('home'), mid = !!S.yrT; clearTimeout(S.yrT); S.yrT = 0;
+  const gs = wkGrowStart();
   if (!S.yr) yrPhoneLayer(); // Ebene ist im Leerlauf schon vorbereitet (yrIdle); hier nur nachziehen, wenn sich etwas geändert hat
   S.yr = true; hmStats();
   if (!S.mOpen && S.monthOpenNow) { S.monthOpenNow(); home.classList.add('ylock'); home.style.setProperty('--pt', '0px'); } // aus der Woche: Monatsgeometrie steht sofort, die Liste gleitet mit der Jahreshöhe
@@ -167,11 +196,13 @@ function yrEnter() {
   else zInit([lay, mp], () => { lay.classList.add('pre'); yearPrep(lay, S.hm.m); zoomVars(mp, S.hm.m, g, ov); mp.classList.add('zmo'); mp.classList.remove('zhide'); });
   animTitle(S.weekTitle, 0, true); yrPill();
   wk.classList.add('yrt', 'yr'); home.classList.add('yr', 'ylock'); lay.classList.remove('pre'); mp.classList.add('zhide');
+  wkGrowRun(gs);
   clearTimeout(yrIdle.t); if (!lay._fly) yrIdle.t = setTimeout(() => { if (S.yr) yearFlyPlan($('yearlay')); }, 900); // Plan für Monate ⇄ Übersicht nach dem Einflug
   yrNbIdle(); // Nachbarjahre fürs Blättern (nach dem Plan)
 }
 function yrLeave(m) {
   if (!S.yr) return; yrMonthFlush(); const wk = $('weekwrap'), home = $('home'), st = S.hm, t = today(); clearTimeout(S.yrT);
+  const gs = wkGrowStart();
   S.yr = false;
   const same = m === st.m && st.y === (st.y0 == null ? st.y : st.y0);
   animTitle(MONTHS[m] + '|' + st.y, 0, true);
@@ -181,6 +212,7 @@ function yrLeave(m) {
   yearPrep(lay, m); yrPill();
   if (!same) { zoomVars(mp, m, g, ov); mp.classList.add('zmo', 'zhide'); void wk.offsetHeight; }
   wk.classList.remove('yr'); home.classList.remove('yr'); lay.classList.add('pre'); mp.classList.remove('zhide');
+  wkGrowRun(gs);
   S.yrT = setTimeout(() => { S.yrT = 0; wk.classList.remove('yrt'); home.classList.remove('ylock'); yrNbDrop(); yrIdle(); }, 840); // Scrollen bleibt bis zum Ende der Animation gesperrt
 }
 function yrIdle() { clearTimeout(yrIdle.t); if (isDesktop()) return; yrIdle.t = setTimeout(() => { if (!S.yr && !S.yrT) yrPhoneLayer(); }, 700); } // Ebene vorab bauen: der erste Frame nach dem Tipp kommt sofort

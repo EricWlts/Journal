@@ -1353,7 +1353,7 @@ html.night #list .row.todaycard{box-shadow:inset 0 0 0 1px rgba(244,239,229,.16)
 /* H8: Papierblatt „Schön, dass du da bist.“ unten im dunklen Kalender (Mac), solange heute noch nichts geschrieben ist; klappt weich zu, sobald der erste Eintrag des Tages entsteht */
 .tsheet{display:none}
 @media (min-width:960px){
-  .tsheet{display:grid;grid-template-rows:1fr;opacity:1;transition:grid-template-rows var(--t3) var(--sheet), opacity var(--t2) var(--ease)}
+  .tsheet{display:grid;grid-template-rows:1fr;opacity:1;transition:opacity var(--t2) var(--ease)} .tsheet.tsfade{opacity:0;pointer-events:none} /* S: Höhe springt, die Karte gleitet per transform (S.calMorph) */
   .tsheet.off{grid-template-rows:0fr;opacity:0;pointer-events:none}
   .tsin{min-height:0;overflow:hidden}
   .tsbtn{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;width:calc(100% + 8px);margin:12px -4px 2px;padding:14px 16px;border-radius:10px;background:var(--sheetbg);color:var(--ink);text-align:left;cursor:pointer}
@@ -1410,3 +1410,23 @@ html.night #list .row.todaycard{box-shadow:inset 0 0 0 1px rgba(244,239,229,.16)
 .dsearch input{translate:-100% 0;transition:translate var(--t3) var(--sheet)}
 #home.searching .dsearch::after,#home.searching .dsearch input{translate:0 0}
 #home.sqstuck .dsearch,#home.sqstuck .dsearch::after,#home.sqstuck .dsearch input{translate:0 0;transition:none}
+/* S · Jahr auf/zu (iPhone): Höhe springt, sichtbar wächst die dunkle Fläche über .wkgrow (js/calendar.js wkGrowRun) */
+.weekwrap,.weekwrap.yrt{transition:none}
+.weekwrap.wkg.yr,.weekwrap.wkg{background-size:100% var(--gh),100% var(--gh);background-repeat:no-repeat}
+#weekwrap.wkg::before{bottom:auto;height:var(--gh)}
+.wkgrow{display:none;position:absolute;left:0;right:0;z-index:-1;overflow:hidden;pointer-events:none}
+.weekwrap.wkg > .wkgrow{display:block}
+.wkgrow > i{position:absolute;inset:0;background:linear-gradient(var(--hg),var(--hg)),var(--head)}
+.wkgrow > i::before{content:'';position:absolute;inset:0;opacity:.055;background:url(icons/grain.png) 0 0 / 128px 128px repeat}
+#home.ygnt > .herorest,#home.ygnt > .list{transition:none !important}
+/* S · Mac: Kalenderkarte ändert ihre Höhe per transform (js/ui.js morph): Kartenboden .cmext gleitet aus einer Klammer, Papierstreifen .lcover deckt unten ab */
+.sidecal.snapping,.scview{transition:none}
+.cmext,.lcover{display:none}
+@media (min-width:960px){
+  .cmorph > .cmext{display:block;position:absolute;left:0;right:0;top:calc(100% - 14px);overflow:hidden;z-index:-2;pointer-events:none}
+  .cmext > i{position:absolute;inset:0;border-radius:0 0 14px 14px;background:linear-gradient(var(--hg),var(--hg)),var(--head)}
+  .cmext > i::before{content:'';position:absolute;inset:0;border-radius:inherit;opacity:.055;background:url(icons/grain.png) 0 0 / 128px 128px repeat}
+  html.night .cmext > i{box-shadow:inset 1px 0 0 var(--hair), inset -1px 0 0 var(--hair), inset 0 -1px 0 var(--hair)}
+  #home.lcv > .lcover{display:block;position:absolute;left:0;width:var(--side);bottom:0;height:18px;background:var(--paper);z-index:3;pointer-events:none}
+}
+@media (min-width:960px){#home.lcv{overflow:hidden}}
