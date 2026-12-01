@@ -68,14 +68,33 @@ function animTitle(label, dir, vertical) { // Monat gleitet seitlich, Jahr rollt
   }
   placeStat();
 }
-function wipe(el, show, dir, vert, dur) { // Maske mit weicher Kante wandert über das Wort
+/* Wischblende mit weicher Kante (S · Stromsparmodus): früher wanderte mask-position über das Wort – das rechnet Safari auf dem Hauptfaden (im Energiesparmodus 30 Bilder/s).
+   Jetzt steht die Maske fest auf einer Hülle (.wm), die Hülle gleitet per transform, ihr Inhalt (.wc) gleitet genau gegenläufig: das Wort bleibt stehen, die weiche Kante
+   wandert – Bild für Bild wie vorher, aber nur transform (Kompositor). Die Hülle ist 2,5 Wortlängen lang (wie die Maske früher 250 %) und steht über negative Ränder
+   nach vorn bzw. hinten über, ohne den Satz zu verschieben. */
+function wipe(el, show, dir, vert, dur) {
+  unmask(el);
+  const cs = getComputedStyle(el), rc = el.getBoundingClientRect(), W = vert ? rc.height : rc.width, ext = 1.5 * W, padE = parseFloat(vert ? cs.paddingBottom : cs.paddingRight) || 0;
+  const m = document.createElement('span'), c = document.createElement('span'); m.className = 'wm'; c.className = 'wc';
+  while (el.firstChild) c.appendChild(el.firstChild);
+  m.appendChild(c); el.appendChild(m);
   const ang = vert ? (dir > 0 ? 180 : 0) : (dir > 0 ? 90 : 270);
   const img = 'linear-gradient(' + ang + 'deg, ' + (show ? '#000 40%, transparent 60%' : 'transparent 40%, #000 60%') + ')';
-  for (const pre of ['webkitMask', 'mask']) { el.style[pre + 'Image'] = img; el.style[pre + 'Size'] = vert ? '100% 250%' : '250% 100%'; el.style[pre + 'Repeat'] = 'no-repeat'; }
-  const a = dir > 0 ? '100%' : '0%', b = dir > 0 ? '0%' : '100%', P = (v) => vert ? '0% ' + v : v + ' 0%';
-  return el.animate([{ webkitMaskPosition: P(a), maskPosition: P(a) }, { webkitMaskPosition: P(b), maskPosition: P(b) }], { duration: dur, easing: 'cubic-bezier(0.45, 0, 0.25, 1)', fill: 'both' });
+  const S_ = m.style; S_.webkitMaskImage = img; S_.maskImage = img;
+  // Hülle = Rahmen des Worts (inkl. Innenabstand, z. B. kursive Jahreszahl) + 1,5 Wortlängen in Laufrichtung (vorwärts: dahinter, rückwärts: davor).
+  // Breite/Höhe fest, der Überhang hinten per negativem Rand (ändert den Satz nicht); rückwärts rückt die Hülle per relativer Lage nach vorn, der Inhalt ebenso zurück.
+  const [SZ, ME, POS] = vert ? ['height', 'marginBottom', 'top'] : ['width', 'marginRight', 'left'];
+  S_[SZ] = (2.5 * W) + 'px'; S_[ME] = -(ext + padE) + 'px';
+  if (dir < 0) { S_.position = 'relative'; S_[POS] = -ext + 'px'; c.style.position = 'relative'; c.style[POS] = ext + 'px'; } // relative Lage ändert den Satz nicht
+  const T = (v) => vert ? 'translate3d(0,' + v + 'px,0)' : 'translate3d(' + v + 'px,0,0)', s0 = dir > 0 ? -ext : ext;
+  const o = { duration: dur, easing: 'cubic-bezier(0.45, 0, 0.25, 1)', fill: 'both' };
+  c.animate([{ transform: T(-s0) }, { transform: 'none' }], o);
+  return m.animate([{ transform: T(s0) }, { transform: 'none' }], o);
 }
-function unmask(el) { for (const pre of ['webkitMask', 'mask']) { el.style[pre + 'Image'] = ''; el.style[pre + 'Size'] = ''; el.style[pre + 'Repeat'] = ''; } }
+function unmask(el) { // Hülle wieder auflösen (Inhalt zurück ins Wort), alte Masken-Stile räumen
+  const m = el.querySelector(':scope > .wm'); if (m) { const c = m.firstChild; m.remove(); if (c) while (c.firstChild) el.appendChild(c.firstChild); }
+  for (const pre of ['webkitMask', 'mask']) { el.style[pre + 'Image'] = ''; el.style[pre + 'Size'] = ''; el.style[pre + 'Repeat'] = ''; }
+}
 function placeStat() { // „x/y Tage“ steht jetzt fest unter dem Kalender (wie am iPhone)
   return;
   const st = $('scStat'), bar = $('stickyTitle'), h = $('homeTitle');

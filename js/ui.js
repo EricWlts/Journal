@@ -276,7 +276,7 @@ function linkTitle(next, p) {
     const wk = $('weekwrap'), L = $('list'), tb = bar.offsetHeight, hero = home.querySelector(':scope > .hero');
     const d0 = S.d0 = (hero ? Math.max(0, hero.offsetHeight - safeT) : 0); // so weit scrollt der obere Streifen weg, bevor der Monat einklappt
     const p = S.mCalc ? S.mCalc() : 1, pt = S.mPt ? S.mPt(p) : 0; // mCalc kann am Ende des Einklappens die Höhe umstellen (selten) – danach wird frisch gemessen
-    const pChange = p !== S.hpA || pt !== S.ptA, ptOld = parseFloat(home.style.getPropertyValue('--pt')) || 0;
+    const pChange = p !== S.hpA || pt !== S.ptA, ptLive = S.ptLive ? S.ptLive() : null, ptOld = ptLive != null ? ptLive : parseFloat(home.style.getPropertyValue('--pt')) || 0; // während der Kompositor-Bewegung (S) liegt die Liste dort, wo die Animation sie zeigt
     const dpt = pChange && !S.yr && !S.yrT ? Math.round(pt * 10) / 10 - ptOld : 0;
     const wkr = wk.getBoundingClientRect(), blockBottom = Math.max(barRect.bottom, S.yr || S.yrT ? wkr.bottom : wkr.top + 48 + (S.mOpen ? (S.hch || HM_CH) * (1 - p) : 0));
     const card = L.querySelector('.todaycard'), cardBottom = card ? card.getBoundingClientRect().bottom + dpt : 0;
@@ -334,9 +334,15 @@ function linkTitle(next, p) {
   };
   const sheet = bez(0.32, 0.72, 0, 1), D = 550; // --t3
   const hch = () => S.hch || HM_CH, reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /* Stromsparmodus (S): Monat aus/ein läuft nicht mehr als rAF-Tween (Safari drosselt rAF im Energiesparmodus auf 30 Bilder/s), sondern als vorgerechnete
+     Web-Animationen auf transform/opacity jedes Verbrauchers von --p (Kompositor). S.hp liest während der Bewegung die aktuelle Stelle aus der Uhr der Animation. */
+  let hpv = 1, fly = null; // fly = { from, to, dur, anims, master }
+  const flyP = () => { const k = Math.min(1, Math.max(0, (fly.master.currentTime || 0) / fly.dur)); return fly.from + (fly.to - fly.from) * sheet(k); };
+  S.ptLive = () => fly && !S.yr && !S.yrT ? Math.round(S.mPt(flyP()) * 10) / 10 : null;
+  Object.defineProperty(S, 'hp', { get: () => (fly ? flyP() : hpv), set: (x) => { hpv = x; }, configurable: true });
   S.mOpen = false; S.mR = 0; S.mP0 = 0; S.mRef = 0; S.hp = 1;
   const stop = () => { if (tw) { cancelAnimationFrame(tw); tw = 0; } };
-  const stopP = () => { if (anim) { cancelAnimationFrame(anim); anim = 0; } };
+  const stopP = () => { if (fly) { const p = flyP(), f = fly; fly = null; hpv = p; clearTimeout(f.mid); f.anims.forEach((a) => a.cancel()); } anim = 0; }; // hält die Stelle fest (S.hp); der Aufrufer schreibt sie im selben Takt (refresh/run)
   const refresh = () => { if (S.updateHomeTitleSoft) S.updateHomeTitleSoft(); };
   const layout = (open) => { const w = $('weekwrap'); w.style.transition = 'none'; w.classList.toggle('mopen', open); void w.offsetHeight; w.style.transition = ''; };
   const restR = () => Math.max(0, Math.min(hch(), hch() - Math.max(0, home.scrollTop - (S.d0 || 0)))); // so viel der Höhenänderung hält die Liste per transform, der Rest per scrollTop
@@ -356,13 +362,47 @@ function linkTitle(next, p) {
     S.mOpen = false; S.mR = 0; S.mP0 = 0; S.hp = 1; S.hpA = null; layout(false); home.style.setProperty('--pt', '0px');
     home.scrollTop = Math.max(0, s - ds);
   }
-  function run(target) { // Tween von --p zu target (0 Monat, 1 Woche); startet an der aktuellen Stelle
-    stop(); stopP(); to = target;
-    const from = S.hp == null ? 1 : S.hp, t0 = performance.now(), dur = reduced() ? 0 : D * Math.max(0.3, Math.abs(target - from));
+  /* Alle Verbraucher von --p als Funktion von p (wie in styles.css: .wkext, .weekwrap.mopen::after, .mday im sichtbaren Feld, Liste/Kopfrest per --pt,
+     Ausblenden von Heute-Linie und Fußzeile in update()). Gemessen wird einmal vorab; die Bilder dazwischen rechnet der Kompositor. */
+  function flyStart(from, target, dur) {
+    const wk = $('weekwrap'), H = hch(), ptNow = parseFloat(home.style.getPropertyValue('--pt')) || 0, mopen = wk.classList.contains('mopen');
+    const ps = new Set([from, target]); // Stützstellen im p-Raum (16 + Knicke); lineare Größen brauchen nur Anfang und Ende for (let i = 1; i < 16; i++) ps.add(from + (target - from) * i / 16);
+    for (const k of [1 / 1.8, S.mP0]) if (k > Math.min(from, target) && k < Math.max(from, target)) ps.add(k);
+    const P = [...ps].sort((a, b) => (target > from ? a - b : b - a)), off = (p) => Math.abs(target - from) < 1e-6 ? 0 : (p - from) / (target - from);
+    const opt = { duration: dur, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' }, anims = [];
+    const go = (el, kf, o) => { try { const a = el.animate(kf, o ? { ...opt, ...o } : opt); anims.push(a); return a; } catch (e) { return null; } };
+    const two = (fn) => [{ offset: 0, ...fn(from) }, { offset: 1, ...fn(target) }];
+    const many = (fn) => P.map((p) => ({ offset: off(p), ...fn(p) }));
+    // erst messen (bevor eine Animation die Lage verschiebt): Heute-Linie/Fußzeile wie update() – Unterkante des Monatsblocks gegen die Lage des Elements (wandert mit --pt)
+    const bar = $('stickyTitle'), wkTop = wk.getBoundingClientRect().top, barB = bar.getBoundingClientRect().bottom;
+    const bb = (p) => Math.max(barB, wkTop + 48 + (mopen ? H * (1 - p) : 0));
+    const fades = [[$('todayLine'), 0, 0], [home.querySelector('.herofoot'), 6, 6]].filter((x) => x[0]).map(([el, a, b]) => { const r = el.getBoundingClientRect();
+      return [el, (p) => { const d = S.mPt(p) - ptNow, t0 = r.top + d + a, b0 = r.bottom + d - b, f = Math.max(0, Math.min(1, (b0 - bb(p)) / Math.max(1, b0 - t0))); return { opacity: f * f }; }]; });
+    const ext = wk.querySelector(':scope > .wkext');
+    const master = ext && mopen ? go(ext, two((p) => ({ transform: 'scaleY(' + (1 - p) + ')' }))) : null;
+    if (mopen) go(wk, two((p) => ({ transform: 'translate3d(0,' + (-p * H).toFixed(2) + 'px,0)' })), { pseudoElement: '::after' });
+    const panel = wk.querySelector('.mpanel:nth-child(2)');
+    if (panel) for (const d of panel.querySelectorAll('.mday')) {
+      const r = parseFloat(d.style.getPropertyValue('--r')) || 0, srow = d.classList.contains('srow'), out = d.classList.contains('out');
+      const tf = (p) => 'translate3d(0,' + (r * -48 * p).toFixed(2) + 'px,0)' + (srow ? '' : ' scale(' + (1 - 0.12 * p).toFixed(4) + ')');
+      const op = (p) => srow ? (out ? 0.28 + 0.72 * p : 1) : (out ? Math.min(0.28, Math.max(0, 1 - p * 1.8)) : Math.max(0, 1 - p * 1.8));
+      go(d, many((p) => ({ transform: tf(p), opacity: op(p) })));
+    }
+    if (!S.yr && !S.yrT) { const ptf = (p) => ({ transform: 'translate3d(0,' + (Math.round(S.mPt(p) * 10) / 10) + 'px,0)' }); for (const el of home.querySelectorAll(':scope > .herorest, :scope > .list')) go(el, many(ptf)); }
+    for (const [el, fo] of fades) go(el, many(fo));
+    fly = { from, to: target, dur, anims, master: master || anims[0] || { currentTime: dur } };
+    if (!anims.length) return false;
+    // Halbzeit (p über 0,5): Woche/Monat-Zustand (Heute-Kapsel, Trefferflächen) einmal umschalten, nicht erst am Ende
+    const half = 0.5; if ((from - half) * (target - half) < 0) { let lo = 0, hi = 1; for (let i = 0; i < 20; i++) { const m = (lo + hi) / 2; if ((from + (target - from) * sheet(m) - half) * (from - half) > 0) lo = m; else hi = m; } fly.mid = setTimeout(() => { if (fly) refresh(); }, hi * dur); }
+    return true;
+  }
+  function run(target) { // Bewegung von --p zu target (0 Monat, 1 Woche); startet an der aktuellen Stelle
+    stop(); const from = S.hp == null ? 1 : S.hp; stopP(); to = target;
+    const dur = reduced() ? 0 : D * Math.max(0.3, Math.abs(target - from));
     const done = () => { anim = 0; if (target >= 1) closeLayout(); else { S.hp = 0; S.mRef = Math.max(S.d0 || 0, home.scrollTop); if (S.mR) S.mR = 0; } refresh(); };
     if (!dur) { const w = $('weekwrap'); S.hp = target; w.classList.remove('mfade'); void w.offsetWidth; w.classList.add('mfade'); setTimeout(() => w.classList.remove('mfade'), 260); done(); return; }
-    const step = (now) => { const k = Math.min(1, (now - t0) / dur); S.hp = from + (target - from) * sheet(k); refresh(); if (k < 1) anim = requestAnimationFrame(step); else done(); };
-    anim = requestAnimationFrame(step);
+    anim = 1; if (!flyStart(from, target, dur)) { fly = null; S.hp = target; done(); return; }
+    const f = fly; f.master.finished.then(() => { if (fly !== f) return; fly = null; clearTimeout(f.mid); f.anims.forEach((a) => a.cancel()); S.hp = target; done(); }).catch(() => {}); // erst abbauen, dann Endzustand schreiben – im selben Takt, kein Bild dazwischen
   }
   S.monthToggle = () => { // Tipp auf den Titel: Woche → Monat, Monat → Woche; mitten in der Bewegung kehrt er um
     if (isDesktop() || S.yr || S.yrT) return;
@@ -377,8 +417,8 @@ function linkTitle(next, p) {
     if (S.mOpen) return; const H = hch(); S.mOpen = true; S.mR = 0; S.mP0 = 0; S.hp = 0; S.hpA = null; S.mRef = Math.max(S.d0 || 0, home.scrollTop);
     layout(true); home.style.setProperty('--pt', -H + 'px'); void home.offsetHeight;
   };
-  function takeover() { // Finger mitten im Tween: dort weitermachen, wo die Bewegung gerade steht
-    if (!anim) return; stopP(); S.mRef = home.scrollTop - (S.hp || 0) * hch();
+  function takeover() { // Finger mitten in der Bewegung: dort weitermachen, wo sie gerade steht (Stelle sofort schreiben, sonst springt sie ein Bild lang zurück)
+    if (!anim) return; stopP(); S.mRef = home.scrollTop - (S.hp || 0) * hch(); refresh();
   }
   function settle() {
     t = 0; if (touching || isDesktop() || tw || anim || !S.mOpen) return;

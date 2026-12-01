@@ -27,8 +27,9 @@ export default (test, h) => {
   test('Jahreslinie: Monatswechsel gleitet an die neue Stelle', async ({ page, device }) => {
     await seed(page, many()); await page.waitForTimeout(500);
     const a = await meas(page);
-    if (device === 'iPhone') { await page.evaluate(() => { S.monthToggle(); }); await page.waitForTimeout(900); await page.evaluate(() => hmMove(1, null, false)); }
-    else { await page.evaluate(() => setSideMode('month')); await page.waitForTimeout(900); await page.locator('#sidecal .scp-a[data-dir="1"]').click(); }
+    const dir = new Date().getMonth() === 11 ? -1 : 1; // im Dezember rückwärts: über die Jahresgrenze blendet der Abschnitt (gewollt), statt zu gleiten
+    if (device === 'iPhone') { await page.evaluate(() => { S.monthToggle(); }); await page.waitForTimeout(900); await page.evaluate((d) => hmMove(d, null, false), dir); }
+    else { await page.evaluate(() => setSideMode('month')); await page.waitForTimeout(900); await page.locator('#sidecal .scp-a[data-dir="' + dir + '"]').click(); }
     await page.waitForTimeout(150); const mid = await meas(page); await page.waitForTimeout(1000); const b = await meas(page);
     const [y, m] = await shownMonth(page, device), e = expect(y, m, b.w);
     ok(Math.abs(b.x - e.x) <= 1 && Math.abs(b.bw - e.bw) <= 1, 'neue Lage ' + b.x.toFixed(1) + '/' + b.bw.toFixed(1) + ' erwartet ' + e.x.toFixed(1) + '/' + e.bw.toFixed(1));

@@ -1375,3 +1375,38 @@ html.night #list .row.todaycard{box-shadow:inset 0 0 0 1px rgba(244,239,229,.16)
   .pageturn > .entry{margin:0}
   .pageturn .ptshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,24,18,0) 0%,rgba(30,24,18,.38) 100%);opacity:0}
 }
+
+/* S · Stromsparmodus (01.12.2026): Wischblende des Titels ohne mask-position – Hülle mit fester Maske gleitet, Inhalt gleitet gegenläufig (js/side.js wipe) */
+.wm,.wc{display:inline-block;vertical-align:baseline;white-space:nowrap}
+/* S · Heute-Kapsel ohne clip-path (Safari zeichnet clip-path-Übergänge auf dem Hauptfaden). Gleiches Bild, nur translate:
+   die Kapsel (Rahmen mit Rundung, overflow:hidden) gleitet um --hw nach rechts, ihr Inhalt samt Fläche (::before) gleitet gegenläufig –
+   sichtbar bleibt genau der Ausschnitt, den vorher inset(0 0 0 var(--hw) round 8px) zeigte. Zeiten wie vorher: schließen mit t1 Verzögerung, öffnen sofort. */
+.scpill:not(.wkpill){clip-path:none;position:relative;z-index:0;background:none;box-shadow:none;translate:var(--hw) 0;transition:translate var(--t3) var(--sheet) var(--t1)}
+.scpill:not(.wkpill)::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:rgba(244,239,229,.045);box-shadow:inset 0 0 0 1px rgba(244,239,229,.1);pointer-events:none;translate:calc(-1 * var(--hw)) 0;transition:translate var(--t3) var(--sheet) var(--t1)}
+.scpill:not(.wkpill) > button{translate:calc(-1 * var(--hw)) 0;transition:color var(--t2) var(--ease), background-color var(--t1) var(--ease), transform var(--t1) var(--sheet), translate var(--t3) var(--sheet) var(--t1)}
+.scpill:not(.wkpill) > .scp-a[data-dir="-1"]{transition:color var(--t2) var(--ease), background-color var(--t1) var(--ease), transform var(--t3) var(--sheet) var(--t1), translate var(--t3) var(--sheet) var(--t1)}
+.scpill:not(.wkpill) > .scp-h{transition:opacity var(--t2) var(--ease) .3s, box-shadow var(--t2) var(--ease) .2s, background-color var(--t1) var(--ease), translate var(--t3) var(--sheet) var(--t1)}
+.scpill:not(.wkpill):has(.scp-h.on){clip-path:none;translate:0 0;transition:translate var(--t3) var(--sheet)}
+.scpill:not(.wkpill):has(.scp-h.on)::before{translate:0 0;transition:translate var(--t3) var(--sheet)}
+.scpill:not(.wkpill):has(.scp-h.on) > button{translate:0 0;transition:color var(--t2) var(--ease), background-color var(--t1) var(--ease), transform var(--t1) var(--sheet), translate var(--t3) var(--sheet)}
+.scpill:not(.wkpill):has(.scp-h.on) > .scp-a[data-dir="-1"]{transition:color var(--t2) var(--ease), background-color var(--t1) var(--ease), transform var(--t3) var(--sheet), translate var(--t3) var(--sheet)}
+.scpill:not(.wkpill):has(.scp-h.on) > .scp-h{transition:opacity var(--t1) var(--ease), box-shadow var(--t2) var(--ease), background-color var(--t1) var(--ease), translate var(--t3) var(--sheet)}
+/* iPhone (Wochenzeile): die Heute-Pille wächst von rechts – Pille gleitet von 100 % herein, Ring (::before) und Inhalt gleiten gegenläufig (Inhalt: Breite + 26px Innenabstand) */
+.scpill.wkpill .scp-h{clip-path:none;overflow:hidden;translate:100% 0;transition:translate var(--t3) var(--sheet) var(--t1), opacity var(--t2) var(--ease) .3s, background-color var(--t1) var(--ease)}
+.scpill.wkpill .scp-h.on{clip-path:none;translate:0 0;transition:translate var(--t3) var(--sheet), opacity var(--t1) var(--ease), background-color var(--t1) var(--ease)}
+.scpill.wkpill .scp-h::before{translate:-100% 0;transition:opacity var(--t2) var(--ease) .2s, translate var(--t3) var(--sheet) var(--t1)}
+.scpill.wkpill .scp-h.on::before{translate:0 0;transition:opacity var(--t2) var(--ease) .2s, translate var(--t3) var(--sheet)}
+.scpill.wkpill .scp-h span{translate:calc(-100% - 26px) 0;transition:opacity var(--t2) var(--ease), filter var(--t2) var(--ease), transform var(--t3) var(--sheet), translate var(--t3) var(--sheet) var(--t1)}
+.scpill.wkpill .scp-h.on span{translate:0 0;transition:opacity var(--t3) var(--ease) .2s, filter var(--t3) var(--ease) .2s, transform var(--t3) var(--sheet) .12s, translate var(--t3) var(--sheet)}
+/* iPhone: Heute-Pille links neben dem Kalender-Symbol (seit F3 lag sie absolut bei right:0 – über dem Symbol). Symbol 44px mit −10px Rand, 8px Luft */
+.herofoot .hfr{position:relative}
+.scpill.wkpill{right:42px}
+/* S · Suchfeld wächst aus der Lupe ohne clip-path: das Feld gleitet von rechts herein (overflow:hidden schneidet), Eingabe und Linie gleiten gegenläufig –
+   sichtbar ist wie vorher nur der wachsende Ausschnitt von rechts nach links. Die Linie ist dafür ein eigenes Element (::after) statt border-bottom. */
+.dsearch{clip-path:none !important;border-bottom:0 !important;translate:100% 0;transition:translate var(--t3) var(--sheet), opacity var(--t2) var(--ease)}
+#home.searching .dsearch{translate:0 0}
+.dsearch::after{content:'';position:absolute;left:0;right:0;bottom:0;height:1px;background:var(--nline);translate:-100% 0;transition:translate var(--t3) var(--sheet), background-color var(--t2) var(--ease);pointer-events:none}
+.dsearch:focus-within::after{background:var(--mist)}
+.dsearch input{translate:-100% 0;transition:translate var(--t3) var(--sheet)}
+#home.searching .dsearch::after,#home.searching .dsearch input{translate:0 0}
+#home.sqstuck .dsearch,#home.sqstuck .dsearch::after,#home.sqstuck .dsearch input{translate:0 0;transition:none}

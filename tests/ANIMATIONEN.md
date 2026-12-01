@@ -88,3 +88,15 @@ Gezielt für WebKit (iPhone): Safari legt für jedes `translate3d` eine eigene E
 - Erstes Bild leicht: Monat wechseln baut erst im übernächsten Bild (Geist läuft schon), gleicher Monat/Liste wird nicht neu gebaut (`S.hmHTML`, Kopf der Liste einzeln: `S.listBody`/`S.listHeadN`), `--hch` registriert ohne Vererbung (vorher ~1400 Knoten Stil je Monat mit anderer Zeilenzahl).
 - Scrollen: Leiste (`rail`) einmal je Bild im rAF, Titel/Jahreslinie (`update`) erst messen, dann schreiben; `fitStuck` nur bei Änderung.
 - Nach dem Schließen eines Eintrags setzt `hmFollow` den Zwischenstand ohne Titel (`S.titleHold`) – vorher wischte „November“ kurz über „Dezember“ zurück.
+
+## S · Stromsparmodus (01.12.2026)
+Safari drosselt im Energiesparmodus rAF und alle Animationen, die der Hauptfaden zeichnet, auf 30 Bilder/s (WebKit r213169, „Throttle CSS animations to 30fps in low power mode“; auf dem Mac ebenso). Flüssig bleibt nur, was Core Animation abspielt: transform, opacity, translate/scale/rotate, filter – als CSS-Übergang, CSS-Animation oder WAAPI. Prüfung: `node tests/strom.mjs`.
+| Ablauf | vorher | jetzt |
+|---|---|---|
+| Monat aus/ein (iPhone, Titel-Tipp) | rAF-Tween von --p (34 JS-Bilder) | WAAPI je Verbraucher, vorgerechnet (ui.js `flyStart`), Bild für Bild = CSS-Formel (t-strom.mjs) |
+| Titel wechselt (Woche/Monat/Jahr, iPhone + Mac) | WAAPI auf mask-position | Hülle mit fester Maske + gegenläufiger Inhalt, nur transform (side.js `wipe`), pixelgleich |
+| Heute-Kapsel (Mac, iPhone) | clip-path inset(…) | translate der Kapsel + gegenläufig Fläche/Knöpfe bzw. Ring/Inhalt |
+| Suchfeld aus der Lupe | clip-path inset(…) | translate des Felds + gegenläufig Eingabe/Linie |
+| Jahr auf/zu (iPhone) | height des Kopfblocks | bleibt (begründet, s. Tabelle oben) |
+| Mac-Kalender rastet ein | height (`.sidecal.snapping`) | bleibt (Karte mit Rundung, Liste folgt im Fluss) |
+Farbwechsel (Karten-Auswahl, Pfeilfarbe, Löschen-Fläche) bewegen nichts und sehen mit 30 Bildern/s gleich aus – gemeldet, nicht gewertet.
