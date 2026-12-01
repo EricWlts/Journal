@@ -34,6 +34,8 @@
     navigator.serviceWorker.addEventListener('controllerchange', () => { // neue Version verfügbar
       if (!hadController) return;
       if (typing()) { toast('Neue Version – wird beim nächsten Öffnen geladen'); return; }
+      if (document.documentElement.classList.contains('intro-on')) { // nie mitten in die Eröffnung neu laden: still, sobald die App im Hintergrund ist
+        document.addEventListener('visibilitychange', () => { if (document.hidden) { saveCur(); location.reload(); } }); return; }
       saveCur(); location.reload();
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {}); });

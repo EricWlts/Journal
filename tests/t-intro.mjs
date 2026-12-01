@@ -1,4 +1,4 @@
-// E · Eröffnung (v128): einmal am Tag,
+// E · Eröffnung (v129): bei jedem Öffnen der App (nicht beim Neuladen),
 // (Bewegungen der Eröffnung = Web Animations; CSS-Übergänge der App wie Farbwechsel zählen nicht) endet sauber, bewegt nur auf dem Kompositor (transform/opacity/filter/translate), überspringbar.
 // In Testläufen ist sie sonst aus (navigator.webdriver) – hier wird sie mit journal.introTest eingeschaltet.
 export default (test, h) => {
@@ -6,7 +6,7 @@ export default (test, h) => {
   const entries = () => Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 1 - i * 2); return { id: 'i' + i, date: d.toLocaleDateString('sv-SE'), title: 'Tag ' + i, text: 'Ein Eintrag mit etwas Text, Nummer ' + i }; });
   const withIntro = async (page) => {
     await seed(page, entries()); await page.waitForTimeout(400);
-    await page.evaluate(() => { localStorage.setItem('journal.introTest', '1'); localStorage.removeItem('journal.intro'); });
+    await page.evaluate(() => { localStorage.setItem('journal.introTest', '1'); sessionStorage.removeItem('journal.introS'); });
     await page.reload(); await page.waitForFunction(() => typeof S !== 'undefined');
   };
   const clean = (page) => page.evaluate(() => {
@@ -16,7 +16,7 @@ export default (test, h) => {
       origins: [...document.querySelectorAll('#list .row')].filter((r) => r.style.transformOrigin).length, anims: document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.getComputedTiming().duration > 400).length };
   });
 
-  test('Eröffnung: einmal am Tag, nur Kompositor-Bewegungen, endet sauber', async ({ page, errors }) => {
+  test('Eröffnung: bei jedem Öffnen, nur Kompositor-Bewegungen, endet sauber', async ({ page, errors }) => {
     await withIntro(page);
     ok(await page.evaluate(() => !!document.getElementById('intro') && document.documentElement.classList.contains('intro-on')), 'Eröffnung startet nicht');
     const props = new Set(); let maxT = 0;
@@ -34,7 +34,10 @@ export default (test, h) => {
     ok(!c.intro && !c.bad.length && !c.bg, 'Reste: ' + JSON.stringify(c));
     ok((c.translate === 'none' || c.translate === '0px') && !c.icard && !c.origins, 'Reste an der Startseite: ' + JSON.stringify(c));
     await page.reload(); await page.waitForTimeout(300);
-    ok(await page.evaluate(() => !document.documentElement.classList.contains('intro-on')), 'kam am selben Tag ein zweites Mal');
+    ok(await page.evaluate(() => !document.documentElement.classList.contains('intro-on')), 'kam beim Neuladen (⌘R) noch einmal');
+    const p2 = await page.context().newPage(); await p2.goto(page.url()); await p2.waitForTimeout(300); // neu geöffnet (wie nach ⌘Q) = neue Sitzung
+    ok(await p2.evaluate(() => document.documentElement.classList.contains('intro-on') && !!document.getElementById('intro')), 'kam beim erneuten Öffnen nicht');
+    await p2.close();
     ok(!errors.length, 'Konsolenfehler: ' + errors.join(' | '));
   }, ['iPhone', 'Mac'], null, { motion: true });
 

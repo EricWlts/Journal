@@ -36,10 +36,8 @@ window.lightStage = function (d) {
 try { var L = localStorage.getItem('journal.light') || 'auto', R = document.documentElement, ST = ['tag', 'daemmerung', 'abend', 'spaet'];
   R.dataset.light = L === 'auto' ? window.lightStage(new Date()) : ST.indexOf(L) >= 0 ? L : 'tag';
   if (L === 'nacht') R.classList.add('night'); } catch (e) {}
-/* E · Eröffnung einmal am Tag (Tagesgrenze 4 Uhr wie today()): schon vor dem ersten Bild entscheiden, sonst blitzt die Startseite auf. In Testläufen (webdriver) aus, außer journal.introTest. */
-try { var D = new Date(); if (D.getHours() < 4) D.setDate(D.getDate() - 1);
-  var K = D.getFullYear() + '-' + ('0' + (D.getMonth() + 1)).slice(-2) + '-' + ('0' + D.getDate()).slice(-2);
-  if (localStorage.getItem('journal.intro') !== K && (!navigator.webdriver || localStorage.getItem('journal.introTest'))) document.documentElement.classList.add('intro-on', 'intro-hg');
+/* E · Eröffnung bei jedem Öffnen der App: sessionStorage überlebt ein Neuladen (⌘R, Update), aber nicht das Beenden (⌘Q, App wegwischen). Schon vor dem ersten Bild entscheiden, sonst blitzt die Startseite auf. In Testläufen (webdriver) aus, außer journal.introTest. */
+try { if (!sessionStorage.getItem('journal.introS') && (!navigator.webdriver || localStorage.getItem('journal.introTest'))) document.documentElement.classList.add('intro-on', 'intro-hg');
 } catch (e) {}</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -50,7 +48,7 @@ try { var D = new Date(); if (D.getHours() < 4) D.setDate(D.getDate() - 1);
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preload" href="fonts/newsreader-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="styles.css?v=128">
+<link rel="stylesheet" href="styles.css?v=129">
 </head>
 <body>
 <label class="hap" id="hapL" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
@@ -198,18 +196,18 @@ try { var D = new Date(); if (D.getHours() < 4) D.setDate(D.getDate() - 1);
   <div class="cpanel" role="alertdialog" aria-modal="true" aria-labelledby="cTitle" aria-describedby="cText"><h2 id="cTitle">In den Papierkorb?</h2><p id="cText"></p>
     <button class="btn danger" data-act="confirmdel">In den Papierkorb</button><button class="btn ghost" data-act="canceldel">Abbrechen</button></div></div>
 
-<script src="js/core.js?v=128"></script>
-<script src="js/home.js?v=128"></script>
-<script src="js/calendar.js?v=128"></script>
-<script src="js/side.js?v=128"></script>
-<script src="js/entry.js?v=128"></script>
-<script src="js/save.js?v=128"></script>
-<script src="js/nav.js?v=128"></script>
-<script src="js/ui.js?v=128"></script>
-<script src="js/gestures.js?v=128"></script>
-<script src="js/io.js?v=128"></script>
-<script src="js/sync.js?v=128"></script>
-<script src="js/start.js?v=128"></script>
-<script src="js/intro.js?v=128"></script>
+<script src="js/core.js?v=129"></script>
+<script src="js/home.js?v=129"></script>
+<script src="js/calendar.js?v=129"></script>
+<script src="js/side.js?v=129"></script>
+<script src="js/entry.js?v=129"></script>
+<script src="js/save.js?v=129"></script>
+<script src="js/nav.js?v=129"></script>
+<script src="js/ui.js?v=129"></script>
+<script src="js/gestures.js?v=129"></script>
+<script src="js/io.js?v=129"></script>
+<script src="js/sync.js?v=129"></script>
+<script src="js/start.js?v=129"></script>
+<script src="js/intro.js?v=129"></script>
 </body>
 </html>

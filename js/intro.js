@@ -28,7 +28,7 @@ const Intro = (() => {
 
   function begin() {
     mac = isDesktop(); t0 = performance.now();
-    try { localStorage.setItem('journal.intro', keyOf(today())); } catch (e) {}
+    try { sessionStorage.setItem('journal.introS', '1'); localStorage.removeItem('journal.intro'); } catch (e) {}
     const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = getComputedStyle(R).getPropertyValue('--head').trim() || tc.content;
     const W = innerWidth, H = innerHeight, d = today();
     // Bühne nach der echten Jahreslinie ausrichten (Breite, Kupferanteil)
