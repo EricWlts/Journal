@@ -111,7 +111,7 @@ export default (test, h) => {
     const a = await page.evaluate(() => { const lay = yearLayOn(), A = document.getAnimations(), props = new Set(), tr = [];
       for (const x of A) { const t = x.effect && x.effect.target; if (!t || !t.closest || !t.closest('.ylay') || t.matches('.ymk')) continue; // Tageszahlen-Leiste (Mac) folgt dem Schalter per CSS if (x instanceof CSSTransition) tr.push(x.transitionProperty);
         if (t.closest('.ylay') !== lay) props.add('FREMDE EBENE'); for (const k of x.effect.getKeyframes()) for (const p of Object.keys(k)) if (!['offset', 'computedOffset', 'easing', 'composite'].includes(p)) props.add(p); }
-      return { n: A.length, props: [...props], tr, base: lay.classList.contains('o'), end: Math.max(...A.map((x) => x.effect.getComputedTiming().endTime)) }; });
+      return { n: A.length, props: [...props], tr, base: lay.classList.contains('o'), end: Math.max(...A.filter((x) => x.effect && x.effect.target && x.effect.target.closest && x.effect.target.closest('.ylay')).map((x) => x.effect.getComputedTiming().endTime)) }; }); // nur die Jahresebene (die Schreibmarke im Blatt blinkt endlos)
     ok(a.props.every((p) => p === 'transform' || p === 'opacity'), 'animierte Eigenschaften: ' + a.props.join(','));
     ok(!a.tr.length, 'CSS-Übergänge in der Jahresebene: ' + a.tr.join(','));
     ok(!a.base, 'Grundlage hat während der Bewegung schon gewechselt');
@@ -169,7 +169,7 @@ export default (test, h) => {
       const a = await page.evaluate(() => { if (isDesktop()) document.querySelector('#sidecal [data-act="sideshift"][data-dir="-1"]').click(); else yrMove(-1);
         const lay = yearLayOn(), props = new Set(), A = document.getAnimations().filter((x) => x.effect && x.effect.target && x.effect.target.closest && x.effect.target.closest('.ylay'));
         for (const x of A) for (const k of x.effect.getKeyframes()) for (const p of Object.keys(k)) if (!['offset', 'computedOffset', 'easing', 'composite'].includes(p)) props.add(p);
-        return { same: lay === window.__nb, clone: !!document.querySelector('.morphghost'), n: A.length, props: [...props], ghost: document.querySelectorAll('.ylay.ygh').length, end: Math.max(...A.map((x) => x.effect.getComputedTiming().endTime)) }; });
+        return { same: lay === window.__nb, clone: !!document.querySelector('.morphghost'), n: A.length, props: [...props], ghost: document.querySelectorAll('.ylay.ygh').length, end: Math.max(...A.filter((x) => x.effect && x.effect.target && x.effect.target.closest && x.effect.target.closest('.ylay')).map((x) => x.effect.getComputedTiming().endTime)) }; }); // nur die Jahresebene (die Schreibmarke im Blatt blinkt endlos)
       ok(a.same && !a.clone, l + ': Ebene nicht übernommen: ' + JSON.stringify(a));
       ok(a.props.every((p) => p === 'transform' || p === 'opacity') && a.n <= 130 && a.ghost === 1 && a.end <= 860, l + ': Welle ' + JSON.stringify(a));
       await page.waitForTimeout(1500);

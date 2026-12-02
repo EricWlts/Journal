@@ -915,7 +915,7 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
   .entry .eact{position:absolute;top:22px;right:22px;transition:opacity var(--t3) var(--ease)}
   @media (hover:hover){ #entry:not(:hover) .entry .eact:not(:focus-within){opacity:0} }
   .app.a4 .entry .eact{opacity:0;pointer-events:none} /* beim Schreiben in der Mitte: nur Papier und Text */ /* beim Schreiben nur Text – der Mülleimer kommt, wenn die Maus übers Blatt fährt */ /* fest in der oberen rechten Blattecke, unabhängig vom Text */ /* Mülleimer endet genau am rechten Rand des Satzspiegels */
-  .entry .edate{grid-column:1;grid-row:1 / span 2;align-self:start;position:static;flex-direction:column;align-items:flex-start;gap:0;
+  .entry .edate{grid-column:1;grid-row:1 / span 4;align-self:start;position:sticky;top:104px;flex-direction:column;align-items:flex-start;gap:0;
     padding:4px 24px 6px 0;border-right:1px solid var(--line);text-align:left}
   .entry .edate .dn{display:block;order:-1;font-family:var(--serif);font-size:68px;line-height:.86;letter-spacing:-.015em;color:var(--ink);font-variant-numeric:lining-nums proportional-nums}
   .entry .edate .wd{margin-top:14px;font-size:12px;font-weight:500;letter-spacing:.13em;text-transform:uppercase;color:var(--olive)}
@@ -939,6 +939,7 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
 /* großer Bildschirm (z. B. externer Monitor): Satzspiegel wächst mit, Proportionen bleiben wie auf dem MacBook */
 @media (min-width: 1500px){
   .entry{--m:88px;--T:800px;--dc:180px;grid-template-columns:128px minmax(0,1fr);column-gap:52px;padding-top:120px}
+  .entry .edate{top:120px}
   .entry .edate .dn{font-size:78px}
   .entry .edate .wd{font-size:13px}
   .entry .edate .dtm{font-size:14px}
@@ -1031,19 +1032,15 @@ html.night ::selection{background:rgba(244,239,229,.16)}
 /* Schritt 6 · Das Blatt „Schlicht“: kein Titelfeld – die erste Zeile ist der Titel; Buchsatz in Newsreader */
 .ebody{font-family:'Newsreader', Georgia, serif;font-optical-sizing:auto;font-size:17px;line-height:1.6;color:var(--ink);font-kerning:normal;font-variant-numeric:oldstyle-nums proportional-nums;margin-top:22px}
 html.night .ebody{color:#ddd4c6}
-.ebody > div + div{margin-top:1.05em}
-.ebody > div.bl,.ebody > div.bl + div{margin-top:0} /* Leerzeile im Text: wirkt wie ein Absatz, nicht doppelt */
-.ebody{position:relative;--al:26px;--ag:18px}
-/* Anrede: die erste Zeile – immer gleich, mit und ohne Fokus */
-.ebody > div:first-child{font-family:var(--serif);font-style:italic;font-weight:400;font-size:var(--al);line-height:1.1;color:var(--ink);margin-bottom:var(--ag)}
-.ebody > div:first-child + div{margin-top:0}
-.ebody > div:first-child:has(+ .bl:not(:last-child)){margin-bottom:0}
-/* leeres Blatt: Platzhalter (und blasser Anrede-Vorschlag) stehen exakt an der Stelle der ersten Zeile */
-.ebody.mt::before{content:attr(data-ph);position:absolute;left:0;right:0;top:0;pointer-events:none;font-family:var(--serif);font-style:italic;font-size:var(--al);line-height:1.1;color:var(--dimtext)}
-.ebody.mt[data-g]::before{content:attr(data-g);color:var(--ink);opacity:.7} /* premium-8: Begrüßung der App (I6), etwas kräftiger als ein Platzhalter */
-.ebody.mt[data-g]::after{content:attr(data-ph);position:absolute;left:0;right:0;top:calc(var(--al) * 1.1 + var(--ag));pointer-events:none;color:var(--dimtext);opacity:.55}
+.ebody{position:relative}
+/* schreiben-6 (02.12.2026): fester Absatzabstand – hängt nie davon ab, ob eine Zeile gerade leer ist (vorher rutschte ein neuer Absatz
+   beim ersten Buchstaben ~1em nach unten). `.bl` setzt nur setBody beim Öffnen (Leerzeilen aus alten Einträgen), nie beim Tippen. */
+.ebody > div + div{margin-top:.6em}
+.ebody > div.bl,.ebody > div.bl + div{margin-top:0}
+/* Alles, was man schreibt, steht in der Textschrift – die Überschrift des Blatts ist der Tagesimpuls (Erics Wahl „Frage groß“) */
+.ebody.mt::before{content:attr(data-ph);position:absolute;left:0;right:0;top:0;pointer-events:none;color:var(--dimtext);opacity:.6}
 @media (min-width:960px){
-  .ebody{font-size:20.5px;line-height:1.6;margin:0;--al:30px;--ag:20px}
+  .ebody{font-size:20.5px;line-height:1.6;margin:0}
   }
 @media (min-width:1500px){ .ebody{font-size:21.5px} }
 @media (min-width:1800px){ .ebody{font-size:22.5px} }
@@ -1053,12 +1050,12 @@ html.night .ebody{color:#ddd4c6}
 .eimp{margin:30px 0 0;max-width:30em;transition:opacity var(--t4) var(--ease)}
 .eimp[hidden]{display:none}
 .eimp.hgt{overflow:hidden;transition:height var(--t3) var(--sheet), opacity var(--t4) var(--ease)}
-.iq{margin:0;max-width:300px;font-family:'Newsreader', Georgia, serif;font-style:italic;font-weight:400;font-size:15px;line-height:1.45;color:var(--ink);text-wrap:balance;
-  font-variant-numeric:oldstyle-nums proportional-nums;transition:color var(--t4) var(--ease)} /* premium-8 (I6): klein wie das Motto eines Buchkapitels */
+.iq{margin:0;max-width:14em;font-family:var(--serif);font-style:italic;font-weight:400;font-size:28px;line-height:1.1;letter-spacing:-.005em;color:var(--ink);text-wrap:balance;
+  font-variant-numeric:oldstyle-nums proportional-nums} /* schreiben-6: der Impuls ist die Überschrift des Blatts (Instrument Serif kursiv, Mac 36px) */
 .wq{display:inline-block;transition:opacity var(--t3) var(--ease) calc(var(--k,0) * 32ms), transform var(--t3) var(--sheet) calc(var(--k,0) * 32ms)}
 .eimp.pre .wq{opacity:0;transform:translateY(5px);transition:none}
 .eimp.out .wq{opacity:0;transform:translateY(-3px);transition:opacity var(--t1) var(--ease), transform var(--t1) var(--ease)}
-.isrc{display:flex;align-items:center;gap:8px;margin-top:4px;min-height:22px;font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--dimtext);
+.isrc{display:flex;align-items:center;gap:8px;margin-top:10px;min-height:22px;font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--dimtext);
   transition:opacity var(--t3) var(--ease) calc(var(--n,6) * 32ms + 120ms)}
 .isrc:has(#eImpS:empty) #eImpS{display:none}
 .eimp:is(.pre,.out) .isrc{opacity:0;transition:opacity var(--t1) var(--ease)}
@@ -1067,14 +1064,15 @@ html.night .ebody{color:#ddd4c6}
 .inext svg{transition:transform var(--t3) var(--sheet)}
 .inext:active svg{transform:rotate(-180deg)}
 @media (hover:hover){ .inext:hover{opacity:1;color:var(--ink)} .inext:hover svg{transform:rotate(-90deg)} }
-/* beim Schreiben: Farbe tritt zurück, der Knopf blendet aus – die Lage bleibt exakt gleich */
-.eimp.wr .iq{color:var(--dimtext)}
-.eimp.wr{opacity:.6}
+/* beim Schreiben: der Impuls tritt nur zurück (Deckkraft), der Knopf blendet aus – Lage und Größe bleiben exakt gleich */
+.eimp.wr{opacity:.42}
 .eimp.wr .inext{opacity:0;pointer-events:none;transform:scale(.8)}
-.eimp:not([hidden]) + .ebody{margin-top:30px}
+.eimp:not([hidden]) + .ebody{margin-top:36px}
 @media (min-width:960px){
-  .eimp{grid-column:2;margin:2px 0 0}
-  .eimp:not([hidden]) + .ebody{margin-top:30px}
+  .eimp{grid-column:2;margin:0}
+  .iq{font-size:36px}
+  .isrc{margin-top:12px}
+  .eimp:not([hidden]) + .ebody{margin-top:46px}
 }
 /* Einstellungen › Beim Schreiben: Federschalter */
 .wsets{border-bottom:1px solid var(--line)}
@@ -1390,16 +1388,12 @@ html.night :is(#list,.rep) .row.todaycard{box-shadow:inset 0 0 0 1px var(--hair)
   @media (hover:hover){ .tsbtn:hover .tsg{color:color-mix(in srgb, var(--ink) 82%, transparent)} }
   html.night .tsbtn{box-shadow:inset 0 0 0 1px var(--hair)}
 }
-/* Seiten im Vollbild (Mac): ist die Seite voll, klappt sie wie bei einem Block nach oben weg – nur transform/opacity (Kompositor) */
+/* schreiben-6 (Mac): kein Umblättern mehr (auch nicht im Vollbild) – die Schreibmaschine hält die Zeile auf halber Höhe.
+   Oben löst sich der Text weich auf: ein haftender Verlauf im Papierton (keine Maske auf dem scrollenden Blatt – die ruckelt in Safari). */
 @media (min-width:960px){
-  .app.a4 .entry{padding-bottom:100vh} /* Platz, damit die neue Seite oben beginnen kann */
-  /* fester oberer Papierrand im Vollbild (105px; auf Seite 1 beginnt der Text darunter): frühere Zeilen verschwinden darunter – jede neue Seite beginnt leer mit der aktuellen Zeile */
-  #entry::before{content:'';position:sticky;top:0;display:block;height:105px;margin-bottom:-105px;z-index:4;pointer-events:none;
-    background:var(--sheetbg);opacity:0;transition:opacity var(--t3) var(--ease)}
-  .app.a4 #entry::before{opacity:1}
-  .pageturn{position:absolute;left:0;right:0;z-index:5;overflow:hidden;background:var(--sheetbg);pointer-events:none;transform-origin:50% 0;backface-visibility:hidden;will-change:transform,opacity}
-  .pageturn > .entry{margin:0}
-  .pageturn .ptshade{position:absolute;inset:0;background:linear-gradient(180deg,rgba(30,24,18,0) 0%,rgba(30,24,18,.38) 100%);opacity:0}
+  #entry::before{content:'';position:sticky;top:0;display:block;height:64px;margin-bottom:-64px;z-index:4;pointer-events:none;
+    background:linear-gradient(var(--sheetbg) 18%,rgb(from var(--sheetbg) r g b / 0))}
+  .entry .eact{z-index:5}
 }
 
 /* S · Stromsparmodus (01.12.2026): Wischblende des Titels ohne mask-position – Hülle mit fester Maske gleitet, Inhalt gleitet gegenläufig (js/side.js wipe) */
@@ -1543,6 +1537,9 @@ html.night #introBg .a{display:none}
   .entry .edate .dn .dg{display:block;position:relative;overflow-y:clip}
   .entry .edate .dn b{display:block;padding:.2em 0;white-space:pre}
   .entry .edate .dn b.o{position:absolute;top:0}
+  .entry .edate .dn .dg.hid{visibility:hidden}
+  .entry .edate .dn .dstrip{position:absolute;left:0;top:0;display:block;will-change:transform} /* Zählwerk über mehrere Tage: alle Zahlen dazwischen als ein Streifen */
+  .entry .edate .dn .dstrip b{display:block;padding:.2em 0;white-space:pre}
   .entry .edate .dn.roll{-webkit-mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent);mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent)}
   /* Liste: eine dunkle Fläche gleitet hinter den Kartentexten; Karten auf ihrem Weg geben ihre eigene Ebene auf (content-visibility), damit die Texte darüber liegen */
   #home > #list{isolation:isolate}

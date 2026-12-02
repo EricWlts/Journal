@@ -95,6 +95,20 @@ $('confirm').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.st
 $('home').addEventListener('scroll', () => { if (S.openRow) closeRow(); }, { passive: true });
 function focusEnd(el) { const v = $('entry'), y0 = v.scrollTop; el.focus({ preventScroll: true }); const r = document.createRange(); let n = el; while (n.lastChild && n.lastChild.nodeType === 1 && !/^(BR|IMG)$/.test(n.lastChild.nodeName)) n = n.lastChild; r.selectNodeContents(n); r.collapse(false); if (n.lastChild && n.lastChild.nodeName === 'BR') { r.setStart(n, n.childNodes.length - 1); r.collapse(true); } const s = getSelection(); s.removeAllRanges(); s.addRange(r);
   if (v.contains(el)) { v.scrollTop = y0; requestAnimationFrame(() => { if (v.scrollTop !== y0) v.scrollTop = y0; }); } } // Safari scrollt sonst zur Schreibmarke am Ende – ein Eintrag öffnet immer oben
+/* schreiben-6 · Direkt lostippen (Mac): Steht das Blatt von heute offen, landet jede Buchstabentaste darin – auch wenn der Fokus gerade
+   woanders ist (Liste, Kalender, nach der Eröffnung). Fokus wechselt im keydown, das Zeichen fügt der Browser danach selbst ein (Rückgängig bleibt heil).
+   Nicht bei Suche, Einstellungen, Dialogen oder in einem anderen Feld. iPhone: Safari öffnet die Tastatur nie ohne Tippen – dort nicht versuchen. */
+function canTypeHere() {
+  if (!isDesktop() || S.dsearch || S.stack[S.stack.length - 1] !== 'entry' || !S.cur || S.cur.date !== keyOf(today())) return false;
+  const c = $('confirm'); if (c && !c.hidden) return false;
+  return !document.querySelector('.ctxmenu.show, .lp-menu:not(.off)');
+}
+function typeHere() { if (canTypeHere() && !typing()) focusEnd($('eBody')); }
+document.addEventListener('keydown', (e) => {
+  if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.isComposing || typing()) return;
+  if (e.key.length !== 1 || e.key === ' ' && document.activeElement && document.activeElement.closest('button,[role="switch"],a')) return;
+  if (canTypeHere()) focusEnd($('eBody'));
+});
 /* Ein Eintrag öffnet immer oben: Safari scrollt nach dem Setzen der Schreibmarke (Textende) teils erst später zu ihr. Kurz nach dem Öffnen wird
    jedes Scrollen, das nicht vom Menschen kommt (Rad, Finger, Taste, Zeiger), sofort zurückgenommen. */
 (function holdTop() {

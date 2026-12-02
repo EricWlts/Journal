@@ -322,73 +322,40 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
   $('eBody').addEventListener('input', () => requestAnimationFrame(keep));
 })();
 
-/* Schreibmaschine (Mac): erreicht die Schreibzeile ~70 % der Blatthöhe, hebt sich das Papier in einem ruhigen Zug (siehe glide) */
+/* Schreibmaschine (Mac), schreiben-6 (02.12.2026, Erics Wahl „Schreibmaschine“ im Prototyp): Solange die Schreibzeile über der Blattmitte steht, bewegt sich nichts.
+   Ab der Mitte bleibt sie auf dieser Höhe – bei jeder neuen Zeile gleitet das Papier um genau den Unterschied nach oben (240 ms, weiches Ausgleiten).
+   Läuft schon ein Gleiten, wird nur das Ziel übernommen (kein Neustart, kein Ruck). Gilt auch im Vollbild – das Umblättern (premium-8) ist entfernt.
+   scrollTop per zeitbasiertem rAF ist hier die einzige begründete Ausnahme vom „nur transform/opacity“ (das Blatt muss wirklich scrollen). */
 (function typewriter() {
-  const v = $('entry'); let anim = null, target = 0;
-  function caretBottom() {
-    const sel = getSelection(); if (!sel.rangeCount || !sel.isCollapsed) return null;
-    const rg = sel.getRangeAt(0); if (!$('eBody').contains(rg.startContainer) && rg.startContainer !== $('eBody')) return null;
-    let r = rg.getClientRects()[0], c = rg.startContainer, o = rg.startOffset;
-    if (c.nodeType === 1 && o > 0) { const n = c.childNodes[o - 1]; if (n && n.nodeType === 3) { c = n; o = n.length; } } // Cursor zwischen Knoten: am Textende davor messen
-    if (c.nodeType === 3 && o === 0 && c.previousSibling && c.previousSibling.nodeType === 3) { c = c.previousSibling; o = c.length; } // nach Enter am Ende legt Chrome einen neuen Textknoten an
-    if (c.nodeType === 3 && o > 0 && (!r || (!r.top && !r.bottom) || c.data[o - 1] === '\n')) { // direkt nach Enter: manche Browser melden noch die alte Zeile – dann eine Zeile dazurechnen (ohne den Text anzufassen, Rückgängig bleibt heil)
-      const m = document.createRange(); m.setStart(c, o - 1); m.setEnd(c, o); let rs = m.getClientRects(), q = rs[rs.length - 1];
-      if (!q && c.data[o - 1] === '\n' && o > 1) { m.setStart(c, o - 2); m.setEnd(c, o - 1); rs = m.getClientRects(); q = rs[rs.length - 1]; } // „\n“ selbst hat keine Fläche: am Zeichen davor messen
-      if (q) { if (c.data[o - 1] !== '\n') return q.bottom; if (!(r && r.bottom > q.bottom + 1)) return q.bottom + (parseFloat(getComputedStyle($('eBody')).lineHeight) || 32); }
-    }
-    return r && r.bottom ? r.bottom : null;
-  }
-  /* premium-6: nicht mehr Zeile für Zeile nachschieben (der Text wanderte bei jedem Umbruch ein Stück – wirkte wie Springen),
-     sondern selten und ruhig: erreicht die Schreibzeile ~70 % der Blatthöhe, hebt sich das Papier in einem Zug, bis sie bei ~42 % steht.
-     Zeitbasiert (läuft bei 60, 120 oder gedrosselten 30 Bildern gleich), weiches Ein- und Ausgleiten. */
-  const ease = (x) => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-  let from = 0, t0 = 0, dur = 900;
+  const v = $('entry'); let anim = null, target = 0, from = 0, t0 = 0;
+  const out4 = (x) => 1 - Math.pow(1 - x, 4);
   function glide(to) {
-    from = v.scrollTop; target = to; t0 = performance.now(); dur = Math.min(1100, Math.max(620, Math.abs(to - from) * 2.6));
+    to = Math.max(0, Math.min(v.scrollHeight - v.clientHeight, Math.round(to)));
+    if (Math.abs(to - v.scrollTop) < 1 && !anim) return;
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { v.scrollTop = to; return; }
+    from = v.scrollTop; target = to; t0 = performance.now();
     if (anim) return;
-    const step = (t) => { const x = Math.min(1, (t - t0) / dur); v.scrollTop = from + (target - from) * ease(x);
+    const step = (t) => { const x = Math.min(1, (t - t0) / 240); v.scrollTop = from + (target - from) * out4(x);
       if (x >= 1) { anim = null; return; } anim = requestAnimationFrame(step); };
     anim = requestAnimationFrame(step);
   }
-  /* Seiten im Vollbild (premium-8): statt das Papier nachzuschieben, blättert die volle Seite wie bei einem Block nach oben weg.
-     Die neue Seite beginnt mit der Zeile, in der gerade geschrieben wird – der Text rückt beim Schreiben nie Zeile für Zeile.
-     Bewegt wird nur eine Kopie der alten Seite (transform/opacity, Kompositor) – auch im Stromsparmodus flüssig. */
-  let turning = null;
-  function turn(b) {
-    const vr = v.getBoundingClientRect(), lim = vr.bottom - Math.max(84, vr.height * 0.11);
-    if (b <= lim) return;
-    const lh = parseFloat(getComputedStyle($('eBody')).lineHeight) || 32, topPad = 108; // Zeile beginnt direkt unter dem oberen Papierrand (105px) – auch die Unterlängen der Vorzeile bleiben verdeckt
-    const old = v.scrollTop, want = Math.round(old + (b - lh * 0.8) - (vr.top + topPad)); // b = Unterkante der Schrift, die Zeile beginnt ~0,8 Zeilenhöhen darüber
-    if (want <= old + lh) return;
-    if (turning) { turning.remove(); turning = null; }
-    const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-    let ov = null;
-    if (!rm && v.animate) {
-      ov = document.createElement('div'); ov.className = 'pageturn'; ov.setAttribute('aria-hidden', 'true');
-      const cl = $('entryInner').cloneNode(true); cl.removeAttribute('id');
-      cl.querySelectorAll('[id]').forEach((n) => n.removeAttribute('id')); cl.querySelectorAll('[contenteditable]').forEach((n) => n.removeAttribute('contenteditable'));
-      cl.querySelectorAll('.ecaret,.pageturn').forEach((n) => n.remove());
-      cl.style.transform = 'translateY(' + (-old) + 'px)';
-      const sh = document.createElement('i'); sh.className = 'ptshade';
-      ov.append(cl, sh);
-    }
-    v.scrollTop = want;
-    if (!ov) return;
-    ov.style.top = v.scrollTop + 'px'; ov.style.height = v.clientHeight + 'px';
-    v.appendChild(ov); turning = ov;
-    const E = 'cubic-bezier(0.5, 0, 0.2, 1)';
-    const a = ov.animate([{ transform: 'perspective(2400px) rotateX(0deg)', opacity: 1 }, { opacity: 1, offset: 0.62 }, { transform: 'perspective(2400px) rotateX(-96deg)', opacity: 0 }], { duration: 900, easing: E });
-    ov.lastChild.animate([{ opacity: 0 }, { opacity: 0.6 }], { duration: 900, easing: 'ease-in' });
-    a.onfinish = () => { ov.remove(); if (turning === ov) turning = null; };
+  function lineOf() { // Ober- und Unterkante der Schreibzeile (Zeilenmitte ± halbe Zeilenhöhe) – leere und volle Zeilen gleich, ohne das Feld anzufassen
+    const sel = getSelection(); if (!sel.rangeCount || !sel.isCollapsed) return null;
+    const rg = sel.getRangeAt(0), b = $('eBody'); if (!b.contains(rg.startContainer)) return null;
+    let blk = rg.startContainer.nodeType === 3 ? rg.startContainer.parentElement : rg.startContainer;
+    if (blk === b) blk = b.children[Math.min(rg.startOffset, b.children.length - 1)] || b;
+    while (blk !== b && blk.parentElement !== b) blk = blk.parentElement;
+    const cs = getComputedStyle(blk), lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.6;
+    const rs = rg.getClientRects(), r = rs.length ? rs[rs.length - 1] : null; let mid;
+    if (r && r.height) mid = r.top + r.height / 2;
+    else { const q = blk.getBoundingClientRect(); mid = blk.textContent ? q.bottom - lh / 2 : q.top + lh / 2; } // leere Zeile (nach Enter) bzw. hinter einem <br>
+    return { top: mid - lh / 2, bottom: mid + lh / 2 };
   }
   function keep() {
     if (!isDesktop() || S.stack[S.stack.length - 1] !== 'entry') return;
-    const b = caretBottom(); if (b == null) return;
-    if ($('app').classList.contains('a4')) { if (anim) { cancelAnimationFrame(anim); anim = null; } turn(b); return; } // Vollbild: in Seiten schreiben
-    const vr = v.getBoundingClientRect(), hi = vr.top + vr.height * 0.7, rest = vr.top + vr.height * 0.42;
-    if (anim && b > hi - 4) return; // hebt sich schon – nicht nachlegen, sonst ruckt es
-    if (b > hi) { const want = Math.min(v.scrollHeight - v.clientHeight, v.scrollTop + (b - rest)); if (want > v.scrollTop + 2) glide(want); }
-    else if (b > vr.bottom - 24) v.scrollTop += b - (vr.bottom - 24); // Notfall (z. B. eingefügter langer Text): sofort sichtbar
+    const L = lineOf(); if (!L) return;
+    const vr = v.getBoundingClientRect(), want = v.scrollTop + (L.bottom - (vr.top + vr.height * 0.5)); // so weit, dass die Zeile genau auf halber Höhe steht
+    if (want > (anim ? target : v.scrollTop) + 1 || L.top < vr.top + 70) glide(want); // ab der Mitte mitgehen; aus dem Blick gescrollt: zurückholen
   }
   $('eBody').addEventListener('input', () => requestAnimationFrame(keep));
   $('eBody').addEventListener('keyup', (e) => { if (/^Arrow(Up|Down)$|^Enter$/.test(e.key)) requestAnimationFrame(keep); });

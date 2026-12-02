@@ -8,7 +8,7 @@ function writeAids() {
   if (want && !IMP) loadImp();
   box.hidden = !(want && IMP); box.classList.toggle('wr', !empty); // beim Schreiben tritt der Impuls nur zurück (Farbe), die Lage bleibt
   if (!box.hidden && box.dataset.for !== e.created + '|' + impIdx()) paintImp();
-  { const b = $('eBody'); if (fresh && empty && WS.greet) b.dataset.g = greetWord(); else delete b.dataset.g; }
+  delete $('eBody').dataset.g; // schreiben-6: kein Gruß mehr auf dem Blatt – der Impuls ist die Überschrift, „Schön, dass du da bist.“ gehört der Eröffnung
   $('eBody').dataset.ph = 'Was möchtest du festhalten?';
 }
 const writeAidsSoon = writeAids;
@@ -54,14 +54,15 @@ function onEdit() {
   const e = S.cur; if (!e) return; const had = hasContent(e);
   const b = $('eBody'), full = bodyText(b), nl = full.indexOf('\n');
   e.title = nl < 0 ? full : full.slice(0, nl); e.text = nl < 0 ? '' : full.slice(nl + 1); // erste Zeile = Titel, der Rest = Text
-  if (!full.trim() && nl < 0) { const f = b.firstChild; if (!(b.childNodes.length === 1 && f.nodeName === 'DIV' && !f.textContent && !f.querySelector('img'))) { b.innerHTML = '<div class="bl"><br></div>'; const r = document.createRange(); r.setStart(b.firstChild, 0); r.collapse(true); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); } else f.className = 'bl'; } else tidyBody(b);
+  if (!full.trim() && nl < 0) { const f = b.firstChild; if (!(b.childNodes.length === 1 && f.nodeName === 'DIV' && !f.textContent && !f.querySelector('img'))) { b.innerHTML = '<div><br></div>'; const r = document.createRange(); r.setStart(b.firstChild, 0); r.collapse(true); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); } else f.className = ''; } else tidyBody(b);
   markMt(b);
   writeAidsSoon();
   if (e.deleted) { delete e.deleted; S.trash = S.trash.filter((x) => x !== e); if (!S.entries.includes(e)) { S.entries.push(e); reindex(); } } // im Papierkorb weitergeschrieben: wieder lebendig
   // nur die übernommene Anrede ist noch kein Eintrag
   if (!e.id && (e.text.trim() || (e.title.trim() && !/^Guten (Morgen|Tag|Abend)\.?$/.test(e.title.trim())))) { e.id = 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); S.entries.push(e); reindex(); }
   syncTrash();
-  if (e.id && had !== hasContent(e)) { reindex(); S.homeDirty = true; if (isDesktop()) renderHomeSoon(); } // leer getippt: Karte und Kalenderpunkt verschwinden sofort (und kommen beim Weiterschreiben zurück)
+  if (e.id && had !== hasContent(e)) { reindex(); S.homeDirty = true; if (isDesktop()) { S.liveFlip = e.id; renderHomeSoon(); } } // schreiben-6: Karte erscheint/geht mit Gleiten (listFlipRun)
+  else liveRow(e); // Live-Zeile: der Kartentext schreibt mit // leer getippt: Karte und Kalenderpunkt verschwinden sofort (und kommen beim Weiterschreiben zurück)
   if (e.id) saveMark('pending');
   clearTimeout(saveTimer); saveTimer = setTimeout(saveCur, 350);
 }
@@ -208,15 +209,49 @@ function partsOf(e) {
 }
 /* Tageszahl (Mac): je Ziffer ein Fach; geänderte Stellen rollen gleichzeitig hinaus und herein (ohne Deckkraft) */
 function dnSet(txt) {
-  const el = $('eDn'); if (el.dataset.n === txt && el.querySelector('.dg')) return;
-  clearTimeout(dnTidy.t); el.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+  const el = $('eDn'); if (el.dataset.n === txt && el.querySelector('.dg') && !el._strip) return;
+  clearTimeout(dnTidy.t); el._strip = null; el.getAnimations({ subtree: true }).forEach((a) => a.cancel());
   el.innerHTML = txt.split('').map((c) => '<span class="dg"><b>' + c + '</b></span>').join(''); el.dataset.n = txt;
   el.classList.remove('roll'); el.style.minWidth = '';
 }
+/* Zählwerk über mehrere Tage (02.12.2026, Eric: „1 → 4 soll über 2 und 3 rollen“): ein Streifen mit allen Zahlen dazwischen
+   (höchstens 9, bei großen Sprüngen gleichmäßig ausgewählt) rollt als EIN Element per transform – Kompositor, Energiesparmodus-fest.
+   Ein Tag Abstand bleibt bei der bisherigen Rolle je Ziffer. */
+const DN_EZ = 'cubic-bezier(0.42, 0, 0.12, 1)';
+function dnSeq(a, b) { // Tageszahlen von a nach b (Datumsschlüssel), beide einschließlich; null bei weniger als 2 Tagen Abstand
+  if (!a || !b || a === b) return null; const A = parseKey(a), B = parseKey(b), n = Math.round(Math.abs(B - A) / 864e5), s = B > A ? 1 : -1;
+  if (n < 2) return null;
+  const idx = n <= 8 ? Array.from({ length: n + 1 }, (_, i) => i) : Array.from({ length: 9 }, (_, i) => Math.round(i * n / 8));
+  return idx.map((i) => String(new Date(A.getFullYear(), A.getMonth(), A.getDate() + s * i).getDate()));
+}
+const dnDur = (seq) => Math.min(1250, SWD + 110 * (seq.length - 2));
+function dnStripEnd(el) { const S0 = el._strip; if (!S0) return; el._strip = null; S0.a.cancel(); S0.st.remove(); el.querySelectorAll(':scope > .dg.hid').forEach((s) => s.classList.remove('hid')); el.classList.remove('roll'); el.style.minWidth = ''; }
+function dnStripShown(el) { // welche Zahl der laufende Streifen gerade zeigt
+  const S0 = el._strip; if (!S0) return null; const k = Math.round(-ty(S0.st)[1] / S0.H); return S0.order[Math.max(0, Math.min(S0.order.length - 1, k))];
+}
+function dnStrip(txt, d, seq) {
+  const el = $('eDn'), slots = [...el.querySelectorAll(':scope > .dg')], H = slots.length ? slots[0].offsetHeight : 0, w0 = el.getBoundingClientRect().width;
+  if (!H) return () => dnSet(txt);
+  return () => {
+    dnStripEnd(el); clearTimeout(dnTidy.t); el.getAnimations({ subtree: true }).forEach((a) => a.cancel()); el.querySelectorAll(':scope > b.o').forEach((b) => b.remove());
+    el.innerHTML = txt.split('').map((c) => '<span class="dg hid"><b>' + c + '</b></span>').join(''); el.dataset.n = txt; // Ziel steht unsichtbar an seinem Platz
+    const order = d > 0 ? seq : seq.slice().reverse(), n = seq.length - 1; // oben → unten
+    const st = document.createElement('span'); st.className = 'dstrip'; st.setAttribute('aria-hidden', 'true');
+    st.innerHTML = order.map((t) => '<b>' + t + '</b>').join(''); el.appendChild(st);
+    el.style.minWidth = Math.max(w0, st.offsetWidth) + 'px'; el.classList.add('roll');
+    const y0 = d > 0 ? 0 : -n * H, y1 = d > 0 ? -n * H : 0, dur = dnDur(seq);
+    const a = st.animate([{ transform: 'translateY(' + y0 + 'px)' }, { transform: 'translateY(' + y1 + 'px)' }], { duration: dur, easing: DN_EZ, fill: 'forwards' });
+    el._strip = { st, a, order, H };
+    a.onfinish = () => { if (el._strip && el._strip.a === a) dnStripEnd(el); };
+  };
+}
 function dnTidy() { const el = $('eDn'); el.querySelectorAll('b.o').forEach((b) => { b.getAnimations().forEach((a) => a.cancel()); b.remove(); }); el.querySelectorAll('.dg > b').forEach((b) => b.getAnimations().forEach((a) => a.cancel())); el.classList.remove('roll'); el.style.minWidth = ''; }
-function dnPrep(txt, d) {
-  const el = $('eDn'), cur = el.dataset.n || '';
+function dnPrep(txt, d, seq) {
+  const el = $('eDn');
+  if (el._strip) { const s = dnStripShown(el); dnStripEnd(el); if (s && s !== txt) dnSet(s); else if (s === txt) { dnSet(txt); return null; } seq = null; } // mitten im Rollen: von der Zahl aus, die gerade zu sehen ist
+  const cur = el.dataset.n || '';
   if (cur === txt) return null;
+  if (seq && seq[0] === cur && seq[seq.length - 1] === txt && el.getClientRects().length) return dnStrip(txt, d, seq);
   if (!el.querySelector('.dg') || !el.getClientRects().length) return () => dnSet(txt);
   let pre = 0; while (pre < cur.length && pre < txt.length && cur[pre] === txt[pre]) pre++; // gleiche Stellen von links (gleiche Lage) bleiben stehen
   const box = el.getBoundingClientRect(), slots = [...el.querySelectorAll(':scope > .dg')], mw = Math.max(box.width, parseFloat(el.style.minWidth) || 0);
@@ -304,13 +339,15 @@ function dayPrep(next, anim) {
     if (!glide) { all.forEach((c) => c.classList.toggle('is-sel', c.dataset.key === k)); dayPrep.t = setTimeout(() => tr.querySelectorAll('.rgo').forEach((c) => c.classList.remove('rgo')), 40); return; }
     C0.classList.add('rgo'); C1.classList.add('rgl');
     all.forEach((c) => c.classList.toggle('is-sel', c.dataset.key === k));
-    const a = d1.animate([{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }], { duration: SWD, easing: SW.sheet, pseudoElement: '::before' }); a.onfinish = () => a.cancel();
-    dayPrep.t = setTimeout(() => tr.querySelectorAll('.rgl, .rgo').forEach((c) => c.classList.remove('rgl', 'rgo')), SWD + 30);
+    const rd = SW.rd || SWD, a = d1.animate([{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }], { duration: rd, easing: SW.re || SW.sheet, pseudoElement: '::before' }); a.onfinish = () => a.cancel();
+    dayPrep.t = setTimeout(() => tr.querySelectorAll('.rgl, .rgo').forEach((c) => c.classList.remove('rgl', 'rgo')), rd + 30);
   };
 }
 function deskPick(next, d, anim) { // Rückmeldung im selben Bild wie der Klick: erst messen, dann schreiben
   if (!SW.sheet) { SW.sheet = cssVar('--sheet'); SW.ease = cssVar('--ease'); }
-  const w = [rowPrep(next, anim), dayPrep(next, anim), anim && next ? dnPrep(partsOf(next).dn, d) : null];
+  const src = SW.timer && SW.target ? SW.target : S.cur, seq = anim && next && src ? dnSeq(src.date, next.date) : null; // mehrere Tage: Zahl rollt durch alle dazwischen, der Ring gleitet im selben Takt
+  SW.rd = seq ? dnDur(seq) : SWD; SW.re = seq ? DN_EZ : SW.sheet;
+  const w = [rowPrep(next, anim), dayPrep(next, anim), anim && next ? dnPrep(partsOf(next).dn, d, seq) : null];
   return () => w.forEach((f) => f && f());
 }
 /* Teile des Blatts, die aus- und eingeblendet werden */

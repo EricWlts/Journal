@@ -96,14 +96,13 @@ export default (test, h) => {
       ok(!(await page.locator('#list .todaycard[data-id]').count()), 'Karte hat data-id');
       ok((await page.locator('#list .todaycard .tsg').innerText()).startsWith('Schön, dass du da bist'), 'Text falsch');
       ok((await page.locator('#list .todaycard .tss').innerText()).startsWith('Heute noch nichts'), 'Zeile 2 falsch');
-    } else { // Mac (H8): keine Karte in der Liste, sondern das Papierblatt unten im Kalender
+    } else { // Mac (schreiben-6): weder Karte in der Liste noch Papierblatt im Kalender – das neue Blatt rechts ist die Einladung
       ok(await page.locator('#list .todaycard').count() === 0, 'Mac: Heute-Karte noch in der Liste');
-      ok(await page.evaluate(() => { const t = document.getElementById('todaySheet'); return !t.classList.contains('off') && t.getBoundingClientRect().height > 40 && /Schön, dass du da bist/.test(t.textContent); }), 'Mac: Papierblatt im Kalender fehlt');
+      ok(await page.evaluate(() => !document.getElementById('todaySheet') && !/Heute noch nichts geschrieben/.test(document.getElementById('home').textContent)), 'Mac (schreiben-6): Heute-Kasten im Kalender noch da');
     }
     ok(!(await page.locator('#homePlus, .fabwrap, .homeplus').count()), 'alter Plus-Kreis noch da');
     await h.seed(page, fill(12, false)); await page.waitForTimeout(700);
     ok(await page.locator('#list .todaycard').count() === 0, 'Heute-Karte trotz heutigem Eintrag');
-    if (device === 'Mac') ok(await page.evaluate(() => document.getElementById('todaySheet').classList.contains('off') && document.getElementById('todaySheet').getBoundingClientRect().height < 1), 'Mac: Papierblatt trotz heutigem Eintrag');
   }, ['iPhone', 'Mac'], null, M);
 
   test('Kopf-Plus: sichtbar nur wenn Karte aus dem Bild oder heute ein Eintrag da ist; öffnet neues Blatt', async ({ page }) => {

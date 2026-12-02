@@ -31,7 +31,7 @@ async function renderEntry(dir) {
 const fullOf = (e) => (e.title || '') && (e.text || '') ? e.title + '\n' + e.text : (e.title || e.text || '');
 function setBody(full) { // jede Zeile ein eigener Absatz (div) – so bekommen Absätze ihren Abstand
   const b = $('eBody'); b.textContent = '';
-  if (!full) { b.innerHTML = '<div class="bl"><br></div>'; markMt(b); return; } // leeres Blatt: die erste Zeile gibt es trotzdem (Anrede-Stil, Schreibmarke darin)
+  if (!full) { b.innerHTML = '<div><br></div>'; markMt(b); return; } // leeres Blatt: die erste Zeile gibt es trotzdem (Schreibmarke darin)
   for (const ln of full.split('\n')) { const d = document.createElement('div');
     if (!ln) { d.appendChild(document.createElement('br')); d.className = 'bl'; }
     else if (ln.includes('\u2028')) { const ps = ln.split('\u2028'); ps.forEach((t, i) => { if (i) d.appendChild(document.createElement('br')); if (t) d.appendChild(document.createTextNode(t)); }); if (!ps[ps.length - 1]) d.appendChild(document.createElement('br')); } // Umschalt+Enter: Zeilenumbruch im Absatz (U+2028); am Ende braucht die leere Zeile ein zweites <br>
@@ -62,7 +62,7 @@ function tidyBody(b) { // erste Zeile in einen eigenen Absatz holen, sobald die 
     const d = document.createElement('div'); b.insertBefore(d, f);
     while (d.nextSibling && !(d.nextSibling.nodeType === 1 && /^(DIV|P)$/.test(d.nextSibling.nodeName))) { const n = d.nextSibling; d.appendChild(n); if (n.nodeName === 'BR') break; }
   }
-  for (const c of b.children) c.classList.toggle('bl', !c.textContent.replace(/[​\s]/g, '') && !c.querySelector('img'));
+  for (const c of b.children) if (c.classList.contains('bl') && c.textContent.replace(/[​\s]/g, '')) c.classList.remove('bl'); // schreiben-6: `.bl` nur aus setBody (alte Leerzeilen), beim Tippen nie neu setzen – sonst rutscht ein neuer Absatz mit dem ersten Buchstaben nach
 }
 
 /* ---------- Beim Schreiben: Tagesimpuls, Begrüßung ---------- */

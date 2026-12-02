@@ -19,13 +19,14 @@ export default (test, h) => {
   const rec = () => { const R = window.__x = { f: [], on: true };
     const f = () => { if (!R.on) return;
       const p = document.querySelector('#list .rplate'), b = document.getElementById('eBody'), first = b.children[0], dn = document.getElementById('eDn');
-      const digs = [...dn.querySelectorAll('b')].map((x) => { const q = x.getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top, bt: q.bottom, o: x.classList.contains('o') }; });
+      const digs = [...dn.querySelectorAll('b')].filter((x) => !x.closest('.hid')).map((x) => { const q = x.getBoundingClientRect(); return { l: q.left, r: q.right, t: q.top, bt: q.bottom, o: x.classList.contains('o'), s: !!x.closest('.dstrip') }; });
+      const st = dn.querySelector('.dstrip');
       const box = dn.getBoundingClientRect();
       R.f.push({ t: performance.now(),
         plate: p ? { tf: getComputedStyle(p).transform, geo: [p.style.top, p.style.left, p.style.width, p.style.height].join(), props: p.getAnimations().flatMap((a) => a.effect.getKeyframes().flatMap((k) => Object.keys(k).filter((x) => !/^(offset|easing|composite|computedOffset)$/.test(x)))), dur: p.getAnimations().map((a) => a.effect.getTiming().duration + ' ' + a.effect.getTiming().easing) } : null,
         first: first ? { txt: first.textContent, o: +getComputedStyle(first).opacity, anim: first.getAnimations().length, node: first === window.__first } : null,
         inner: +getComputedStyle(document.getElementById('entryInner')).opacity, entry: +getComputedStyle(document.getElementById('entry')).opacity,
-        digs, box: { t: box.top, b: box.bottom },
+        digs, box: { t: box.top, b: box.bottom }, strip: st ? [...st.children].map((x) => x.textContent).join(',') : null, sprops: st ? st.getAnimations().flatMap((a) => a.effect.getKeyframes().flatMap((k) => Object.keys(k).filter((x) => !/^(offset|easing|composite|computedOffset)$/.test(x)))) : [],
         textO: Math.max(0, ...[...b.children].map((x) => +getComputedStyle(x).opacity)), wdO: +getComputedStyle(document.getElementById('eWd')).opacity });
       requestAnimationFrame(f); };
     window.__first = document.getElementById('eBody').children[0]; f(); };
@@ -53,22 +54,32 @@ export default (test, h) => {
     ok(end.cur && end.bg !== end.card && !end.plate && !end.cls, 'Ende: ' + JSON.stringify(end));
   }, ['Mac'], null, { motion: true });
 
-  test('Wechsel: Ziffern der Tageszahl rollen je Fach und liegen nie übereinander; gleiche Stelle bleibt stehen', async ({ page }) => {
-    // zwei Einträge mit 2 Stellen, gleiche Zehnerstelle, und einer mit 1 Stelle
+  test('Wechsel: Tageszahl – ein Tag rollt je Ziffer (gleiche Stelle bleibt stehen), mehrere Tage rollen durch alle Zahlen dazwischen; nie übereinander', async ({ page }) => {
     const t = new Date(); const y = t.getMonth() ? t.getFullYear() : t.getFullYear() - 1, m = t.getMonth() ? t.getMonth() - 1 : 11; // Vormonat: alle Tage liegen in der Vergangenheit
     const k = (d) => y + '-' + String(m + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
-    await seed(page, [{ id: 'z1', date: k(27), title: 'A', text: 'eins' }, { id: 'z2', date: k(23), title: 'B', text: 'zwei' }, { id: 'z3', date: k(9), title: 'C', text: 'drei' }]);
+    await seed(page, [{ id: 'z1', date: k(27), title: 'A', text: 'eins' }, { id: 'z2', date: k(26), title: 'B', text: 'zwei' }, { id: 'z3', date: k(23), title: 'C', text: 'drei' }, { id: 'z4', date: k(10), title: 'D', text: 'vier' }, { id: 'z5', date: k(9), title: 'E', text: 'fünf' }]);
     await page.waitForTimeout(500); await openFirst(page, 'z1');
-    for (const [to, keep] of [['z2', 1], ['z3', 0], ['z1', 0]]) {
-      await page.evaluate(rec); await page.evaluate(row(to)); await page.waitForTimeout(900); const F = await stop(page);
+    // [Ziel, erwarteter Streifen (oben → unten; null = Rolle je Ziffer), gleiche Zehnerstelle bleibt stehen]
+    for (const [to, strip, keep] of [['z2', null, 1], ['z3', null, 0], ['z4', null, 0], ['z5', null, 0], ['z1', null, 0]]) {
+      await page.evaluate(rec); await page.evaluate(row(to)); await page.waitForTimeout(1500); const F = await stop(page);
       const bad = F.find((x) => { const D = x.digs; for (let i = 0; i < D.length; i++) for (let j = i + 1; j < D.length; j++) { const a = D[i], b = D[j];
         const ox = Math.min(a.r, b.r) - Math.max(a.l, b.l), oy = Math.min(a.bt, b.bt) - Math.max(a.t, b.t); if (ox > 3 && oy > 1.5) return true; } return false; });
       ok(!bad, 'Ziffern liegen übereinander (' + to + '): ' + JSON.stringify(bad && bad.digs));
-      ok(F.some((x) => x.digs.some((g) => g.o)), 'keine hinausrollende Ziffer (' + to + ')');
-      ok(F.every((x) => x.digs.filter((g) => g.o).length <= 2), 'zu viele Kopien');
-      if (keep) { const L0 = F.map((x) => x.digs.filter((g) => !g.o)[0]); ok(L0.every((g) => g && Math.abs(g.t - L0[0].t) < 0.5), 'gleiche Zehnerstelle bewegt sich'); }
-      const fin = await page.evaluate(() => { const dn = document.getElementById('eDn'); return { txt: dn.textContent, n: dn.dataset.n, o: dn.querySelectorAll('b.o').length, roll: dn.classList.contains('roll'), date: S.cur.date, anims: dn.getAnimations({ subtree: true }).length }; });
-      ok(fin.txt === String(+fin.date.slice(8)) && fin.n === fin.txt && !fin.o && !fin.roll && !fin.anims, 'Ende Zählwerk: ' + JSON.stringify(fin));
+      const S0 = F.find((x) => x.strip);
+      if (to === 'z2' || to === 'z5') { // ein Tag: Rolle je Ziffer wie bisher
+        ok(!S0, 'ein Tag soll je Ziffer rollen (' + to + ')');
+        ok(F.some((x) => x.digs.some((g) => g.o)), 'keine hinausrollende Ziffer (' + to + ')');
+        ok(F.every((x) => x.digs.filter((g) => g.o).length <= 2), 'zu viele Kopien');
+        if (keep) { const L0 = F.map((x) => x.digs.filter((g) => !g.o)[0]); ok(L0.every((g) => g && Math.abs(g.t - L0[0].t) < 0.5), 'gleiche Zehnerstelle bewegt sich'); }
+      } else { // mehrere Tage: Streifen mit allen Zahlen dazwischen (höchstens 9), nur transform
+        ok(S0, 'kein Streifen (' + to + ')'); const nums = S0.strip.split(',').map(Number);
+        ok(nums.length >= 3 && nums.length <= 9, 'Streifenlänge ' + S0.strip);
+        const want = { z3: [23, 26], z4: [10, 23], z1: [9, 27] }[to]; ok(Math.min(...nums) === want[0] && Math.max(...nums) === want[1], 'Streifen ' + to + ': ' + S0.strip);
+        if (to === 'z3') ok(S0.strip === '26,25,24,23' || S0.strip === '23,24,25,26', 'Zwischenzahlen fehlen: ' + S0.strip);
+        ok(F.filter((x) => x.strip).every((x) => x.sprops.every((p) => p === 'transform')), 'Streifen animiert mehr als transform');
+      }
+      const fin = await page.evaluate(() => { const dn = document.getElementById('eDn'); return { txt: dn.textContent, n: dn.dataset.n, o: dn.querySelectorAll('b.o').length, roll: dn.classList.contains('roll'), date: S.cur.date, anims: dn.getAnimations({ subtree: true }).length, strip: !!dn.querySelector('.dstrip, .hid') }; });
+      ok(fin.txt === String(+fin.date.slice(8)) && fin.n === fin.txt && !fin.o && !fin.roll && !fin.anims && !fin.strip, 'Ende Zählwerk: ' + JSON.stringify(fin));
     }
   }, ['Mac'], null, { motion: true });
 

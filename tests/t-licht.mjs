@@ -42,7 +42,8 @@ export default (test, h) => {
     for (const st of ['tag', 'daemmerung', 'abend', 'spaet']) {
       await stage(page, st);
       const r = await page.evaluate(() => { const e = document.getElementById('entry'), c = getComputedStyle(e); return { bg: c.backgroundImage, b: getComputedStyle(e, '::before').backgroundImage, a: getComputedStyle(e, '::after').backgroundImage }; });
-      ok(r.bg === 'none' && r.b === 'none' && r.a === 'none', st + ': ' + JSON.stringify(r));
+      const fade = (g) => { const m = g.match(/rgba?\([^)]*\)|color\(srgb[^)]*\)/g); if (!m || m.length !== 2) return false; const v = m.map((x) => { const n = x.match(/[\d.]+/g).map(Number).slice(0, 3); return /^color/.test(x) ? n.map((c) => c * 255) : n; }); return v[0].every((c, i) => Math.abs(c - v[1][i]) < 1); }; // schreiben-6 (Mac): oben löst sich der Text im selben Papierton auf – kein Tonwechsel
+      ok(r.bg === 'none' && (r.b === 'none' || fade(r.b)) && r.a === 'none', st + ': ' + JSON.stringify(r));
     }
   });
 

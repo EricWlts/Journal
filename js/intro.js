@@ -123,13 +123,6 @@ const Intro = (() => {
       for (const c of document.querySelectorAll('#stickyTitle > *')) a(c, blurIn, 1.0, HDR, E.ease);
       a(document.getElementById('scview'), fadeUp, .7, HDR + .2, E.ease);
       a(document.querySelector('#sidecal .scnav'), fadeUp, .7, HDR + .45, E.ease);
-      const ts = document.getElementById('todaySheet');
-      if (ts && !ts.classList.contains('off')) {
-        a(ts, fadeUp, .7, T + .4, E.ease);
-        a(ts.querySelector('.tsg'), blurIn, .9, T + .95, E.ease);
-        a(ts.querySelector('.tss'), fadeIn, .5, T + 1.15, E.ease);
-        a(ts.querySelector('.tsk'), fadeIn, .5, T + 1.25, E.ease);
-      }
       later(() => R.classList.add('intro-hair'), T + .15);
       later(() => R.classList.remove('intro-hair'), T2 + .1);
       later(() => R.classList.remove('intro-hg'), T + .2);
@@ -179,7 +172,7 @@ const Intro = (() => {
     for (const u of undo.reverse()) { try { u(); } catch (e) {} }
     R.classList.remove('intro-run', 'intro-hair', 'intro-hg');
     void getComputedStyle(document.getElementById('app')).backgroundColor;
-    const done = () => { st.remove(); R.classList.remove('intro-on'); requestAnimationFrame(() => R.classList.remove('intro-end')); if (typeof setTheme === 'function') setTheme(); };
+    const done = () => { st.remove(); R.classList.remove('intro-on'); requestAnimationFrame(() => R.classList.remove('intro-end')); if (typeof setTheme === 'function') setTheme(); document.dispatchEvent(new Event('introdone')); }; // schreiben-6: danach steht die Schreibmarke im Blatt (start.js)
     if (quick) { const x = st.animate(fadeOut, { duration: 320, easing: E.ease, fill: 'forwards' }); x.onfinish = done; } else done();
   }
   function skip(ev) { if (ev && ev.type === 'keydown' && /^(Shift|Control|Alt|Meta)$/.test(ev.key)) return; finish(true); }

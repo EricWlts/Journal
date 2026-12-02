@@ -62,7 +62,7 @@ function renderHome() {
   if (S.dsearch && !q && !isDesktop() && S.entries.length) head = chipsHTML() + '<p class="qhint">Titel und Text werden durchsucht.</p>'; // iPhone: Vorschläge über der Liste
   const noToday = !S.dsearch && !S.byDate.has(keyOf(t));
   if (noToday && !isDesktop()) head = todayCardHTML(t) + head; // iPhone: Karte oben in der Liste
-  { const ts = $('todaySheet'), off = !(noToday && isDesktop()); if (ts && ts.classList.contains('off') !== off && !(off && ts.classList.contains('tsfade'))) { if (!S.calMorph || !isDesktop()) ts.classList.toggle('off', off); else if (!off) { ts.classList.remove('tsfade'); clearTimeout(ts._t); S.calMorph(() => ts.classList.remove('off')); } else { ts.classList.add('tsfade'); clearTimeout(ts._t); ts._t = setTimeout(() => S.calMorph(() => { ts.classList.add('off'); ts.classList.remove('tsfade'); }), 280); } } } // Mac (H8): Papierblatt unten im Kalender statt Karte in der Liste; erst blendet das Blatt aus, dann gleitet die Karte auf die neue Höhe (S)
+  // schreiben-6: Mac ohne Heute-Kasten im Kalender – der Kalender steht „clean“, das neue Blatt rechts ist die Einladung (Live-Zeile, siehe liveRow)
   if (head + listHTML !== S.listHTML) {
     // P · Safari: Suche auf/zu ändert nur den Kopf der Liste (Heute-Karte ⇄ Vorschläge) – dann nur ihn tauschen statt alle Karten neu zu bauen (1. Bild im Tipp)
     if (listHTML === S.listBody && S.listHeadN != null && L.children.length >= S.listHeadN) {
@@ -75,7 +75,7 @@ function renderHome() {
         if (dy < -0.5) for (let i = 0, h = L.firstElementChild; h && h !== g0 && i < 8; i++, h = h.nextElementSibling) h.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], { duration: 550, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }); // neuer Kopf erscheint erst, wenn die Karten Platz gemacht haben (sonst schien er durch die halbdurchsichtige erste Karte)
         if (Math.abs(dy) > 0.5) for (const e of L.querySelectorAll(':scope > .mgroup')) { const r = e.getBoundingClientRect(); if (r.bottom < -Math.abs(dy) || r.top > innerHeight + Math.abs(dy)) continue; e.animate([{ transform: 'translate3d(0,' + dy.toFixed(1) + 'px,0)' }, { transform: 'none' }], { duration: 550, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }); }
       }
-    } else L.innerHTML = head + listHTML;
+    } else { const fl = isDesktop() && S.liveFlip ? listFlipStart(L) : null; S.liveFlip = null; L.innerHTML = head + listHTML; if (fl) listFlipRun(L, fl); }
     const tp = document.createElement('template'); tp.innerHTML = head;
     S.listHTML = head + listHTML; S.listBody = listHTML; S.listHeadN = tp.content.children.length;
   }
@@ -359,6 +359,29 @@ function rowHTML(e, prev) { // prev: Eintrag davor – gleicher Tag: nur Uhrzeit
   const x = cardExcerpt(e);
   return '<button class="row' + day + '" data-act="open" data-id="' + esc(e.id) + '" data-date="' + esc(e.date) + '"><span class="d"><span class="n">' + d.getDate() + '</span><span class="wd">' + WD[mondayIdx(d)] +
     '</span><span class="tm">' + pad(c.getHours()) + ':' + pad(c.getMinutes()) + '</span></span><span class="tx"><span class="ex' + (x.sal ? ' sal' : '') + '">' + esc(x.t) + '</span>' + meta + '</span></button>';
+}
+/* schreiben-6 · Live-Zeile (Mac): Mit dem ersten Zeichen im neuen Blatt erscheint oben in der Liste die Karte für heute, die anderen gleiten
+   Platz machen (FLIP, nur transform/opacity – kein height-Übergang, Energiesparmodus-fest); leer getippt geht sie wieder, die anderen rücken nach.
+   Beim Schreiben spiegelt sie live den Anfang des Eintrags (liveRow, aus onEdit). */
+function listFlipStart(L) { // Lage der sichtbaren Karten vor dem Neuaufbau
+  const lr = L.getBoundingClientRect(), m = new Map();
+  for (const r of L.querySelectorAll('.row[data-id], .sep')) { const b = r.getBoundingClientRect(); if (b.bottom < lr.top - 40 || b.top > lr.bottom + 40) continue; m.set(r.dataset.id || 'm' + r.dataset.month, b.top); }
+  return { m, id: S.liveFlip };
+}
+function listFlipRun(L, fl) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const lr = L.getBoundingClientRect(), EZ = cssVar('--sheet') || 'cubic-bezier(0.32, 0.72, 0, 1)';
+  for (const r of L.querySelectorAll('.row[data-id], .sep')) {
+    const b = r.getBoundingClientRect(); if (b.bottom < lr.top - 40 || b.top > lr.bottom + 40) continue;
+    const k = r.dataset.id || 'm' + r.dataset.month, y0 = fl.m.get(k);
+    if (y0 == null) { if (k === fl.id) r.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 0, offset: 0.2 }, { opacity: 1, transform: 'none' }], { duration: 550, easing: EZ }); continue; } // neue Karte: wächst aus der Kante darüber
+    const dy = y0 - b.top; if (Math.abs(dy) > 0.5) r.animate([{ transform: 'translateY(' + dy.toFixed(1) + 'px)' }, { transform: 'none' }], { duration: 550, easing: EZ });
+  }
+}
+function liveRow(e) { // Text der Karte im Schreiben nachführen (nur dieser eine Knoten, keine Messung)
+  if (!isDesktop() || !e || !e.id) return;
+  const r = document.querySelector('#list .row[data-id="' + CSS.escape(e.id) + '"] .ex'); if (!r) return;
+  const x = cardExcerpt(e); if (r.textContent !== x.t) r.textContent = x.t; r.classList.toggle('sal', !!x.sal);
 }
 function markCurrentRow() {
   document.querySelectorAll('.row.is-current').forEach((r) => r.classList.remove('is-current'));

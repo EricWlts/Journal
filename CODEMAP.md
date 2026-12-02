@@ -216,3 +216,12 @@ Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zei
 - index.html: `.yseg` (iPhone direkt in `.herofoot`, Mac in `.scnav`) = `.ysi` > 2 × `button` (mit Stütze `i.yst`) + `i.ydot`; Wochentagskürzel `#mwd > .wdk`.
 - styles.css: `.yseg`-Block (Wörter, Strich, Punkt, Tippziel) bei „Jahr (PLAN 4b)“; `.weekwrap.yr` Höhe −10 px; am Ende Abschnitt „B5“ (Welle, Vorhang-z-index, `.otdy` immer gebaut/unsichtbar, Schalter rollt, `#weekCount.rl`, Kalendersymbol 20,5 px, reduzierte Bewegung).
 - Tests: `tests/t-jahrwelle.mjs`; `t-anim` (Budget 1,4 s, Ausnahme B5); `t-jahr`/`t-woche` angepasst (Schließen dauert 1,15 s; „An diesem Tag“ außerhalb des Jahrs unsichtbar statt display:none); `ablaeufe.mjs` iPhone „Jahresübersicht auf / zu“ 1450/1200 ms; `glitch.mjs` drei neue Jahr-Abläufe, Reste `.cro/.crn`.
+
+### schreiben-6 (02.12.2026, v135)
+- gestures.js `typewriter`: neu `glide(to)` (240 ms, Ziel wird übernommen), `lineOf()` (Zeilenmitte ± ½ Zeilenhöhe), `keep()` hält die Schreibzeile ab 50 % auf halber Höhe – auch im Vollbild; `turn`/`.pageturn`/`caretBottom` ENTFERNT.
+- entry.js: `setBody('')` = `<div><br></div>` (ohne `.bl`), `tidyBody` setzt `.bl` nie mehr beim Tippen (nur Entfernen); save.js `writeAids` ohne `data-g` (kein Gruß auf dem Blatt; `greetWord`/`WS.greet` bleiben ungenutzt), `onEdit` → `liveRow(e)` bzw. `S.liveFlip`.
+- home.js: `listFlipStart`/`listFlipRun` (Live-Zeile: Karten gleiten per FLIP, neue Karte blendet ein), `liveRow` (Kartentext schreibt mit); `#todaySheet` (Mac) ENTFERNT (HTML, home.js, intro.js).
+- ui.js: `canTypeHere`/`typeHere` + document-`keydown` (Buchstabe ohne Fokus → Blatt von heute); start.js fokussiert nach dem Start bzw. nach `introdone` (Ereignis aus intro.js `finish`).
+- save.js: Zählwerk über mehrere Tage `dnSeq`/`dnStrip`/`dnStripEnd`/`dnStripShown`, `DN_EZ`, `dnDur`; `deskPick` setzt `SW.rd`/`SW.re` (Ring gleitet im selben Takt).
+- styles.css: `.ebody > div + div{margin-top:.6em}` fest, erste Zeile in der Textschrift, Platzhalter in der Textschrift; `.iq` Instrument Serif kursiv 28/36px; Mac `.entry .edate` sticky (top 104/120px, `grid-row:1 / span 4`); `#entry::before` = haftender Papierverlauf oben (64px); `.dstrip`, `.dg.hid`.
+- Tests: neu `t-schreiben.mjs`; angepasst `t-brief`, `t-feinschliff` (Vollbild = Schreibmaschine), `t-kopf` (kein Heute-Kasten), `t-licht` (Verlauf im Papierton erlaubt), `t-wechsel` (Streifen), `t-jahr` (Ende nur der Jahresebene).

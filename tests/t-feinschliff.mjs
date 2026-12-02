@@ -59,30 +59,28 @@ export default (test, h) => {
     const id = await page.evaluate(() => S.cur.id); ok(id, 'Eintrag hat keine ID');
     ok(await page.evaluate((id) => !!document.querySelector('#list .row[data-id="' + id + '"]') || innerWidth < 960, id), 'Karte fehlt nach dem Schreiben (Mac)');
     await page.keyboard.press(device === 'Mac' ? 'Meta+a' : 'Control+a'); await page.keyboard.press('Control+a'); await page.keyboard.press('Backspace'); await page.waitForTimeout(900);
-    const r = await page.evaluate((id) => { renderHome(); return { row: !!document.querySelector('#list .row[data-id="' + id + '"]'), day: S.byDate.has(S.cur.date), today: innerWidth < 960 ? !!document.querySelector('#list .todaycard') : !document.getElementById('todaySheet').classList.contains('off') }; }, id);
+    const r = await page.evaluate((id) => { renderHome(); return { row: !!document.querySelector('#list .row[data-id="' + id + '"]'), day: S.byDate.has(S.cur.date), today: innerWidth < 960 ? !!document.querySelector('#list .todaycard') : !document.getElementById('todaySheet') }; }, id); // Mac (schreiben-6): kein Heute-Kasten mehr
     ok(!r.row && !r.day, 'leerer Eintrag noch sichtbar: ' + JSON.stringify(r));
     ok(r.today, '„Heute schreiben …“ kommt nicht zurück');
   });
 
-  test('Feinschliff: Vollbild schreibt in Seiten – volle Seite blättert nach oben um (nur transform/opacity), Text rückt nie Zeile für Zeile', async ({ page }) => {
+  test('Feinschliff: Schreibmaschine auch im Vollbild – Schreibzeile bleibt ab der Mitte auf halber Höhe, kein Umblättern', async ({ page }) => {
     await page.keyboard.press('Control+n'); await page.waitForTimeout(900); await page.locator('#eBody').click();
-    await page.evaluate(() => { window.PT = []; const A = Element.prototype.animate; Element.prototype.animate = function (k, o) { if (this.classList && this.classList.contains('pageturn')) window.PT.push(Object.keys(Object.assign({}, ...k)).filter((x) => x !== 'offset' && x !== 'easing')); return A.call(this, k, o); };
-      window.ST = []; const v = document.getElementById('entry'); v.addEventListener('scroll', () => window.ST.push(v.scrollTop)); });
     await page.keyboard.type('Ein stiller Abend', { delay: 20 }); await page.keyboard.press('Enter');
     const t = 'Heute war ein ruhiger Tag, und ich habe lange darüber nachgedacht, wie wenig ich eigentlich über das weiß, was mich gerade beschäftigt. ';
     for (let i = 0; i < 10; i++) { await page.keyboard.type(t, { delay: 4 }); if (i % 3 === 2) await page.keyboard.press('Enter'); }
     await page.waitForTimeout(1200);
-    const r = await page.evaluate(() => ({ a4: document.getElementById('app').classList.contains('a4'), turns: window.PT.length, props: [...new Set(window.PT.flat())], left: document.querySelectorAll('.pageturn').length, steps: window.ST.length, st: document.getElementById('entry').scrollTop }));
+    const r = await page.evaluate(() => { const v = document.getElementById('entry'), vr = v.getBoundingClientRect(), c = document.querySelector('.ecaret').getBoundingClientRect(), lh = parseFloat(getComputedStyle(document.getElementById('eBody')).lineHeight);
+      return { a4: document.getElementById('app').classList.contains('a4'), left: document.querySelectorAll('.pageturn').length, st: v.scrollTop, mid: (c.top + c.height / 2 - vr.top) / vr.height, lh, h: vr.height }; });
     ok(r.a4, 'nicht im Vollbild');
-    ok(r.turns >= 1, 'keine Seite umgeblättert: ' + JSON.stringify(r));
-    ok(r.props.every((p) => p === 'transform' || p === 'opacity'), 'Umblättern animiert mehr als transform/opacity: ' + r.props);
-    ok(!r.left, 'Umblätter-Kopie bleibt liegen');
-    ok(r.steps <= r.turns + 2, 'Blatt scrollt zwischendurch (Text rückt): ' + JSON.stringify(r));
+    ok(!r.left, 'Umblätter-Kopie da');
+    ok(r.st > 0 && Math.abs(r.mid - 0.5) * r.h < r.lh, 'Schreibzeile nicht auf halber Höhe: ' + JSON.stringify(r));
   }, ['Mac'], null, { motion: true });
 
   test('Feinschliff: Tastatur-Fokusrahmen sichtbar (warm, nicht kupfer – Kupfer nur an drei Stellen), Maus ohne', async ({ page, device }) => {
+    await page.waitForTimeout(400); await page.evaluate(() => document.activeElement && document.activeElement.blur()); await page.mouse.click(4, 4); // schreiben-6: nach dem Start steht die Schreibmarke im Blatt – Tab-Reihenfolge wieder von oben
     await page.keyboard.press('Tab'); await page.waitForTimeout(100);
-    const r = await page.evaluate(() => { const a = document.activeElement; const cs = getComputedStyle(a); return { tag: a.tagName, w: cs.outlineWidth, st: cs.outlineStyle, c: cs.outlineColor, o: cs.outlineOffset, fv: a.matches(':focus-visible') }; });
+    const r = await page.evaluate(() => { const a = document.activeElement; const cs = getComputedStyle(a); return { tag: a.tagName + '#' + a.id + '.' + a.className, w: cs.outlineWidth, st: cs.outlineStyle, c: cs.outlineColor, o: cs.outlineOffset, fv: a.matches(':focus-visible') }; });
     ok(r.fv && r.st === 'solid' && /^1(\.5)?px$/.test(r.w) && r.o === '2px', 'Rahmen: ' + JSON.stringify(r));
     ok(!/163, 95, 58|194, 122, 82/.test(r.c) && /^rgba?\(/.test(r.c) && !/, 0\)$/.test(r.c), 'Rahmenfarbe: ' + r.c);
   }, ['Mac']);
