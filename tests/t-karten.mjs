@@ -55,14 +55,15 @@ export default (test, h) => {
     ok(await page.evaluate(() => !document.querySelector('.rv, .rvpre') && typeof revealDown === 'undefined'), 'rv/revealDown noch da');
   });
 
-  test('Mac: Wechsel ohne Maske, Deckkraft läuft', async ({ page }) => {
+  test('Mac: Wechsel ohne Maske, Text blendet an Ort und Stelle, das Blatt bleibt stehen', async ({ page }) => { // bewegung-3: nicht mehr das ganze Blatt, nur der Text überblendet
     await seed(page, E); await page.waitForTimeout(200);
     await page.locator('#list .row[data-id="k1"]').click(); await page.waitForFunction(() => S.cur && S.cur.id === 'k1'); await page.waitForTimeout(1000);
     await page.locator('#list .row[data-id="k2"]').click();
     const seen = [];
-    for (let i = 0; i < 6; i++) { await page.waitForTimeout(80); seen.push(await page.evaluate(() => { const g = (el) => { const c = getComputedStyle(el); return [c.maskImage, c.webkitMaskImage, el.style.maskImage, el.style.webkitMaskImage]; }; return { m: [...g(document.getElementById('entry')), ...g(document.getElementById('entryInner'))], o: +getComputedStyle(document.getElementById('entryInner')).opacity, cur: S.cur.id }; })); }
+    for (let i = 0; i < 6; i++) { await page.waitForTimeout(80); seen.push(await page.evaluate(() => { const g = (el) => { const c = getComputedStyle(el); return [c.maskImage, c.webkitMaskImage, el.style.maskImage, el.style.webkitMaskImage]; }; return { m: [...g(document.getElementById('entry')), ...g(document.getElementById('entryInner'))], o: +getComputedStyle(document.getElementById('entryInner')).opacity, t: Math.min(...[...document.getElementById('eBody').children].map((x) => +getComputedStyle(x).opacity)), cur: S.cur.id }; })); }
     ok(seen.every((s) => s.m.every((v) => !v || v === 'none')), 'Maske: ' + JSON.stringify(seen));
-    ok(seen.some((s) => s.o < 1), 'keine Überblendung: ' + JSON.stringify(seen));
+    ok(seen.some((s) => s.t < 1), 'keine Überblendung des Textes: ' + JSON.stringify(seen));
+    ok(seen.every((s) => s.o === 1), 'Blatt blendet mit aus (soll stehen bleiben): ' + JSON.stringify(seen));
     await page.waitForTimeout(1000);
     ok(await page.evaluate(() => S.cur.id === 'k2' && +getComputedStyle(document.getElementById('entryInner')).opacity === 1), 'Ende');
   }, ['Mac'], null, { motion: true });

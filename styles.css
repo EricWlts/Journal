@@ -1520,3 +1520,26 @@ html.night #introBg .a{display:none}
 /* Zählzeile „3/31 Tage“ ⇄ „nächsten Monat“: an Ort und Stelle überblenden, 0,35 s, kein Weg (nur während des Monatswechsels, .mxf) */
 :is(#weekStat,#scStat).mxf :is(.count,.lbl,.away){transition:opacity .35s var(--ease);transition-delay:0s}
 :is(#weekStat,#scStat).mxf .away{transform:none}
+
+/* ===== B3 · Eintrag wechseln am Mac in einem Zug (02.12.2026, bewegung-3, js/save.js deskFade/deskPick) =====
+   Erics Prototyp-Werte (× 1,35), bewusst außerhalb von --t1…--t4: Fläche/Ring/Zählwerk 0,74 s --sheet (WAAPI), Kartentext hell 0,38 s ab 0,135 s, zurück 0,16 s. */
+.dn b{font-weight:inherit}
+@media (min-width:960px){
+  /* Tageszahl: je Ziffer ein Fach; die Hülle reicht .2em über und unter die Zeile (Ziffern liegen im deckenden Teil der Maske) und gleicht das per Rand aus */
+  .entry .edate .dn{display:flex;position:relative;margin-top:-.2em;margin-bottom:-.2em}
+  .entry .edate .dn .dg{display:block;position:relative;overflow-y:clip}
+  .entry .edate .dn b{display:block;padding:.2em 0;white-space:pre}
+  .entry .edate .dn b.o{position:absolute;top:0}
+  .entry .edate .dn.roll{-webkit-mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent);mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent)}
+  /* Liste: eine dunkle Fläche gleitet hinter den Kartentexten; Karten auf ihrem Weg geben ihre eigene Ebene auf (content-visibility), damit die Texte darüber liegen */
+  #home > #list{isolation:isolate}
+  #list .row > span{z-index:1}
+  #list .row.plv{content-visibility:visible}
+  #list .rplate{position:absolute;z-index:0;border-radius:10px;pointer-events:none}
+  #list .row.plt,#list .row.plo{transition:none}
+  #list .row.plt{background:var(--card) !important} /* bis die Fläche ankommt, bleibt die Karte wie sie ist; die Fläche liegt darüber */
+  #list .row.plt :is(.n,.ex,.wd,.mt,.tm){transition:color .38s var(--ease) .135s}
+  #list .row.plo :is(.n,.ex,.wd,.mt,.tm){transition:color var(--t1) var(--ease)}
+  /* Kalender: der Ring der neuen Auswahl gleitet (WAAPI auf ::before), der alte verschwindet im selben Bild */
+  .sidecal :is(.rgl,.rgo) .dot::before{transition:none}
+}

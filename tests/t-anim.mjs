@@ -8,6 +8,7 @@ export default (test, h) => {
     [/\.app::before/, 'Schreibmodus: Verdunklung 1,3 s'],
     [/\.ptr\.spin svg/, 'Dauerschleife des Ladekreisels (infinite)'],
     [/\.mxf/, 'Monat wechseln (bewegung-1): Zählzeile überblendet 0,35 s an Ort und Stelle – Erics abgenommener Prototyp-Wert (×1,25), bewusst außerhalb von --t1…--t4'],
+    [/\.row\.plt\b/, 'Eintrag wechseln (bewegung-3, Mac): Text der neuen Karte wird in 0,38 s ab 0,135 s hell, während die Fläche (0,74 s) darunter ankommt – Erics abgenommene Prototyp-Werte (× 1,35), bewusst außerhalb von --t1…--t4'],
     [/\.ecaret/, 'Schreibmarke (Mac): weiches Blinken 1,15 s (Dauerschleife), Mitgleiten in der Zeile 70 ms – schneller als --t1, sonst hinkt sie dem Tippen nach'],
   ];
   const LAYOUT_OK = [

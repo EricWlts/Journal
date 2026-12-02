@@ -6,7 +6,8 @@ async function renderEntry(dir) {
   const e = S.cur; const c = new Date(e.created), d = e.date ? parseKey(e.date) : c; // Tag nach `date` (4-Uhr-Grenze), Uhrzeit echt
   $('eWd').textContent = WDLONG[d.getDay()];
   $('eDt').textContent = d.getDate() + '. ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
-  $('eDn').textContent = d.getDate(); $('eDtm').textContent = MONTHS[d.getMonth()] + (isDesktop() ? '\n' : ' ') + d.getFullYear() + ' · ' + pad(c.getHours()) + ':' + pad(c.getMinutes()); // Mac: Randspalte, bewusst zwei Zeilen
+  if (isDesktop()) { dnSet(String(d.getDate())); dtmSet(MONTHS[d.getMonth()], String(d.getFullYear()), pad(c.getHours()) + ':' + pad(c.getMinutes())); } // Mac: Randspalte – Tageszahl in Fächern (Zählwerk), Monat/Jahr/Uhrzeit einzeln (bewusst zwei Zeilen)
+  else { const n = $('eDn'); n.textContent = d.getDate(); delete n.dataset.n; $('eDtm').textContent = MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ' · ' + pad(c.getHours()) + ':' + pad(c.getMinutes()); }
   syncTrash(); saveMark(null);
   setBody(fullOf(e));
   writeAids();
@@ -18,7 +19,7 @@ async function renderEntry(dir) {
     const img = new Image(); img.src = url; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; ph.appendChild(img);
   }
   const inner = $('entryInner'); inner.classList.remove('in-l', 'in-r'); void inner.offsetWidth;
-  if (dir) inner.classList.add(dir < 0 ? 'in-l' : 'in-r');
+  if (dir && !isDesktop()) inner.classList.add(dir < 0 ? 'in-l' : 'in-r'); // Mac: nichts bewegt sich beim Wechseln (bewegung-3)
   $('entry').scrollTop = 0; if (S.holdTop) S.holdTop(); // bleibt oben, auch wenn der Browser gleich zur Schreibmarke scrollen will
   if (isDesktop()) { const d0 = parseKey(e.date);
     updateSideSel(); markCurrentRow(); scrollListTo(e.id, !dir);

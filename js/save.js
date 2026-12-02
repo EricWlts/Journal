@@ -184,29 +184,206 @@ function adjacent(dir) { // dir -1 = older, +1 = newer
   return false;
 }
 
-/* Mac: Wechsel – der alte Inhalt blendet kurz aus, der neue kommt ohne Maske per Deckkraft (0,55s) und 6px Setzen (0,82s, --sheet) */
-function deskFade(open, id) {
-  const top = S.stack[S.stack.length - 1];
-  if (!isDesktop() || top !== 'entry') { open(); return; }
-  if (S.cur && (S.cur.id || 'draft' + S.cur.date) === id) return; // schon offen
-  const el = $('entryInner'), rm = matchMedia('(prefers-reduced-motion: reduce)').matches, cs = getComputedStyle(document.documentElement);
-  const sheet = cs.getPropertyValue('--sheet').trim(), ease = cs.getPropertyValue('--ease').trim(), t1 = parseFloat(cs.getPropertyValue('--t1')) * 1000 || 160;
-  clearTimeout(deskFade.t); el.getAnimations().forEach((a) => a.cancel());
-  const enter = () => {
-    if (rm) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: t1, easing: ease }); return; }
-    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 550, easing: ease });
-    el.animate([{ transform: 'translate3d(0,6px,0)' }, { transform: 'translate3d(0,0,0)' }], { duration: 820, easing: sheet });
+/* bewegung-3 · Mac: Eintrag wechseln in einem Zug (Erics Prototyp-Werte, Grundwerte × 1,35 – bewusst außerhalb von --t1…--t4).
+   Im Klick: dunkle Fläche gleitet zur neuen Karte, Ring gleitet im Kalender (nur gleiche Reihe), Tageszahl rollt als Zählwerk – alles 0,74 s --sheet.
+   Text wechselt an Ort und Stelle: alt 0,16 s aus (ease-in), Tausch, neu 0,38 s ein ab 0,15 s (letzter Teil 0,20 s). Was gleich bleibt
+   (Anrede, Wochentag, Monat, Jahr, Uhrzeit), wird weder aus- noch eingeblendet. Das Blatt selbst steht. Nur transform/opacity (+ Farbe der Kartentexte).
+   Im Klick erst alles messen (prep), dann alles schreiben (commit) – ein Layout, kein erzwungener Stil zwischendurch. */
+const SWD = 740, SWO = 160, SWI = 380;
+const SW = { timer: 0, open: null, t0: 0, target: null, outs: new Set(), ease: '', sheet: '' };
+const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const ty = (el, pseudo) => { const m = getComputedStyle(el, pseudo || null).transform; if (!m || m === 'none') return [0, 0]; const v = m.match(/-?[\d.e]+/g).map(Number); return v.length === 6 ? [v[4], v[5]] : [v[12], v[13]]; }; // [x, y] der aktuellen Verschiebung (auch mitten in einer Animation)
+function deskNext(id) { // welcher Eintrag nach dem Wechsel offen ist (für Richtung, Zählwerk und „was gleich bleibt“)
+  if (!id) return null;
+  const e = S.entries.find((x) => x.id === id); if (e) return e;
+  if (/^draft/.test(id)) { const k = id.slice(5), l = S.byDate.get(k); return l && l.length ? l[0] : { date: k, created: new Date().toISOString(), title: '', text: '' }; }
+  if (/^new/.test(id)) return { date: keyOf(today()), created: new Date().toISOString(), title: '', text: '' };
+  return null;
+}
+const ordKey = (e) => (e.date || '') + '|' + String(new Date(e.created || 0).getTime() || 0).padStart(15, '0');
+const dirOf = (a, b) => (!a || !b ? 1 : ordKey(b) < ordKey(a) ? 1 : -1); // +1 = der neue steht weiter unten (älter)
+function partsOf(e) {
+  const c = new Date(e.created || Date.now()), d = e.date ? parseKey(e.date) : c;
+  return { wd: WDLONG[d.getDay()], mo: MONTHS[d.getMonth()], yr: String(d.getFullYear()), ti: pad(c.getHours()) + ':' + pad(c.getMinutes()), dn: String(d.getDate()), first: fullOf(e).split('\n')[0].replace(/\u2028/g, '') };
+}
+/* Tageszahl (Mac): je Ziffer ein Fach; geänderte Stellen rollen gleichzeitig hinaus und herein (ohne Deckkraft) */
+function dnSet(txt) {
+  const el = $('eDn'); if (el.dataset.n === txt && el.querySelector('.dg')) return;
+  clearTimeout(dnTidy.t); el.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+  el.innerHTML = txt.split('').map((c) => '<span class="dg"><b>' + c + '</b></span>').join(''); el.dataset.n = txt;
+  el.classList.remove('roll'); el.style.minWidth = '';
+}
+function dnTidy() { const el = $('eDn'); el.querySelectorAll('b.o').forEach((b) => { b.getAnimations().forEach((a) => a.cancel()); b.remove(); }); el.querySelectorAll('.dg > b').forEach((b) => b.getAnimations().forEach((a) => a.cancel())); el.classList.remove('roll'); el.style.minWidth = ''; }
+function dnPrep(txt, d) {
+  const el = $('eDn'), cur = el.dataset.n || '';
+  if (cur === txt) return null;
+  if (!el.querySelector('.dg') || !el.getClientRects().length) return () => dnSet(txt);
+  let pre = 0; while (pre < cur.length && pre < txt.length && cur[pre] === txt[pre]) pre++; // gleiche Stellen von links (gleiche Lage) bleiben stehen
+  const box = el.getBoundingClientRect(), slots = [...el.querySelectorAll(':scope > .dg')], mw = Math.max(box.width, parseFloat(el.style.minWidth) || 0);
+  const H = slots.length ? slots[0].offsetHeight : 0;
+  const leave = slots.map((s, i) => { const b = s.querySelector(':scope > b'); return i < pre || !b ? null : { b, i, x: s.getBoundingClientRect().left - box.left, y: ty(b)[1] }; });
+  const copies = [...el.querySelectorAll(':scope > b.o')].map((b) => ({ b, i: +b.dataset.i, c: b.textContent, y: ty(b)[1] })); // Ziffern, die gerade hinausrollen
+  return () => {
+    el.style.minWidth = mw + 'px'; el.classList.add('roll'); // Maske reicht über alte und neue Breite
+    // Schnell hintereinander: was auf der Seite liegt, von der die neuen Ziffern kommen, darf ihnen nicht entgegenlaufen –
+    // dieselbe Ziffer an derselben Stelle kehrt um (A → B → A rollt zurück), andere verschwinden dort, wo sie schon fast draußen sind
+    const back = new Map();
+    for (const o of copies) if (d * o.y > 0) { if (o.i >= pre && o.c === txt[o.i] && !back.has(o.i)) back.set(o.i, o); else { o.b.getAnimations().forEach((a) => a.cancel()); o.b.remove(); } }
+    const start = new Map(); // Startlage der neuen Ziffer je Fach: mindestens eine Fachhöhe hinter der Ziffer, die vor ihr hinausrollt
+    for (const o of leave) { if (!o) continue; const { b } = o;
+      b.getAnimations().forEach((a) => a.cancel()); b.classList.add('o'); b.dataset.i = o.i; b.style.left = o.x + 'px'; el.appendChild(b); // alte Ziffer: bleibt an ihrer Stelle und rollt hinaus
+      const a = b.animate([{ transform: 'translateY(' + o.y + 'px)' }, { transform: 'translateY(' + (-d * 100) + '%)' }], { duration: SWD, easing: SW.sheet, fill: 'forwards' });
+      a.onfinish = () => { a.cancel(); b.remove(); };
+      if (d * o.y > 0) start.set(o.i, o.y + d * H); }
+    const first = el.querySelector(':scope > b.o');
+    for (let i = pre; i < txt.length; i++) {
+      let s = slots[i]; if (!s) { s = document.createElement('span'); s.className = 'dg'; el.insertBefore(s, first); }
+      const r = back.get(i); let b, from;
+      if (r) { b = r.b; b.getAnimations().forEach((a) => a.cancel()); b.classList.remove('o'); b.style.left = ''; delete b.dataset.i; from = 'translateY(' + r.y + 'px)'; }
+      else { b = document.createElement('b'); b.textContent = txt[i]; from = start.has(i) ? 'translateY(' + start.get(i) + 'px)' : 'translateY(' + (d * 100) + '%)'; }
+      s.appendChild(b);
+      const a = b.animate([{ transform: from }, { transform: 'none' }], { duration: SWD, easing: SW.sheet }); a.onfinish = () => a.cancel();
+    }
+    slots.slice(txt.length).forEach((s) => s.remove());
+    el.dataset.n = txt; clearTimeout(dnTidy.t); dnTidy.t = setTimeout(dnTidy, SWD + 60);
   };
-  if (rm) { open(); enter(); return; }
-  const out = el.animate([{ opacity: +getComputedStyle(el).opacity || 1 }, { opacity: 0 }], { duration: 160, easing: 'cubic-bezier(0.4, 0, 0.6, 1)', fill: 'forwards' });
-  out.onfinish = () => { open(); out.cancel(); enter(); };
+}
+function dtmSet(mo, yr, ti) { // Mac: „November\n2026 · 21:40“ in drei Teilen, damit Gleiches stehen bleibt
+  const el = $('eDtm'); if (!el.querySelector('.mo')) el.innerHTML = '<span class="mo"></span>\n<span class="yr"></span> · <span class="ti"></span>';
+  for (const [c, v] of [['mo', mo], ['yr', yr], ['ti', ti]]) { const s = el.querySelector('.' + c); if (s.textContent !== v) s.textContent = v; }
+}
+/* Dunkle Auswahl in der Liste: eine Fläche gleitet von Karte zu Karte (nur gleich hohe Karten, keine Folgekarte desselben Tages) */
+const PL = { el: null, base: 0, row: null, t: 0, path: new Set() };
+function plateEnd() {
+  clearTimeout(PL.t); const R = PL.row;
+  if (R && R.classList.contains('plt')) { R.style.transition = 'none'; R.classList.remove('plt'); void getComputedStyle(R).backgroundColor; R.style.transition = ''; } // die Karte übernimmt die Fläche im selben Bild
+  if (PL.el) { PL.el.getAnimations().forEach((a) => a.cancel()); PL.el.remove(); }
+  document.querySelectorAll('#list .row.plo, #list .row.plt').forEach((r) => r.classList.remove('plo', 'plt'));
+  PL.path.forEach((r) => r.classList.remove('plv')); PL.path.clear();
+  PL.el = null; PL.row = null;
+}
+function rowPrep(next, anim) {
+  const L = $('list'); if (!L) return null;
+  const R0 = L.querySelector('.row.is-current'), R1 = next && next.id ? L.querySelector('.row[data-id="' + CSS.escape(next.id) + '"]') : null;
+  if (R0 === R1 && R0) return null;
+  const live = !!(PL.el && PL.el.isConnected && PL.row === R0);
+  const jump = () => { if (PL.el) plateEnd(); document.querySelectorAll('.row.is-current').forEach((r) => r.classList.remove('is-current')); if (R1) R1.classList.add('is-current'); }; // wie bisher: Auswahl springt
+  if (!(anim && R0 && R1) || R0.classList.contains('cont') || R1.classList.contains('cont') || Math.abs(R0.offsetHeight - R1.offsetHeight) > 0.5) return jump;
+  const rows = [...L.querySelectorAll('.row')], i0 = rows.indexOf(R0), i1 = rows.indexOf(R1);
+  if (Math.abs(i1 - i0) > 40) return jump;
+  const Lr = L.getBoundingClientRect(), top = (r) => r.getBoundingClientRect().top - Lr.top - L.clientTop + L.scrollTop;
+  const y1 = top(R1), y0 = live ? PL.base + ty(PL.el)[1] : top(R0);
+  const geo = live ? null : { left: (R0.getBoundingClientRect().left - Lr.left - L.clientLeft) + 'px', width: R0.offsetWidth + 'px', height: R0.offsetHeight + 'px', background: getComputedStyle(R0).backgroundColor };
+  return () => {
+    if (!live) { if (PL.el) plateEnd(); const p = document.createElement('i'); p.className = 'rplate'; p.setAttribute('aria-hidden', 'true');
+      PL.base = y0; Object.assign(p.style, geo, { top: y0 + 'px' }); L.appendChild(p); PL.el = p; }
+    else PL.el.getAnimations().forEach((a) => a.cancel());
+    for (let i = Math.min(i0, i1); i <= Math.max(i0, i1); i++) if (!PL.path.has(rows[i])) { rows[i].classList.add('plv'); PL.path.add(rows[i]); } // Karten auf dem Weg: Texte liegen über der Fläche
+    R0.classList.remove('is-current', 'plt'); R0.classList.add('plo');
+    R1.classList.remove('plo'); R1.classList.add('is-current', 'plt'); PL.row = R1;
+    PL.el.style.transform = 'translateY(' + (y1 - PL.base) + 'px)';
+    const a = PL.el.animate([{ transform: 'translateY(' + (y0 - PL.base) + 'px)' }, { transform: 'translateY(' + (y1 - PL.base) + 'px)' }], { duration: SWD, easing: SW.sheet }); a.onfinish = () => a.cancel();
+    clearTimeout(PL.t); PL.t = setTimeout(plateEnd, SWD + 30);
+  };
+}
+/* Ring im Kalender: gleitet nur in derselben Reihe (Woche fast immer), sonst wie bisher je Tag aus/ein; der kupferne Heute-Ring bewegt sich nie */
+function dayPrep(next, anim) {
+  const tr = $('sctrack'); if (!tr || !next || !next.date) return null;
+  const k = next.date, all = tr.querySelectorAll('.cell, .wday'), vis = tr.children[1];
+  if (![...all].some((c) => c.dataset.key === k)) return null; // anderer Zeitraum: renderEntry blättert (Daumenkino/Welle) wie bisher
+  const C0 = vis && vis.querySelector('.is-sel'), C1 = vis && vis.querySelector('[data-key="' + k + '"]');
+  if (C0 === C1 && C0) return null;
+  const flying = tr.querySelector('.rgl'), d0 = C0 && C0.querySelector('.dot'), d1 = C1 && C1.querySelector('.dot');
+  const can = anim && d0 && d1 && S.side.mode !== 'year' && !C0.classList.contains('is-now') && !C1.classList.contains('is-now');
+  const r0 = can && d0.getBoundingClientRect(), r1 = can && d1.getBoundingClientRect();
+  const glide = can && Math.abs(r0.top - r1.top) < 2; // gleiche Reihe
+  const dx = glide ? r0.left + (C0.classList.contains('rgl') ? ty(d0, '::before')[0] : 0) - r1.left : 0;
+  return () => {
+    clearTimeout(dayPrep.t);
+    if (flying) { flying.querySelector('.dot').getAnimations({ subtree: true }).forEach((a) => a.cancel()); flying.classList.remove('rgl'); flying.classList.add('rgo'); } // Ring im Flug verschwindet an seiner Stelle, nicht am Start
+    if (!glide) { all.forEach((c) => c.classList.toggle('is-sel', c.dataset.key === k)); dayPrep.t = setTimeout(() => tr.querySelectorAll('.rgo').forEach((c) => c.classList.remove('rgo')), 40); return; }
+    C0.classList.add('rgo'); C1.classList.add('rgl');
+    all.forEach((c) => c.classList.toggle('is-sel', c.dataset.key === k));
+    const a = d1.animate([{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }], { duration: SWD, easing: SW.sheet, pseudoElement: '::before' }); a.onfinish = () => a.cancel();
+    dayPrep.t = setTimeout(() => tr.querySelectorAll('.rgl, .rgo').forEach((c) => c.classList.remove('rgl', 'rgo')), SWD + 30);
+  };
+}
+function deskPick(next, d, anim) { // Rückmeldung im selben Bild wie der Klick: erst messen, dann schreiben
+  if (!SW.sheet) { SW.sheet = cssVar('--sheet'); SW.ease = cssVar('--ease'); }
+  const w = [rowPrep(next, anim), dayPrep(next, anim), anim && next ? dnPrep(partsOf(next).dn, d) : null];
+  return () => w.forEach((f) => f && f());
+}
+/* Teile des Blatts, die aus- und eingeblendet werden */
+function swParts() {
+  const m = $('eDtm'), b = $('eBody');
+  const t = [['wd', $('eWd')], ['mo', m.querySelector('.mo')], ['yr', m.querySelector('.yr')], ['ti', m.querySelector('.ti')]].filter((x) => x[1]);
+  const lines = b.classList.contains('mt') ? [b] : [...b.children];
+  return { t, lines, imp: $('eImp'), ph: $('ePhotos') };
+}
+const opa = (el) => (el._swo || el._swi ? +getComputedStyle(el).opacity : 1); // nur Teile in Bewegung nachmessen
+function swOut(el, o) {
+  if (el._swo) return false;
+  if (el._swi) { el._swi.cancel(); el._swi = null; }
+  el._swo = el.animate([{ opacity: o }, { opacity: 0 }], { duration: SWO * Math.max(o, 0.3), easing: 'ease-in', fill: 'forwards' }); SW.outs.add(el); return true;
+}
+function swIn(el, delay, from) {
+  if (el._swo) { el._swo.cancel(); el._swo = null; SW.outs.delete(el); }
+  if (el._swi) el._swi.cancel();
+  const a = el.animate([{ opacity: from == null ? 0 : from }, { opacity: 1 }], { duration: SWI, delay, easing: SW.ease, fill: 'backwards' });
+  el._swi = a; a.onfinish = () => { a.cancel(); if (el._swi === a) el._swi = null; };
+}
+function swSwap() {
+  SW.timer = 0; const open = SW.open; SW.open = null; if (!open) return;
+  const P = swParts(), was = {}; P.t.forEach(([k, el]) => { was[k] = { txt: el.textContent, out: !!el._swo }; });
+  const f = P.lines[0], keep = f && f !== $('eBody') && !f._swo ? f.textContent : null; // Anrede, die stehen geblieben ist
+  open(); // Inhalt tauschen (renderEntry)
+  SW.outs.forEach((el) => { if (el._swo) { el._swo.cancel(); el._swo = null; } }); SW.outs.clear();
+  const Q = swParts(), t = performance.now() - SW.t0;
+  Q.t.forEach(([k, el]) => { const w = was[k]; if (!w || w.out || w.txt !== el.textContent) swIn(el, 150 - t); });
+  Q.lines.forEach((ln, i) => { if (i === 0 && keep !== null && ln !== $('eBody') && ln.textContent === keep) return; swIn(ln, (i < 2 ? 150 : 200) - t); });
+  if (!Q.imp.hidden) swIn(Q.imp, 150 - t);
+  swIn(Q.ph, 200 - t);
+}
+function swDrop() { clearTimeout(SW.timer); SW.timer = 0; SW.open = null; SW.outs.forEach((x) => { if (x._swo) { x._swo.cancel(); x._swo = null; } }); SW.outs.clear(); }
+function deskFade(open, id, next) {
+  const top = S.stack[S.stack.length - 1];
+  if (next === undefined) next = deskNext(id);
+  if (!isDesktop() || top !== 'entry') { if (isDesktop()) { swDrop(); deskPick(next, 1, false)(); } open(); return; }
+  const curId = S.cur && (S.cur.id || 'draft' + S.cur.date);
+  const el = $('entryInner'), rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (rm) { // reduzierte Bewegung: wie bisher kurz überblenden, keine Wege, kein Zählwerk
+    if (curId === id && !SW.timer) return;
+    swDrop(); deskPick(next, 1, false)(); open();
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: parseFloat(cssVar('--t1')) * 1000 || 160, easing: cssVar('--ease') }); return;
+  }
+  const from = SW.timer && SW.target ? SW.target : S.cur;
+  if (curId === id) { // schon offen – oder während der Ausblende zurück zum offenen Eintrag: zurückholen
+    if (!SW.timer) return;
+    clearTimeout(SW.timer); SW.timer = 0; SW.open = null;
+    const pick = deskPick(S.cur, dirOf(from, S.cur), true), back = [...SW.outs].map((x) => [x, +getComputedStyle(x).opacity]);
+    pick(); SW.target = S.cur; back.forEach(([x, o]) => swIn(x, 0, o)); SW.outs.clear(); return;
+  }
+  // messen …
+  const pick = deskPick(next, dirOf(from, next), true), want = next ? partsOf(next) : null, P = swParts(), plan = [];
+  P.t.forEach(([k, x]) => plan.push([x, !(want && x.textContent === want[k]), opa(x)]));
+  P.lines.forEach((ln, i) => plan.push([ln, !(i === 0 && want && want.first && ln !== $('eBody') && ln.textContent === want.first), opa(ln)])); // gleiche Anrede bleibt stehen
+  if (!P.imp.hidden) plan.push([P.imp, true, +getComputedStyle(P.imp).opacity]); // Impuls kann nach dem Losschreiben gedämpft stehen (.wr)
+  if (P.ph.childElementCount) plan.push([P.ph, true, opa(P.ph)]);
+  // … dann schreiben: Fläche, Ring, Zählwerk im selben Bild wie der Klick, Text blendet aus
+  pick(); SW.target = next; SW.t0 = performance.now(); SW.open = open;
+  let started = false;
+  for (const [x, out, o] of plan) { if (out) { if (swOut(x, o)) started = true; } else if (x._swo) swIn(x, 0, o); }
+  if (started || !SW.timer) { clearTimeout(SW.timer); SW.timer = setTimeout(swSwap, SWO); }
 }
 function switchEntry(dir) { // mit kurzer Ausblende, dann blendet der neue Eintrag von der anderen Seite ein
   const el = $('entryInner');
   if (!adjacentOf(dir)) { el.style.transition = 'transform .28s var(--sheet), opacity .28s var(--sheet)'; el.style.transform = ''; el.style.opacity = ''; setTimeout(() => { el.style.transition = ''; }, 340); return false; }
   if (typing()) document.activeElement.blur();
   if (isDesktop()) { // Mac: dieselbe Überblendung wie beim Klick auf eine Karte
-    deskFade(() => { el.style.transition = 'none'; el.style.transform = ''; el.style.opacity = ''; adjacent(dir); requestAnimationFrame(() => { el.style.transition = ''; }); }, 'sw' + Date.now()); return true;
+    const c = S.cur, base = SW.timer && SW.target && SW.target.id ? SW.target : c; S.cur = base; const n = adjacentOf(dir); S.cur = c; // schnell hintereinander: vom Ziel aus weiter, nicht vom noch offenen Eintrag
+    if (!n) return false;
+    if (el.style.transform || el.style.opacity) { el.style.transition = 'transform .28s var(--sheet), opacity .28s var(--sheet)'; el.style.transform = ''; el.style.opacity = ''; clearTimeout(switchEntry.t); switchEntry.t = setTimeout(() => { el.style.transition = ''; }, 340); } // Trackpad: das mitgezogene Blatt gleitet zurück, der Text wechselt an Ort und Stelle
+    deskFade(() => { saveCur(true); openEntry(n, dir < 0 ? -1 : 1); }, n.id || 'sw' + Date.now(), n); return true;
   }
   el.style.transition = 'transform .16s cubic-bezier(0.4, 0, 1, 1), opacity .16s linear';
   el.style.transform = 'translate3d(' + (dir > 0 ? -72 : 72) + 'px,0,0)'; el.style.opacity = '0';

@@ -209,7 +209,7 @@ document.addEventListener('click', (ev) => {
   else if (a === 'day' && b.closest('#weektrack')) hmPick(b.dataset.key); // Startseite iPhone: erst wählen, zweites Tippen öffnet
   else if (a === 'day') { // im Monatskalender (iPhone): erst Vorschau, zweites Tippen öffnet
     const k = b.dataset.key;
-    if (b.closest('#sctrack')) document.querySelectorAll('#sctrack .cell, #sctrack .wday').forEach((c) => c.classList.toggle('is-sel', c.dataset.key === k)); // Ring sofort beim Klick, nicht erst nach dem Überblenden
+    // Mac: Ring antwortet sofort im Klick – deskFade (deskPick) setzt ihn bzw. lässt ihn in derselben Reihe gleiten
     if (b.closest('#caltrack') && S.cal.sel !== k) selectCalDay(k); else deskFade(() => openDay(k), (S.byDate.get(k) || [{}])[0].id || 'draft' + k);
   }
   else if (a === 'setlight') { S.light = b.dataset.light; try { localStorage.setItem('journal.light', S.light); } catch (e) {} applyLight(); }
@@ -228,7 +228,7 @@ document.addEventListener('click', (ev) => {
   else if (a === 'open') {
     S.navList = (S.dsearch && b.closest('#list') && S.deskHits) ? S.deskHits : null; const id = b.dataset.id;
         if (!isDesktop() && b.matches('#list .row')) { if (SF.on) sfEnd(); if (sfOpen(b, id)) return; }
-    if (isDesktop() && b.matches('#list .row') && !(S.cur && S.cur.id === id)) { document.querySelectorAll('#list .row.is-current').forEach((r) => r.classList.remove('is-current')); b.classList.add('is-current'); const e = S.entries.find((x) => x.id === id); if (e && document.querySelector('#sctrack [data-key="' + e.date + '"]')) document.querySelectorAll('#sctrack .cell, #sctrack .wday').forEach((c) => c.classList.toggle('is-sel', c.dataset.key === e.date)); } // Mac: Karte und Ring im Kalender antworten sofort (vorher erst nach der Ausblende des Blatts, 0,16 s)
+    // Mac: Karte und Ring im Kalender antworten sofort im Klick – deskFade (deskPick): Fläche gleitet, Ring gleitet in derselben Reihe
     deskFade(() => { openEntryById(id); caretEnd(); }, id);
   }
   else if (a === 'today') {
