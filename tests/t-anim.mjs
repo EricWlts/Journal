@@ -7,6 +7,7 @@ export default (test, h) => {
     [/^#entry\.view$/, 'Mac-Blatt: Schatten-Rückweg 1,2 s gehört zum Schreibmodus'],
     [/\.app::before/, 'Schreibmodus: Verdunklung 1,3 s'],
     [/\.ptr\.spin svg/, 'Dauerschleife des Ladekreisels (infinite)'],
+    [/\.mxf/, 'Monat wechseln (bewegung-1): Zählzeile überblendet 0,35 s an Ort und Stelle – Erics abgenommener Prototyp-Wert (×1,25), bewusst außerhalb von --t1…--t4'],
     [/\.ecaret/, 'Schreibmarke (Mac): weiches Blinken 1,15 s (Dauerschleife), Mitgleiten in der Zeile 70 ms – schneller als --t1, sonst hinkt sie dem Tippen nach'],
   ];
   const LAYOUT_OK = [

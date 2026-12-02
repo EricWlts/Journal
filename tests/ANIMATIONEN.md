@@ -61,7 +61,7 @@ Zeilen gelten für styles.css (css) bzw. js/ (js); gleichartige Zeilen sind zusa
 | css:1189-1195, 1160 | .lp-menu, .row.lp-press | dito | t1-t3 | opacity, transform | ok |
 | css:1216-1224 | prefers-reduced-motion | – | t1 | Überblendung | bleibt |
 | js/core.js:99-102 | Ziffernrollen (WAAPI) | Zahlenwechsel | 550/280 | transform, opacity, filter(1.5px) | stehen (filter): einzelne Ziffern (≈ 20×30 px), 1,5 px Unschärfe nur im Flug, Zählwerk; ohne sie wirkt das Rollen hart |
-| js/side.js:39-70, 74-79 | animTitle/wipe (Monatstitel Wischblende) | Monat/Jahr wechseln | aus 160 ms, ein 480 ms (war 240/280 + 680/550) | maskPosition (Paint), transform, filter(1.5px) | stehen: ein Wort in 64 px Serif, Maske per mask-position ist die Wischkante (Laufrichtung wie die Tage-Welle), transform/opacity allein kann sie nicht zeichnen; Dauer gekürzt, damit Titel ≤ t4 endet. Titel-filter vorher fälschlich „ok“ |
+| js/side.js:39-70, 74-79 | animTitle/wipe (Monatstitel Wischblende) | Woche/Jahr wechseln (Monat wechseln: rollTitle, siehe B1) | aus 160 ms, ein 480 ms (war 240/280 + 680/550) | maskPosition (Paint), transform, filter(1.5px) | stehen: ein Wort in 64 px Serif, Maske per mask-position ist die Wischkante (Laufrichtung wie die Tage-Welle), transform/opacity allein kann sie nicht zeichnen; Dauer gekürzt, damit Titel ≤ t4 endet. Titel-filter vorher fälschlich „ok“ |
 | js/home.js:213-240 | yMonthShow/yMonthLink (Jahreslinie) | Monat wechseln, Scrollen | t4 / ohne Übergang | transform, opacity | ok: über eine Jahresgrenze Überblendung am alten/neuen Platz statt Quergleiten (.ymx Kopie, .ymj, --mo) |
 | js/gestures.js:79-157, 365-371 | Wisch-Loslassen | Finger loslassen | geschwindigkeitsabhängig 160-420 ms; feste Werte .28 | transform | ok: Dauer folgt dem Finger |
 | js/gestures.js:226-299 | Gedrückt halten | Halten | CSS | top/left/width/height nur Ruhelage, transform animiert | umgestellt |
@@ -118,3 +118,16 @@ Farbwechsel (Karten-Auswahl, Pfeilfarbe, Löschen-Fläche) bewegen nichts und se
 | Blatt öffnet wie eine Seite | Mac | ~1 s | transform (rotateY, Scharnier links), opacity | 9/10 |
 | Hintergrund dunkel → Bernstein → Papier | beide | 1,8–2,1 s | opacity eigener Ebenen | 9/10; Nacht ohne Bernstein |
 Alles Web Animations auf dem Kompositor → im Energiesparmodus (Safari iPhone/Mac) und in Chrome gleich flüssig. Reduzierte Bewegung: ruhige Bühne, nach 1,4 s 0,45 s Überblendung.
+
+## B1 · Monat wechseln als laufende Welle (02.12.2026, v130, Auftrag bewegung-1)
+Erics abgenommene Prototyp-Werte (Grundwerte × 1,25) – bewusst außerhalb von --t1…--t4. Gilt für iPhone (offener Monat, `hmMove` mit `col=false`, auch nach dem Wischen und über `hmFollow`) und Mac (Reiter „Monat“, `sideMove` bei Monat → Monat: Pfeile, Heute-Kapsel, letzte Seite des Daumenkinos). Woche, Jahr, Monat ⇄ Jahr, Monat aus/ein unverändert.
+| Teil | Ablauf | Dauer / Kurve | Eigenschaften | Bewertung |
+|---|---|---|---|---|
+| Tage (js/home.js hmMove, js/side.js sideMove) | Spalte für Spalte, i = 0…6 (weiter: Montag zuerst, zurück: Sonntag zuerst); alt: 0 → −d·10px + aus, Start i·45 ms; neu: d·14px → 0 + ein, Start 90 ms + i·45 ms | alt 0,20 s cubic-bezier(.4,0,1,1); neu 0,35 s --sheet; Ende ≈ 0,71 s (Bahn frei nach 720 ms) | WAAPI transform/opacity je `.dot` (Punkt und Ring reisen mit dem Tag) | 9/10: nie ein leeres Bild, 2–3 Spalten gleichzeitig im Übergang |
+| Monatswort (js/side.js rollTitle/rollBox) | altes Wort 0 → −d·52 % + aus, neues d·52 % → 0 + ein, beide sofort mit der ersten Spalte | alt 0,35 s cubic-bezier(.4,0,.6,1); neu 0,69 s --sheet | WAAPI transform/opacity; Hülle = das Wort selbst (`.rl`, ruhender clip-path statt overflow, damit die Grundlinie bleibt) | 9/10 |
+| Jahr | gleich: steht durch (kein Aus-/Einblenden); anders: nur geänderte Ziffern rollen (Fach `.rg`) wie das Wort; gleitet per translateX hinter das neue Wort (Breiten per offsetWidth vorher) | 0,69 s --sheet | transform/opacity | 9/10 |
+| Zählzeile „x/y Tage“ ⇄ „nächsten Monat“ (styles.css `.mxf`) | an Ort und Stelle überblenden, alte Zählung blendet mit ihrem Wert aus (kein Sprung auf „0“) | 0,35 s --ease | opacity | ok (Ausnahme in t-anim begründet) |
+Schnelles Blättern: Bahn bleibt per `trackBusy`/`queueShift` nacheinander; ein Rollen, das noch läuft, geht von seiner aktuellen Stelle weiter (hereinkommendes Wort geht ab seiner Lage hinaus, das Jahr gleitet ab seiner Lage weiter); andere Titel-Blenden schließen ein laufendes Rollen an seinem Ziel ab (`rollStop`). Reduzierte Bewegung: wie bisher (`slideTrack`, Titel ohne Weg).
+Behoben dabei: der Geist des alten Monats (iPhone) zeigte nur die Wochenzeile – sein `--p` kam aus `--ps` (1), weil er nicht mehr das 2. Feld ist; jetzt übernimmt er das `--p` des Felds.
+Prüfung: `tests/t-welle.mjs` (Spaltenversatz, Dauer/Kurve, Titel nie unter 30 % sichtbar, ≥ 10 Tage sichtbar je Bild, Jahr ohne Flackern, Ziffernzahl über die Jahresgrenze, keine Reste), `node tests/glitch.mjs "Monat wechseln"` (Ablauf „Titel mitten im Rollen umkehren“, Reste `.rl/.rn/.ro/.rg/.mxf`).
+

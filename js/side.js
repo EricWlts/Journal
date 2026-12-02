@@ -57,6 +57,7 @@ function animTitle(label, dir, vertical) { // Monat gleitet seitlich, Jahr rollt
   };
   for (const [el, txt, axis] of [[t, m2, 'x'], [y, y2, 'y']]) {
     if ((el.dataset.to || el.textContent) === txt) continue;
+    rollStop(el); // ein laufendes Rollen (Monat wechseln) an seinem Ziel abschließen, dann wie bisher weiter
     el.dataset.to = txt;
     if (still) { allA(el).forEach((a) => a.cancel()); unmask(el); el._ph = null; el.textContent = txt; continue; }
     const vert = vertical;
@@ -113,6 +114,54 @@ function unmask(el) { // Hülle wieder auflösen (Inhalt zurück ins Wort), alte
   const m = el.querySelector(':scope > .wm'); if (m) { const c = m.firstChild; m.remove(); if (c) while (c.firstChild) el.appendChild(c.firstChild); }
   for (const pre of ['webkitMask', 'mask']) { el.style[pre + 'Image'] = ''; el.style[pre + 'Size'] = ''; el.style[pre + 'Repeat'] = ''; }
 }
+/* bewegung-1 · Monat wechseln (iPhone hmMove, Mac sideMove): das Monatswort rollt senkrecht – das alte geht hinaus (−d·52 %, 0,35 s), das neue kommt
+   gleichzeitig herein (d·52 %, 0,69 s, --sheet), beide überlappen, der Titel ist nie leer. Das Jahr steht durch; ändert es sich, rollt nur die geänderte
+   Ziffer (eigenes Fach je Ziffer). Das Jahr gleitet per translateX hinter das neue Wort (Breiten per offsetWidth vorher gemessen, 0,69 s, --sheet).
+   Hülle: das Wort selbst (.rl, feste Zeilenhöhe, ruhender clip-path statt overflow – overflow würde die Grundlinie des Worts verschieben).
+   Nur transform/opacity per WAAPI mit festen Keyframes (Kompositor, auch im Energiesparmodus). Schnelles Blättern: das hereinkommende Wort geht von
+   seiner aktuellen Stelle hinaus, das Jahr gleitet von seiner aktuellen Stelle weiter. Am Ende steht wieder schlichter Text (rollTidy). */
+const ROLL = { out: 350, in: 690, eo: 'cubic-bezier(0.4, 0, 0.6, 1)', ei: 'cubic-bezier(0.32, 0.72, 0, 1)', k: 52 };
+const rollAnims = (el) => [el, ...el.querySelectorAll('*')].flatMap((e) => e.getAnimations());
+function rollBox(box, txt, d, tidy) { // box: Monatswort (.t) oder Ziffer-Fach (.rg); im Fach liegen das neue (.rn, im Fluss) und das alte Wort (.ro, darüber)
+  let cur = box.querySelector(':scope > .rn'), from = { transform: 'none', opacity: 1 };
+  if (cur) { const cs = getComputedStyle(cur); from = { transform: cs.transform, opacity: cs.opacity }; cur.getAnimations().forEach((a) => a.cancel()); } // mitten im Hereinrollen: von hier aus hinaus
+  else { cur = document.createElement('span'); cur.textContent = box.textContent; box.textContent = ''; box.appendChild(cur); }
+  cur.className = 'ro'; cur.setAttribute('aria-hidden', 'true');
+  const n = document.createElement('span'); n.className = 'rn'; n.textContent = txt; box.insertBefore(n, box.firstChild); box.classList.add('rl');
+  const Y = (v) => 'translate3d(0,' + v + '%,0)';
+  cur.animate([from, { transform: Y(-d * ROLL.k), opacity: 0 }], { duration: ROLL.out, easing: ROLL.eo, fill: 'forwards' }).finished.then(() => { cur.remove(); tidy(); }, () => {});
+  n.animate([{ transform: Y(d * ROLL.k), opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: ROLL.in, easing: ROLL.ei, fill: 'backwards' }).finished.then(tidy, () => {});
+}
+function rollTidy(el) { // alles gelandet: wieder schlichter Text (keine Fächer, keine Klassen)
+  if (!el.isConnected || rollAnims(el).some((a) => a.playState === 'running' || a.playState === 'pending')) return;
+  if (el.querySelector('.rn, .rg')) el.textContent = el.dataset.to; el.classList.remove('rl');
+}
+function rollStop(el) { // sofort abschließen (andere Titel-Blende, reduzierte Bewegung, Neuaufbau)
+  if (!el.classList.contains('rl') && !el.querySelector('.rn, .rg') && !el._gl) return;
+  if (el._gl) { el._gl.cancel(); el._gl = null; }
+  rollAnims(el).forEach((a) => a.cancel()); if (el.querySelector('.rn, .rg')) el.textContent = el.dataset.to; el.classList.remove('rl');
+}
+function rollTitle(label, dir) {
+  const h = $('homeTitle'), [m2, y2] = label.split('|'), t = h.querySelector('.t'), y = h.querySelector('.y');
+  if (!t || !y || !dir || S.flipping || matchMedia('(prefers-reduced-motion: reduce)').matches) { animTitle(label, dir); return; }
+  h.style.opacity = ''; h.style.transition = '';
+  const tm = t.dataset.to || t.textContent, ty = y.dataset.to || y.textContent; if (tm === m2 && ty === y2) return;
+  for (const el of [t, y]) if (el._ph || el.querySelector(':scope > .wm')) { rollAnims(el).forEach((a) => a.cancel()); unmask(el); el._ph = null; el.textContent = el.dataset.to || el.textContent; } // Wischblende (animTitle) an ihrem Ziel abschließen
+  const w0 = t.offsetWidth; let x0 = 0; // Jahr: jetzige Lage = Layout + laufendes Gleiten
+  if (y._gl) { x0 = new DOMMatrix(getComputedStyle(y).transform).m41 || 0; y._gl.cancel(); y._gl = null; }
+  const d = dir > 0 ? 1 : -1;
+  if (tm !== m2) { t.dataset.to = m2; rollBox(t, m2, d, () => rollTidy(t)); }
+  if (ty !== y2) {
+    y.dataset.to = y2;
+    let cells = [...y.querySelectorAll(':scope > .rg')];
+    if (cells.length !== ty.length) { y.textContent = ''; cells = [...ty].map((c) => { const s = document.createElement('span'); s.className = 'rg'; s.textContent = c; s.dataset.to = c; y.appendChild(s); return s; }); }
+    if (cells.length === y2.length) cells.forEach((c, i) => { if (c.dataset.to !== y2[i]) { c.dataset.to = y2[i]; rollBox(c, y2[i], d, () => rollTidy(y)); } });
+    else y.textContent = y2;
+  }
+  const dx = x0 + w0 - t.offsetWidth;
+  if (Math.abs(dx) > 0.5) { const g = y._gl = y.animate([{ transform: 'translate3d(' + dx.toFixed(1) + 'px,0,0)' }, { transform: 'none' }], { duration: ROLL.in, easing: ROLL.ei }); g.finished.then(() => { if (y._gl === g) y._gl = null; rollTidy(y); }, () => {}); }
+  placeStat();
+}
 function placeStat() { // „x/y Tage“ steht jetzt fest unter dem Kalender (wie am iPhone)
   return;
   const st = $('scStat'), bar = $('stickyTitle'), h = $('homeTitle');
@@ -141,7 +190,8 @@ function sidePanelHTML(st) { return st.mode === 'week' ? weekPanelHTML(st.w) : '
 function sideMove(dir, next, ms, after) {
   if (trackBusy) return;
   const target = Object.assign({}, S.side, next), tr = $('sctrack');
-  if (!S.dsearch && !S.listTitle) animTitle(sideTitleOf(target), dir);
+  const wave = target.mode === 'month' && S.side.mode === 'month'; // bewegung-1: Monat wechseln = laufende Welle (Woche/Jahr wie bisher)
+  if (!S.dsearch && !S.listTitle) { if (wave) rollTitle(sideTitleOf(target), dir); else animTitle(sideTitleOf(target), dir); }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const nb = tr.children[dir > 0 ? 2 : 0]; if (nb) nb.outerHTML = sidePanelHTML(target); updateSideSel();
     slideTrack(tr, dir, () => { Object.assign(S.side, next); renderSide(); if (after) after(); }, ms || 440);
@@ -153,6 +203,7 @@ function sideMove(dir, next, ms, after) {
   const off = Math.round(new DOMMatrix(getComputedStyle(tr).transform).m41 - trackX(tr)); // falls das Trackpad den Kalender schon verschoben hat
   const o0 = parseFloat(getComputedStyle(old).opacity) || 1, clone = old.cloneNode(true); clone.style.opacity = ''; clone.style.transition = '';
   const ghost = document.createElement('div'); ghost.className = 'morphghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.appendChild(clone); vp.appendChild(ghost);
+  if (wave && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const st = $('scStat'); st.classList.add('mxf'); clearTimeout(st._mxf); st._mxf = setTimeout(() => st.classList.remove('mxf'), 720); } // Zählzeile überblendet an Ort und Stelle
   Object.assign(S.side, next); renderSide();
   const np = tr.children[1], E = 'cubic-bezier(0.32, 0.72, 0, 1)';
   if (!off) { // Woche/Monat/Jahr: Kopfzeilen und Monatsnamen bleiben stehen, nur die Tage wechseln – als Welle in Laufrichtung
@@ -165,17 +216,17 @@ function sideMove(dir, next, ms, after) {
       return [...p.querySelectorAll('.wday, .mgrid > *')].map((c, i) => ({ dot: c.querySelector('.dot'), col: i % 7, row: Math.floor(i / 7) })).filter((c) => c.dot);
     };
     const nc = cells(np), rows = Math.max(1, ...nc.map((c) => c.row + 1));
-    const order = (c) => (dir > 0 ? c.col : 6 - c.col) + c.row * 0.35;
+    const order = (c) => (dir > 0 ? c.col : 6 - c.col) + (wave ? 0 : c.row * 0.35); // Monat (bewegung-1): nur die Spalte zählt – weiter Montag zuerst, zurück Sonntag zuerst
     ghost.style.opacity = String(o0);
-    for (const c of cells(clone)) {
-      const from = 'translate3d(' + dx + 'px,0,0)', tx = 'translate3d(' + (dx - dir * 12) + 'px,0,0)';
+    for (const c of cells(clone)) { // Monat: alte Tage 0,20 s, Start i · 45 ms
+      const from = 'translate3d(' + dx + 'px,0,0)', tx = 'translate3d(' + (dx - dir * (wave ? 10 : 12)) + 'px,0,0)';
       c.dot.animate([{ opacity: dop, transform: from }, { opacity: 0, transform: tx }],
-        { duration: 160, delay: order(c) * 14, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' });
+        { duration: wave ? 200 : 160, delay: order(c) * (wave ? 45 : 14), easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' });
     }
-    for (const c of nc) {
-      const tx = 'translate3d(' + (dir * 16) + 'px,0,0)';
+    for (const c of nc) { // Monat: neue Tage 0,35 s --sheet, Start 90 ms + i · 45 ms (Ende ≈ 0,71 s)
+      const tx = 'translate3d(' + (dir * (wave ? 14 : 16)) + 'px,0,0)';
       c.dot.animate([{ opacity: 0, transform: tx }, { opacity: 1, transform: 'none' }],
-        { duration: 550, delay: 80 + order(c) * 28, easing: E, fill: 'backwards' });
+        wave ? { duration: 350, delay: 90 + order(c) * 45, easing: E, fill: 'backwards' } : { duration: 550, delay: 80 + order(c) * 28, easing: E, fill: 'backwards' });
     }
   } else {
     ghost.animate([{ opacity: o0, transform: 'translate3d(' + off + 'px,0,0)' }, { opacity: 0, transform: 'translate3d(' + (off - dir * 18) + 'px,0,0)' }], { duration: 280, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)', fill: 'forwards' });

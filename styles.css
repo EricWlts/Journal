@@ -1502,3 +1502,12 @@ html.intro-run :is(#list,.rep) .row:not(.todaycard){background:var(--icard,var(-
 /* Nacht: kein Bernstein-Zwischenton (das Ziel ist selbst dunkel) – das Dunkel geht direkt in das Nacht-Papier über */
 html.night #introBg .a{display:none}
 @media (max-width:959px){ html.night.intro-run #list::before{display:none} }
+/* B1 · Monat wechseln als laufende Welle (bewegung-1, 02.12.2026): rollendes Monatswort und Ziffer-Fächer (side.js rollTitle). Hülle = das Wort selbst mit fester
+   Zeilenhöhe; ruhender clip-path statt overflow:hidden (overflow verschöbe die Grundlinie), unten .12em Luft für Unterlängen (g, J), seitlich offen. */
+.title .rl{position:relative;clip-path:inset(-.04em -100vw -.12em -100vw)}
+.title .rl > .rn{display:inline-block}
+.title .rl > .ro{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none}
+.title .rg{display:inline-block}
+/* Zählzeile „3/31 Tage“ ⇄ „nächsten Monat“: an Ort und Stelle überblenden, 0,35 s, kein Weg (nur während des Monatswechsels, .mxf) */
+:is(#weekStat,#scStat).mxf :is(.count,.lbl,.away){transition:opacity .35s var(--ease);transition-delay:0s}
+:is(#weekStat,#scStat).mxf .away{transform:none}

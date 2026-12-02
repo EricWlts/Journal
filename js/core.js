@@ -103,6 +103,7 @@ function reindex() {
 const hasEntry = (k) => (S.hitDays ? S.hitDays.has(k) : S.byDate.has(k)); // während der Suche (Mac und iPhone) zählen nur Tage mit Treffern
 function setStat(cnt, lbl, first, last, elapsed) { // Zählwerk: sonst „x/y Tage“, in der Suche „x Treffer“ (Einträge im gezeigten Zeitraum)
   if (S.hitList) { const a = keyOf(first), b = keyOf(last); let n = 0; for (const e of S.hitList) if (e.date >= a && e.date <= b) n++; setCount(cnt, n, null); lbl.textContent = 'Treffer'; return false; }
+  if (!elapsed && cnt.closest('.mxf')) { lbl.textContent = 'Tage'; return true; } // Monat wechseln (bewegung-1): die Zählung blendet mit ihrem alten Wert aus, statt im ersten Bild auf „0“ zu springen
   lbl.textContent = 'Tage'; setCount(cnt, elapsed ? countRange(first, end2(first, last)) : 0, elapsed); return true;
 }
 const end2 = (first, last) => { const t = today(); return last < t ? last : t; };

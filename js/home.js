@@ -323,26 +323,29 @@ function hmMove(dir, after, col) {
   const vp = tr.parentElement, old = tr.children[1];
   const dx = parseFloat(old.style.getPropertyValue('--dx')) || 0, dop = old.style.getPropertyValue('--do') ? parseFloat(old.style.getPropertyValue('--do')) : 1;
   const clone = old.cloneNode(true); clone.classList.remove('dragging'); clone.style.removeProperty('--dx'); clone.style.removeProperty('--do');
+  clone.style.setProperty('--p', getComputedStyle(old).getPropertyValue('--p').trim() || '1'); // Geist ist nicht mehr das 2. Feld (--p käme sonst aus --ps = 1: nur die Wochenzeile bliebe, der Rest des Monats verschwand im ersten Bild)
   const ghost = document.createElement('div'); ghost.className = 'morphghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.appendChild(clone); vp.appendChild(ghost);
-  if (!S.listLinked) animTitle(MONTHS[nx.m] + '|' + nx.y, dir); // Titel sofort (hmFollow setzt davor schon den Zwischenstand – der darf kein Bild lang stehen)
+  const wave = !col; // bewegung-1: offener Monat = laufende Welle Spalte für Spalte, Monatswort rollt, Zählzeile überblendet; die Woche (Daumenkino/Welle) bleibt wie sie ist
+  if (!S.listLinked) { if (wave) rollTitle(MONTHS[nx.m] + '|' + nx.y, dir); else animTitle(MONTHS[nx.m] + '|' + nx.y, dir); } // Titel sofort (hmFollow setzt davor schon den Zwischenstand – der darf kein Bild lang stehen)
+  if (wave) { const st = $('weekStat'); st.classList.add('mxf'); clearTimeout(st._mxf); st._mxf = setTimeout(() => st.classList.remove('mxf'), 720); }
   S.hm = nx;
   // P · Safari: Bewegung sofort starten (Geist gleitet auf seiner Ebene weg, Titel wischt), den neuen Monat erst im übernächsten Bild bauen – das erste Bild nach dem Wisch
   // trägt so nur den Geist; die Welle behält ihren Zeitplan (Verzögerung minus der Zeit, die das Bauen gedauert hat, notfalls negativ = schon unterwegs).
   const t0 = performance.now(), E = 'cubic-bezier(0.32, 0.72, 0, 1)';
   const cells = (p) => [...p.querySelectorAll('.mday')].map((c, i) => ({ dot: c.querySelector('.dot'), col: i % 7, row: Math.floor(i / 7), vis: c.classList.contains('srow') })).filter((c) => c.dot && (!col || c.vis));
-  const order = (c) => (dir > 0 ? c.col : 6 - c.col) + c.row * 0.35;
-  for (const c of cells(clone)) {
-    const from = 'translate3d(' + dx + 'px,0,0)', tx = 'translate3d(' + (dx - dir * 12) + 'px,0,0)';
-    c.dot.animate([{ opacity: dop, transform: from }, { opacity: 0, transform: tx }], { duration: 160, delay: order(c) * 14, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' });
+  const order = (c) => (dir > 0 ? c.col : 6 - c.col) + (wave ? 0 : c.row * 0.35); // Welle: nur die Spalte zählt (weiter: Montag zuerst, zurück: Sonntag zuerst)
+  for (const c of cells(clone)) { // alte Tage: Welle 0,20 s je Spalte, Start i · 45 ms, ab dem Versatz des Fingers (kein Sprung zurück)
+    const from = 'translate3d(' + dx + 'px,0,0)', tx = 'translate3d(' + (dx - dir * (wave ? 10 : 12)) + 'px,0,0)';
+    c.dot.animate([{ opacity: dop, transform: from }, { opacity: 0, transform: tx }], { duration: wave ? 200 : 160, delay: order(c) * (wave ? 45 : 14), easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'both' });
   }
   old.style.visibility = 'hidden'; // der Geist liegt deckungsgleich darüber; das alte Feld verschwindet beim Neubau
   requestAnimationFrame(() => requestAnimationFrame(() => { // zwei Bilder: das erste zeigt den Geist, gebaut wird im zweiten
     if (S.hm !== nx) return; // inzwischen anders gebaut (z. B. reduzierte Bewegung, Neuaufbau von außen)
     renderHomeMonth(true);
     const np = tr.children[1], lag = performance.now() - t0;
-    for (const c of cells(np)) {
-      const tx = 'translate3d(' + (dir * 16) + 'px,0,0)';
-      c.dot.animate([{ opacity: 0, transform: tx }, { opacity: 1, transform: 'none' }], { duration: 550, delay: 80 + order(c) * 28 - lag, easing: E, fill: 'backwards' });
+    for (const c of cells(np)) { // neue Tage: Welle 0,35 s je Spalte, Start 90 ms + i · 45 ms (Ende ≈ 0,71 s)
+      const tx = 'translate3d(' + (dir * (wave ? 14 : 16)) + 'px,0,0)';
+      c.dot.animate([{ opacity: 0, transform: tx }, { opacity: 1, transform: 'none' }], wave ? { duration: 350, delay: 90 + order(c) * 45 - lag, easing: E, fill: 'backwards' } : { duration: 550, delay: 80 + order(c) * 28 - lag, easing: E, fill: 'backwards' });
     }
   }));
   if (after) setTimeout(after, 280);
