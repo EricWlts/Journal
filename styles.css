@@ -213,14 +213,23 @@ html.night .yline .ym{background:rgba(244,239,229,.38)}
 @media (prefers-reduced-motion:reduce){ .ylay *,.zmo,.zmo.zhide,.yseg,.yseg *{transition-duration:.01s !important;transition-delay:0s !important}
   #home .ylay .yz,#home .ylay .yz *,#home .ylay .yh{transition-duration:0s !important} #home .ylay .yl{transition-property:opacity !important} } /* Monate ⇄ Übersicht: Lage springt, yearLayout blendet die ganze Ebene über (sonst 3000 Übergänge à t1 durch die globale Regel) */
 .stickytitle.stuck .stickysearch{transition-delay:.18s}
-.mpanel{flex:0 0 33.3333%;padding:0 24px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:48px;align-content:start}
+.mpanel{flex:0 0 33.3333%;padding:0 24px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-auto-rows:48px;align-content:start;align-self:start} /* Höhe = eigene Zeilen (Hülle des Vorhangs, s. u.) */
+/* bewegung-2 · Vorhang: der Monat ist EIN Block – alle Zeilen gleiten gemeinsam um −--sr·48px·p (geschlossen steht die gewählte Woche in der Wochenzeile),
+   Zeilen unter der gewählten Woche setzen sich zusätzlich 6px. Keine Skalierung, kein Deckkraft-Verlauf: in Bewegung sind alle Zeilen da (.out .28),
+   nur genau bei p = 1 sind alle Zeilen außer der gewählten unsichtbar (hartes Umschalten, nichts lugt hervor). --sr (Zeile der Auswahl) und --mvh (Weg = (Zeilen − 1)·48px) stehen am Feld. */
 .mday{height:48px;display:flex;justify-content:center;align-items:flex-start;padding:4px 0 0;
-  transform:translate(0,calc(var(--r) * -48px * var(--p)))}
-.mday:not(.srow){opacity:max(0, calc(1 - var(--p) * 1.8));transform:translate(0,calc(var(--r) * -48px * var(--p))) scale(calc(1 - .12 * var(--p)))}
+  transform:translate(0,calc((var(--sr,0) * -48px - min(1, max(0, var(--r) - var(--sr,0))) * 6px) * var(--p)))}
+.mday:not(.srow){opacity:clamp(0, calc((1 - var(--p)) * 100000), 1)}
+/* Kanten des Vorhangs (nur bei offenem Monat): oben schneidet die feste Spur (Oberkante der Tageszeilen, direkt unter der Wochentagszeile), unten das Feld selbst –
+   es gleitet mit der Unterkante der dunklen Fläche (= Oberkante von Zählzeile/Liste) um −--mvh·p, die Tage gleiten gegenläufig zurück. Nur transform/translate, kein clip-path.
+   Im Jahr und beim Zurückzoomen (.yrt) keine Hülle: der Monat fliegt dort an seinen Platz im Jahr. */
+.weekwrap.mopen:not(.yrt) :is(.weektrack,.morphghost){overflow-y:clip}
+.weekwrap.mopen:not(.yrt) .mpanel{overflow-y:clip;translate:0 calc(var(--mvh,240px) * var(--p) * -1)}
+.weekwrap.mopen:not(.yrt) .mday{transform:translate(0,calc((var(--mvh,240px) - var(--sr,0) * 48px - min(1, max(0, var(--r) - var(--sr,0))) * 6px) * var(--p)))}
 /* P · Safari: 3D (= eigene Ebene je Tag) nur, solange der Monat offen ist und sich bewegen kann – in der Woche (Leerlauf) wären es sonst ~170 Ebenen ohne Nutzen */
-.weekwrap.mopen .mpanel:nth-child(2) .mday{transform:translate3d(0,calc(var(--r) * -48px * var(--p)),0)}
-.weekwrap.mopen .mpanel:nth-child(2) .mday:not(.srow){transform:translate3d(0,calc(var(--r) * -48px * var(--p)),0) scale(calc(1 - .12 * var(--p)))}
-.mday.out:not(.srow){opacity:min(.28, max(0, calc(1 - var(--p) * 1.8)))}
+.weekwrap.mopen .mpanel:nth-child(2) .mday{transform:translate3d(0,calc((var(--sr,0) * -48px - min(1, max(0, var(--r) - var(--sr,0))) * 6px) * var(--p)),0)}
+.weekwrap.mopen:not(.yrt) .mpanel:nth-child(2) .mday{transform:translate3d(0,calc((var(--mvh,240px) - var(--sr,0) * 48px - min(1, max(0, var(--r) - var(--sr,0))) * 6px) * var(--p)),0)}
+.mday.out:not(.srow){opacity:min(.28, clamp(0, calc((1 - var(--p)) * 100000), 1))}
 .mday.out.srow{opacity:calc(.28 + .72 * var(--p))}
 .weekwrap.col .mday:not(.srow){pointer-events:none}
 .mday .dot{transition:transform var(--t1) var(--ease)}

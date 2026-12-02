@@ -368,7 +368,7 @@ function linkTitle(next, p) {
   function flyStart(from, target, dur) {
     const wk = $('weekwrap'), H = hch(), ptNow = parseFloat(home.style.getPropertyValue('--pt')) || 0, mopen = wk.classList.contains('mopen');
     const ps = new Set([from, target]); // Stützstellen im p-Raum (16 + Knicke); lineare Größen brauchen nur Anfang und Ende for (let i = 1; i < 16; i++) ps.add(from + (target - from) * i / 16);
-    for (const k of [1 / 1.8, S.mP0]) if (k > Math.min(from, target) && k < Math.max(from, target)) ps.add(k);
+    for (const k of [S.mP0]) if (k > Math.min(from, target) && k < Math.max(from, target)) ps.add(k);
     const P = [...ps].sort((a, b) => (target > from ? a - b : b - a)), off = (p) => Math.abs(target - from) < 1e-6 ? 0 : (p - from) / (target - from);
     const opt = { duration: dur, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' }, anims = [];
     const go = (el, kf, o) => { try { const a = el.animate(kf, o ? { ...opt, ...o } : opt); anims.push(a); return a; } catch (e) { return null; } };
@@ -382,12 +382,25 @@ function linkTitle(next, p) {
     const ext = wk.querySelector(':scope > .wkext');
     const master = ext && mopen ? go(ext, two((p) => ({ transform: 'scaleY(' + (1 - p) + ')' }))) : null;
     if (mopen) go(wk, two((p) => ({ transform: 'translate3d(0,' + (-p * H).toFixed(2) + 'px,0)' })), { pseudoElement: '::after' });
+    /* bewegung-2 · Vorhang: der Monat gleitet als EIN Block (−sr·48·p), Zeilen unter der gewählten Woche setzen sich 6px; das Feld ist die Hülle der unteren Kante
+       (gleitet um −mvh·p mit der Unterkante der dunklen Fläche, die Tage gegenläufig zurück), die feste Spur schneidet oben. Keine Skalierung, kein Deckkraft-Verlauf:
+       nur genau bei p = 1 sind die übrigen Zeilen unsichtbar (hartes Umschalten am Anfang bzw. Ende, 1/10000 des Wegs). Alles linear in p → zwei Stützstellen genügen. */
     const panel = wk.querySelector('.mpanel:nth-child(2)');
-    if (panel) for (const d of panel.querySelectorAll('.mday')) {
-      const r = parseFloat(d.style.getPropertyValue('--r')) || 0, srow = d.classList.contains('srow'), out = d.classList.contains('out');
-      const tf = (p) => 'translate3d(0,' + (r * -48 * p).toFixed(2) + 'px,0)' + (srow ? '' : ' scale(' + (1 - 0.12 * p).toFixed(4) + ')');
-      const op = (p) => srow ? (out ? 0.28 + 0.72 * p : 1) : (out ? Math.min(0.28, Math.max(0, 1 - p * 1.8)) : Math.max(0, 1 - p * 1.8));
-      go(d, many((p) => ({ transform: tf(p), opacity: op(p) })));
+    if (panel) {
+      const sr = parseFloat(panel.style.getPropertyValue('--sr')) || 0, mvh = parseFloat(panel.style.getPropertyValue('--mvh')) || H, hull = mopen && !wk.classList.contains('yrt');
+      if (hull) go(panel, two((p) => ({ translate: '0 ' + (-mvh * p).toFixed(2) + 'px' })));
+      const E = 1e-4, pAt = (o) => from + (target - from) * o, end = (p) => p > 0.99995;
+      for (const d of panel.querySelectorAll('.mday')) {
+        const r = parseFloat(d.style.getPropertyValue('--r')) || 0, srow = d.classList.contains('srow'), out = d.classList.contains('out');
+        const tf = (p) => 'translate3d(0,' + (((hull ? mvh : 0) - sr * 48 - (r > sr ? 6 : 0)) * p).toFixed(2) + 'px,0)';
+        if (srow) { go(d, two((p) => ({ transform: tf(p), opacity: out ? 0.28 + 0.72 * p : 1 }))); continue; }
+        // Sprung per step-end (die Kurve ist am Ende flach: linear über 1/10000 des Wegs wäre dort eine sichtbare Blende von ~0,1 s)
+        const v = out ? 0.28 : 1, op = (p) => (end(p) ? 0 : v), kf = [{ offset: 0, transform: tf(from), opacity: op(from), ...(end(from) ? { easing: 'step-end' } : {}) }];
+        if (end(from)) kf.push({ offset: E, transform: tf(pAt(E)), opacity: v });
+        if (end(target)) kf.push({ offset: 1 - E, transform: tf(pAt(1 - E)), opacity: v, easing: 'step-end' });
+        kf.push({ offset: 1, transform: tf(target), opacity: op(target) });
+        go(d, kf);
+      }
     }
     if (!S.yr && !S.yrT) { const ptf = (p) => ({ transform: 'translate3d(0,' + (Math.round(S.mPt(p) * 10) / 10) + 'px,0)' }); for (const el of home.querySelectorAll(':scope > .herorest, :scope > .list')) go(el, many(ptf)); }
     for (const [el, fo] of fades) go(el, many(fo));

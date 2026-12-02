@@ -206,7 +206,7 @@ function hmPill() {
 }
 function monthPanelHTML(st) {
   const g0 = hmGridStart(st.y, st.m), rows = hmRows(st.y, st.m), sr = hmRowOf(st.y, st.m, st.sel), tk = keyOf(today());
-  let h = '<div class="mpanel">';
+  let h = '<div class="mpanel" style="--sr:' + sr + ';--mvh:' + (rows - 1) * 48 + 'px">'; // bewegung-2: Zeile der Auswahl + Weg des Vorhangs (styles.css .mday)
   for (let i = 0; i < rows * 7; i++) {
     const d = new Date(g0); d.setDate(g0.getDate() + i); const k = keyOf(d), r = Math.floor(i / 7);
     h += '<button class="mday ' + dayState(d) + (d.getMonth() !== st.m ? ' out' : '') + (r === sr ? ' srow' : '') + (k === tk ? ' is-now' : '') + (k === st.sel ? ' is-sel' : '') +
@@ -281,7 +281,7 @@ function renderHomeMonth(lazy) { // Monat als Startseite: drei Felder (vorher ·
 function hmSelect(k) { // Auswahl ohne Neuaufbau: der Ring (eigene Ebene) blendet am neuen Tag ein und am alten aus
   S.hm.sel = k; S.hmHTML = null; // Felder werden hier an Ort und Stelle geändert: der nächste renderHomeMonth baut sicher neu
   const panel = $('weektrack').children[1]; if (!panel) return;
-  const sr = hmRowOf(S.hm.y, S.hm.m, k);
+  const sr = hmRowOf(S.hm.y, S.hm.m, k); panel.style.setProperty('--sr', sr);
   panel.querySelectorAll('.mday').forEach((c) => { c.classList.toggle('is-sel', c.dataset.key === k); c.classList.toggle('srow', +c.style.getPropertyValue('--r') === sr); });
   const col = hmCollapsed();
   if (!col) return; // offener Monat: die Nachbarmonate hängen nicht an der Auswahl – nicht neu bauen (spart Aufbau + Stil von 2 × 42 Tagen bei jedem Tipp und nach dem Schließen eines Eintrags)

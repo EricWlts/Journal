@@ -191,3 +191,8 @@ Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zei
 - styles.css: Abschnitt „B1 · Monat wechseln“ am Ende (`.title .rl/.rn/.ro/.rg`, `.mxf`)
 - Tests: `tests/t-welle.mjs`; `tests/glitch.mjs` (neuer Ablauf, Reste `rl`/`mxf`/`.rn/.ro/.rg`); `tests/t-anim.mjs` Ausnahme `.mxf`
 
+## B2 · Monat ausfahren als Vorhang (02.12.2026, v131)
+- home.js: `monthPanelHTML` 207 schreibt `--sr` (Zeile der Auswahl) und `--mvh` ((Zeilen − 1)·48px) ans Feld; `hmSelect` 281 setzt `--sr` nach
+- ui.js: `flyStart` 368 – Tage als Block (−sr·48·p, darunter −6px·p), Feld `.mpanel` als untere Hülle per `translate` (−mvh·p), Tage gegenläufig; Deckkraft 0 nur bei p = 1 (step-end)
+- styles.css: `.mpanel{align-self:start}`, `.mday`-Formeln ohne scale/Deckkraft-Verlauf, `.weekwrap.mopen:not(.yrt)` Hülle (`.weektrack`/`.morphghost`/`.mpanel` `overflow-y:clip`)
+- Tests: `tests/t-vorhang.mjs`; `tests/t-woche.mjs` (Umkehren misst die Zählzeile)
