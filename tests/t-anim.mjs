@@ -10,6 +10,7 @@ export default (test, h) => {
     [/\.mxf/, 'Monat wechseln (bewegung-1): Zählzeile überblendet 0,35 s an Ort und Stelle – Erics abgenommener Prototyp-Wert (×1,25), bewusst außerhalb von --t1…--t4'],
     [/\.row\.plt\b/, 'Eintrag wechseln (bewegung-3, Mac): Text der neuen Karte wird in 0,38 s ab 0,135 s hell, während die Fläche (0,74 s) darunter ankommt – Erics abgenommene Prototyp-Werte (× 1,35), bewusst außerhalb von --t1…--t4'],
     [/(#entry|\.sf)\.fx\b.*\.(closing|down)\b|\.sfc\b|^\.rep$/, 'Blatt öffnen/schließen (bewegung-4, iPhone): Schließen 0,62 s --se, Kartenkopie blendet in 0,14 s linear aus – Erics abgenommene Prototyp-Werte, bewusst außerhalb von --t1…--t4 (Öffnen = --t4)'],
+    [/#home\.(ylock|ywk|yr)\b|#weekwrap \.ylay|\.otdy|\.yseg|#weekCount/, 'Jahr öffnen/schließen (bewegung-5, iPhone) und Schalter „Monate | Übersicht“: Welle 0,2/0,35/0,688 s, Vorhang 0,875 s, Staffel 25/30/45/10 ms – Erics abgenommene Prototyp-Werte (C1 · Welle, × 1,25), bewusst außerhalb von --t1…--t4'],
     [/\.ecaret/, 'Schreibmarke (Mac): weiches Blinken 1,15 s (Dauerschleife), Mitgleiten in der Zeile 70 ms – schneller als --t1, sonst hinkt sie dem Tippen nach'],
   ];
   const LAYOUT_OK = [
@@ -72,8 +73,10 @@ export default (test, h) => {
   const done = async (page, ms) => { await page.waitForTimeout(ms); return page.evaluate(() => { window.__rec.on = false; return { max: Math.round(window.__rec.max), sq: Math.round(window.__rec.sq), who: window.__rec.who }; }); };
   const many = () => Array.from({ length: 40 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return { id: 'a' + i, date: d.toLocaleDateString('sv-SE'), title: 'Tag ' + i, text: 'Wir waren am Deich und haben lange gesprochen. Danach gab es Tee und eine längere Geschichte über den Winter in Ostfriesland.' }; });
   const FRAME = 70; // Messtoleranz: startTime wird erst im nächsten Bild gesetzt (Layout der Vorbereitung eingerechnet)
+  // bewegung-5: Jahresübersicht auf/zu ≤ 1,4 s statt 0,82 s – Erics Tempo (Prototyp C1 · Welle, × 1,25): Öffnen bis die letzte Monatsspalte steht 175 + 20·25 + 688 ≈ 1363 ms,
+  // Vorhang 875 ms; Schließen: Woche zurück 150 + 6·45 + 688 ≈ 1108 ms. Die Zeiten werden bewusst nicht gekürzt (Eric, 02.12.2026).
   // bewegung-4: Fläche öffnet in 0,82 s (--t4), die Folge (Strich, Datum, Anrede, Zeilen) endet spätestens nach 1,15 + 14·0,075 + 0,9 ≈ 3,1 s; Schließen 0,62 s
-  test('Dauern Ende-zu-Ende: Eintrag öffnen ≤ 0,82 s (Folge ≤ 3,1 s), schließen ≤ 0,62 s, Jahresübersicht auf/zu ≤ 0,82 s', async ({ page }) => {
+  test('Dauern Ende-zu-Ende: Eintrag öffnen ≤ 0,82 s (Folge ≤ 3,1 s), schließen ≤ 0,62 s, Jahresübersicht auf/zu ≤ 1,4 s', async ({ page }) => {
     await seed(page, many()); await page.waitForTimeout(900);
     await page.evaluate(rec); await page.evaluate(() => document.querySelector('#list .row').click());
     let r = await done(page, 3500); ok(r.max <= 820 + FRAME, 'Eintrag öffnen: ' + r.max + ' ms (' + r.who + ')'); ok(r.sq > 1500 && r.sq <= 3125 + FRAME, 'Folge beim Öffnen: ' + r.sq + ' ms');
@@ -82,9 +85,9 @@ export default (test, h) => {
     const t0 = Date.now(); await page.waitForFunction(() => !SF.on, null, { timeout: 4000 }); const settle = Date.now() - t0;
     r = await done(page, 1200); ok(r.max <= 620 + FRAME, 'Eintrag schließen: ' + r.max + ' ms (' + r.who + ')'); ok(settle <= 700, 'Zeitgeber schließen: ' + settle + ' ms');
     await page.evaluate(rec); await page.evaluate(() => document.querySelector('#home .calbtn').click());
-    r = await done(page, 1800); ok(r.max <= 820 + FRAME, 'Jahr auf: ' + r.max + ' ms (' + r.who + ')');
+    r = await done(page, 1800); ok(r.max <= 1400 + FRAME, 'Jahr auf: ' + r.max + ' ms (' + r.who + ')');
     await page.evaluate(rec); await page.evaluate(() => document.querySelector('#home .calbtn').click());
-    r = await done(page, 1800); ok(r.max <= 820 + FRAME, 'Jahr zu: ' + r.max + ' ms (' + r.who + ')');
+    r = await done(page, 1800); ok(r.max <= 1400 + FRAME, 'Jahr zu: ' + r.max + ' ms (' + r.who + ')');
     ok(await page.evaluate(() => !S.yrT && !S.yr), 'Zeitgeber Jahr hängt');
   }, ['iPhone'], null, { motion: true });
 };

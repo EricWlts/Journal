@@ -181,7 +181,7 @@ export default (test, h) => {
       ok(JSON.stringify(z.nb) === JSON.stringify(device === 'Mac' ? [y0 - 2, y0 - 1, y0] : [y0 - 2, y0]), l + ': Nachbarn ' + JSON.stringify(z.nb));
     }
     if (device === 'iPhone') { // zurück in den Monat: das Monatsfeld gehört zum neuen Jahr (wurde beim Blättern aufgeschoben)
-      await page.evaluate(() => yrLeave(S.hm.m)); await page.waitForTimeout(1100);
+      await page.evaluate(() => yrLeave(S.hm.m)); await page.waitForTimeout(1350); // bewegung-5: Schließen endet nach ≈ 1,15 s (Woche kommt als Welle zurück)
       const m = await page.evaluate(() => { const p = $('weektrack').children[1], k = keyOf(new Date(S.hm.y, S.hm.m, 15)); return { has: !!p.querySelector('[data-key="' + k + '"]'), nb: document.querySelectorAll('.ylay.ynb').length, late: !!S.hmLate }; });
       ok(m.has && !m.nb && !m.late, 'Monatsfeld nach dem Jahr: ' + JSON.stringify(m));
     }

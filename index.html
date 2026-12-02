@@ -48,7 +48,7 @@ try { if (!sessionStorage.getItem('journal.introS') && (!navigator.webdriver || 
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preload" href="fonts/newsreader-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="styles.css?v=133">
+<link rel="stylesheet" href="styles.css?v=134">
 </head>
 <body>
 <label class="hap" id="hapL" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
@@ -74,21 +74,22 @@ try { if (!sessionStorage.getItem('journal.introS') && (!navigator.webdriver || 
     <div class="ptr" id="ptr" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle class="ptr-track" cx="15" cy="15" r="11"/><circle class="ptr-arc" cx="15" cy="15" r="11" pathLength="100"/></svg></div>
     <div class="stickytitle dark" id="stickyTitle"><h1 class="title" id="homeTitle"></h1><div class="title titlenext" id="homeTitleNext" aria-hidden="true"></div><button class="iconbtn headplus" id="headPlus" data-act="today" aria-label="Neuer Eintrag" tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button><button class="iconbtn stickysearch" data-act="search" aria-label="Suchen" tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><svg class="i-x2" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="ylinew dark" id="yLineW"><div class="yline"><i class="ym"></i></div><button class="yrmini" id="yrMini" data-act="yrtoday" aria-label="Zurück zu diesem Jahr" tabindex="-1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Heute</button></div>
-    <div class="mwd dark" id="mwd" aria-hidden="true"><span>MO</span><span>DI</span><span>MI</span><span>DO</span><span>FR</span><span>SA</span><span>SO</span><div class="ymk" id="yMarks"></div></div>
+    <div class="mwd dark" id="mwd" aria-hidden="true"><span class="wdk">MO</span><span class="wdk">DI</span><span class="wdk">MI</span><span class="wdk">DO</span><span class="wdk">FR</span><span class="wdk">SA</span><span class="wdk">SO</span><div class="ymk" id="yMarks"></div></div>
     <div class="weekwrap dark col" id="weekwrap"><div class="wkext" aria-hidden="true"></div><div class="weektrack" id="weektrack"></div><div class="ylay pre" id="yearlay"></div><button class="wkmini" id="wkMini" data-act="thisweek" aria-label="Zurück zu heute" tabindex="-1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Heute</button></div>
     <header class="hero dark herorest">
       <div class="todayline" id="todayLine"><button data-act="thisweek" id="thisWeekBtn" class="twbtn" aria-label="Zurück zu heute" tabindex="-1"><svg class="ar ar-l" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span class="tw">Heute</span><svg class="ar ar-r" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
       <div class="sidecal" id="sidecal"><div class="scinner"><div class="yline"><i class="ym"></i></div>
         <div class="scview" id="scview"><div class="caltrack" id="sctrack"></div></div>
         <div class="scnav"><span id="scStat"><span class="count" id="scCount"></span><span class="lbl">Tage</span><span class="away" id="scAway"></span></span>
-          <span class="yseg" role="group" aria-label="Jahresansicht"><span class="ysk"></span><button data-act="ylayout" data-l="months" data-t="Monate" aria-pressed="true">Monate</button><button data-act="ylayout" data-l="overview" data-t="Übersicht" aria-pressed="false">Übersicht</button></span>
+          <span class="yseg" role="group" aria-label="Jahresansicht"><span class="ysi"><button data-act="ylayout" data-l="months" aria-pressed="true"><i class="yst" aria-hidden="true"></i>Monate</button><button data-act="ylayout" data-l="overview" aria-pressed="false"><i class="yst" aria-hidden="true"></i>Übersicht</button><i class="ydot" aria-hidden="true"></i></span></span>
           <div class="scpill" role="group" aria-label="Zeitraum"><button class="scp-a" data-act="sideshift" data-dir="-1" aria-label="Zurück"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button><button class="scp-h" id="scTodayBtn" data-act="sidetoday" aria-label="Zurück zu heute" tabindex="-1"><span>Heute</span></button><button class="scp-a" data-act="sideshift" data-dir="1" aria-label="Weiter"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button></div>
         </div>
         <div class="tsheet off" id="todaySheet"><div class="tsin"><button class="tsbtn" data-act="today" aria-label="Heute schreiben"><span class="tst"><span class="tsg">Schön, dass du da bist.</span><span class="tss">Heute noch nichts geschrieben</span></span><span class="tsk" aria-hidden="true">⌘N</span></button></div></div>
       </div></div>
       <div class="herofoot">
         <span class="stat" id="weekStat"><span class="count" id="weekCount"></span><span class="lbl" id="weekLbl">Tage</span><span class="away" id="weekAway"></span></span>
-        <div class="hfr"><span class="yseg" role="group" aria-label="Jahresansicht"><span class="ysk"></span><button data-act="ylayout" data-l="months" data-t="Monate" aria-pressed="true">Monate</button><button data-act="ylayout" data-l="overview" data-t="Übersicht" aria-pressed="false">Übersicht</button></span><div class="scpill wkpill" role="group" aria-label="Zeitraum"><button class="scp-a" data-act="weekshift" data-dir="-1" aria-label="Zurück"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button><button class="scp-h" id="wkTodayBtn" data-act="thisweek" aria-label="Zurück zu heute" tabindex="-1"><span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Heute</span></button><button class="scp-a" data-act="weekshift" data-dir="1" aria-label="Weiter"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button></div>
+        <span class="yseg" role="group" aria-label="Jahresansicht"><span class="ysi"><button data-act="ylayout" data-l="months" aria-pressed="true"><i class="yst" aria-hidden="true"></i>Monate</button><button data-act="ylayout" data-l="overview" aria-pressed="false"><i class="yst" aria-hidden="true"></i>Übersicht</button><i class="ydot" aria-hidden="true"></i></span></span>
+        <div class="hfr"><div class="scpill wkpill" role="group" aria-label="Zeitraum"><button class="scp-a" data-act="weekshift" data-dir="-1" aria-label="Zurück"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button><button class="scp-h" id="wkTodayBtn" data-act="thisweek" aria-label="Zurück zu heute" tabindex="-1"><span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Heute</span></button><button class="scp-a" data-act="weekshift" data-dir="1" aria-label="Weiter"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button></div>
         <button class="calbtn" data-act="calendar" aria-label="Kalender"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="3.75" y="5.25" width="16.5" height="15" rx="2.5"/><path d="M3.75 10h16.5M8.5 3v4M15.5 3v4"/><circle cx="15.5" cy="15.2" r="1.6" fill="currentColor" stroke="none"/></svg></button></div>
       </div>
     </header>
@@ -196,18 +197,18 @@ try { if (!sessionStorage.getItem('journal.introS') && (!navigator.webdriver || 
   <div class="cpanel" role="alertdialog" aria-modal="true" aria-labelledby="cTitle" aria-describedby="cText"><h2 id="cTitle">In den Papierkorb?</h2><p id="cText"></p>
     <button class="btn danger" data-act="confirmdel">In den Papierkorb</button><button class="btn ghost" data-act="canceldel">Abbrechen</button></div></div>
 
-<script src="js/core.js?v=133"></script>
-<script src="js/home.js?v=133"></script>
-<script src="js/calendar.js?v=133"></script>
-<script src="js/side.js?v=133"></script>
-<script src="js/entry.js?v=133"></script>
-<script src="js/save.js?v=133"></script>
-<script src="js/nav.js?v=133"></script>
-<script src="js/ui.js?v=133"></script>
-<script src="js/gestures.js?v=133"></script>
-<script src="js/io.js?v=133"></script>
-<script src="js/sync.js?v=133"></script>
-<script src="js/start.js?v=133"></script>
-<script src="js/intro.js?v=133"></script>
+<script src="js/core.js?v=134"></script>
+<script src="js/home.js?v=134"></script>
+<script src="js/calendar.js?v=134"></script>
+<script src="js/side.js?v=134"></script>
+<script src="js/entry.js?v=134"></script>
+<script src="js/save.js?v=134"></script>
+<script src="js/nav.js?v=134"></script>
+<script src="js/ui.js?v=134"></script>
+<script src="js/gestures.js?v=134"></script>
+<script src="js/io.js?v=134"></script>
+<script src="js/sync.js?v=134"></script>
+<script src="js/start.js?v=134"></script>
+<script src="js/intro.js?v=134"></script>
 </body>
 </html>

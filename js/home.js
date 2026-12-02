@@ -270,12 +270,12 @@ function renderHomeMonth(lazy) { // Monat als Startseite: drei Felder (vorher ·
   const hch = (hmRows(hm.y, hm.m) - 1) * 48;
   if (S.hch !== hch) {
     const was = S.hch, w = $('weekwrap'); S.hch = hch;
-    if (was != null && S.mOpen && !S.yr && !isDesktop() && !matchMedia('(prefers-reduced-motion: reduce)').matches && w.animate) { // andere Zeilenzahl: Höhe sofort (kein Layout je Bild), die Liste gleitet per transform an den neuen Platz
+    if (was != null && S.mOpen && !S.yr && !$('home').classList.contains('ylock') && !isDesktop() && !matchMedia('(prefers-reduced-motion: reduce)').matches && w.animate) { // andere Zeilenzahl: Höhe sofort (kein Layout je Bild), die Liste gleitet per transform an den neuen Platz
       w.style.transition = 'none'; w.style.setProperty('--hch', hch + 'px'); void w.offsetHeight; requestAnimationFrame(() => { w.style.transition = ''; });
       for (const el of [document.querySelector('#home > .herorest'), $('list')]) if (el) el.animate([{ translate: '0 ' + (was - hch) + 'px' }, { translate: '0 0' }], { duration: 550, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
     } else w.style.setProperty('--hch', hch + 'px');
   } // nur der offene Monat braucht die Höhe (gleitet per --sheet); in der Woche bleibt alles stehen
-  if (S.yr) { yrPhoneLayer(); const mp = $('weektrack').children[1], g = yearGeo('p', $('weekwrap').clientWidth || innerWidth); zInit([mp], () => { zoomVars(mp, hm.m, g, S.yl === 'overview'); mp.classList.add('zmo', 'zhide'); }); }
+  if (S.yr) yrPhoneLayer(); // im Jahr: die Woche steht (per CSS ausgeblendet) bereit und kommt beim Schließen mit der Welle zurück (bewegung-5, kein Zoom mehr)
   else yrIdle();
 }
 function hmSelect(k) { // Auswahl ohne Neuaufbau: der Ring (eigene Ebene) blendet am neuen Tag ein und am alten aus

@@ -118,7 +118,7 @@ html.night .yline .ym{background:rgba(244,239,229,.38)}
 #home > .herorest,#home > .list{--pt:inherit;transform:translate3d(0,var(--pt,0px),0)}
 #home.ylock > .herorest,#home.ylock > .list{transition:transform var(--t3) var(--sheet)}
 .weekwrap.mfade .weektrack{animation:mfade var(--t1) var(--ease)} @keyframes mfade{from{opacity:0}to{opacity:1}}
-.otdy{display:none;padding:6px 24px 22px;background:var(--paper)} #home.yr .otdy{display:block;animation:softin var(--t2) var(--ease) .25s backwards} .otdy .otd{margin-top:8px}
+.otdy{display:none;padding:6px 24px 22px;background:var(--paper)} .otdy .otd{margin-top:8px} /* iPhone: im Jahr zwischen Zählzeile und Liste (B5 am Ende) */
 .weekwrap::after{content:'';position:absolute;left:0;right:0;top:100%;height:16px;opacity:0;pointer-events:none;
   background:radial-gradient(circle at 100% 100%, transparent 15.5px, var(--hg) 16px) left top / 16px 16px no-repeat,
              radial-gradient(circle at 0 100%, transparent 15.5px, var(--hg) 16px) right top / 16px 16px no-repeat,
@@ -183,25 +183,27 @@ html.night .yline .ym{background:rgba(244,239,229,.38)}
 .ylay .ymk,.ymk{position:absolute;left:0;right:0;top:var(--mky,2px);height:14px;font-size:12px;font-weight:500;line-height:14px;color:var(--mist);font-variant-numeric:lining-nums proportional-nums;opacity:0;pointer-events:none;transition:opacity var(--t2) var(--ease)}
 .ymk span{position:absolute;top:0;transform:translateX(-50%)}
 #home.yo .ylay:not(.pre) .ymk{opacity:1;transition:opacity var(--t2) var(--ease) var(--t2)} /* folgt dem Schalter sofort (auch beim Umkehren) */
-.yseg{visibility:hidden;position:relative;display:inline-grid;grid-template-columns:1fr 1fr;height:32px;border-radius:16px;box-shadow:inset 0 0 0 1px var(--nline);opacity:0;pointer-events:none;transform:scale(.96);
-  transition:opacity var(--t2) var(--ease), transform var(--t2) var(--sheet), visibility 0s var(--t2)}
-.yseg button{position:relative;z-index:1;width:86px;padding:0;font-size:12.5px;font-weight:500;color:var(--mist)}
-.yseg button::after{content:attr(data-t);position:absolute;inset:0;display:grid;place-items:center;color:var(--night);opacity:0;transition:opacity var(--t3) var(--ease)} /* dunkle Schrift auf dem Knopf blendet per opacity (Kompositor) statt color – sonst rechnet der Hauptfaden jedes Bild, während die Tage wandern */
-.yseg button[aria-pressed="true"]::after{opacity:1}
-.yseg .ysk{position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:14px;background:var(--linen);transition:transform var(--t3) var(--sheet)}
-.yseg.o .ysk{transform:translateX(100%)}
-#home.yr .yseg,#sidecal.is-year .yseg{visibility:visible;opacity:1;pointer-events:auto;transform:none;transition:opacity var(--t2) var(--ease) var(--t2), transform var(--t2) var(--sheet) var(--t2), translate var(--t3) var(--sheet), visibility 0s}
+.yseg{visibility:hidden;position:relative;display:inline-block;opacity:0;pointer-events:none;transform:scale(.96);
+  transition:opacity var(--t2) var(--ease), transform var(--t2) var(--sheet), visibility 0s var(--t2)} /* bewegung-5: zwei Wörter + kupferner Punkt (statt heller Kapsel) – Mac blendet wie bisher ein, iPhone rollt (Abschnitt B5 am Ende) */
+.yseg .ysi{position:relative;display:flex;align-items:baseline}
+.yseg button{position:relative;height:28px;padding:0 7px;font-family:var(--sans);font-size:13px;font-weight:400;font-style:normal;line-height:28px;letter-spacing:0;white-space:nowrap;color:var(--dim);transition:color .35s var(--ease)}
+.yseg button[aria-pressed="true"]{color:var(--linen)}
+.yseg button + button::before{content:'';position:absolute;left:0;top:var(--ysl,11px);width:1px;height:11px;background:rgba(244,239,229,.2);pointer-events:none} /* feiner Strich, mittig auf Buchstabenhöhe */
+.yseg button::after{content:'';position:absolute;left:0;right:0;top:-8px;bottom:-8px} /* Tippziel 44 px hoch (unsichtbar) */
+.yseg button:focus-visible{outline:none}
+.yseg button:focus-visible::after{border-radius:8px;box-shadow:inset 0 0 0 1.5px rgba(244,239,229,.55)}
+.yseg .yst{font-family:var(--serif);font-size:var(--ysf,21px);font-style:normal;font-weight:400;line-height:28px} .yseg .yst::before{content:'\200b'} /* unsichtbare Serif-Stütze: gleiche Grundlinie wie die Zahl links */
+.yseg .ydot{position:absolute;left:0;top:var(--ydt,26px);width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--cu, #c27a52);pointer-events:none;transform:translateX(var(--dx,40px));transition:transform .688s var(--sheet)} /* kupferner Punkt unter dem gewählten Wort */
+.yseg.ysnap .ydot{transition:none}
+#sidecal.is-year .yseg{visibility:visible;opacity:1;pointer-events:auto;transform:none;transition:opacity var(--t2) var(--ease) var(--t2), transform var(--t2) var(--sheet) var(--t2), translate var(--t3) var(--sheet), visibility 0s}
 .hfr{position:relative}
-.hfr .yseg{position:absolute;right:34px;top:50%;margin-top:-16px}
-.scnav .yseg{position:absolute;left:50%;top:50%;margin:-16px 0 0 -72px}
-.scnav .yseg button{width:72px} /* premium-7: schmaler, damit die ausgeklappte Heute-Kapsel nicht anstößt */
+.scnav .yseg{position:absolute;left:0;right:0;top:50%;width:max-content;margin:-14px auto 0;--ysf:24px;--ydt:27px}
 #sidecal.is-year .scnav:has(.scp-h.on) .yseg{translate:-14px 0} /* Heute sichtbar: der Schalter rückt ein Stück zur Seite, statt anzustoßen */
 .mwd > span{transition:opacity var(--t2) var(--ease)}
 .mwd .ymk{top:6px}
 #home.yr.yo .mwd .ymk{opacity:1;transition:opacity var(--t2) var(--ease) var(--t2)}
-#home.yr .mwd > span:not(.ymk){opacity:0}
 .weekwrap.yrt{transition-duration:var(--t3)}
-.weekwrap.yr{height:var(--yh,472px)}
+.weekwrap.yr{height:calc(var(--yh,472px) - 10px)} /* bewegung-5: Zählzeile im Jahr 10 px näher am Raster */
 #home.yr,#home.ylock{overflow:hidden}
 .snap,.snap:not(.ylay):not(.zmo) *,.ylay.snap .ymg,.ylay.snap .yl{transition:none !important} /* Ausgangslage ohne Übergang; Jahresebene/Monatsfeld: nur die Knoten, die sich dabei ändern (sonst rechnen 730 Tage zweimal neu) */
 .ylay.dragging .yz{transform:translate3d(var(--dx,0px),0,0);opacity:var(--do,1);transition:none}
@@ -209,7 +211,7 @@ html.night .yline .ym{background:rgba(244,239,229,.38)}
 .wkpill{transition:opacity var(--t3) var(--ease)}
 #home.yr .wkpill{transition:opacity var(--t2) var(--ease)}
 #home .list,#home .fadebot{transition:background-color 2.4s cubic-bezier(.4,0,.2,1), opacity var(--t2) var(--ease) var(--t2)}
-#home.yr .list,#home.yr .fadebot{opacity:.5;pointer-events:none;transition:background-color 2.4s cubic-bezier(.4,0,.2,1), opacity var(--t2) var(--ease)}
+#home.yr .list,#home.yr .fadebot{pointer-events:none;transition:background-color 2.4s cubic-bezier(.4,0,.2,1), opacity var(--t2) var(--ease)}
 .calpanel{position:relative}
 @media (prefers-reduced-motion:reduce){ .ylay *,.zmo,.zmo.zhide,.yseg,.yseg *{transition-duration:.01s !important;transition-delay:0s !important}
   #home .ylay .yz,#home .ylay .yz *,#home .ylay .yh{transition-duration:0s !important} #home .ylay .yl{transition-property:opacity !important} } /* Monate ⇄ Übersicht: Lage springt, yearLayout blendet die ganze Ebene über (sonst 3000 Übergänge à t1 durch die globale Regel) */
@@ -1369,7 +1371,7 @@ html.night :is(#list,.rep) .row.todaycard{box-shadow:inset 0 0 0 1px var(--hair)
 /* R · Jahr blättern (30.11.2026): Siebenerblöcke (.ywb) tragen die Welle (60 statt 365 Bewegungen), die alte Ebene ist selbst der Geist (.ygh: Beschriftung
    und Trefferflächen weg, Monatsnamen der neuen Ebene stehen an derselben Stelle), iPhone-Nachbarjahre (.ynb) liegen fertig neben #yearlay – aus dem Bild
    geschoben und vom Kopf (overflow-x:clip) abgeschnitten, also ohne Zeichnen; beim Blättern ändert sich nur ihr eigenes transform. */
-.ylay .ywb{position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
+.ylay :is(.ywb,.ycol){position:absolute;left:0;top:0;width:0;height:0;pointer-events:none}
 .ylay.ygh :is(.yl,.yh,.ymk){visibility:hidden}
 .ylay.ynb{transform:translateX(-300%)}
 
@@ -1567,4 +1569,48 @@ html.night #introBg .a{display:none}
   .edate .sqo span{font:inherit;letter-spacing:inherit}
   #entry > .sqc{position:absolute;left:0;top:0;width:0;height:0;z-index:1;pointer-events:none}
   #entry > .sqc > i{position:absolute;display:block;background:var(--sheetbg)}
+}
+/* B5 · Jahr öffnen/schließen als Welle (bewegung-5, 02.12.2026, iPhone; Erics Prototyp „C1 · Welle“, Tempo 1,25× – Werte bewusst außerhalb von --t1…--t4).
+   Öffnen: Woche (Tage + Kürzel) geht Spalte für Spalte nach links (0,2 s ease-in, c·30 ms), die Monate laufen Tagesspalte für Tagesspalte von rechts herein
+   (translate 0,688 s --sheet, Deckkraft 0,35 s, 175 ms + gc·25 ms), Zählzeile + „An diesem Tag“ + Liste gleiten als deckender Vorhang nach unten (js wkGrowRun, 0,875 s).
+   Schließen: Monate gehen von rechts nach links ((20 − gc)·10 ms, 0,2 s), die Woche kommt von links zurück (150 ms + (6 − c)·45 ms). Nur transform/translate/opacity
+   als CSS-Übergänge: erneutes Tippen kehrt jede Zelle von ihrer Stelle um. */
+@media (max-width:959px){
+  #weekwrap .mpanel > .mday:nth-child(7n+1),#mwd > .wdk:nth-child(1){--c:0} #weekwrap .mpanel > .mday:nth-child(7n+2),#mwd > .wdk:nth-child(2){--c:1}
+  #weekwrap .mpanel > .mday:nth-child(7n+3),#mwd > .wdk:nth-child(3){--c:2} #weekwrap .mpanel > .mday:nth-child(7n+4),#mwd > .wdk:nth-child(4){--c:3}
+  #weekwrap .mpanel > .mday:nth-child(7n+5),#mwd > .wdk:nth-child(5){--c:4} #weekwrap .mpanel > .mday:nth-child(7n+6),#mwd > .wdk:nth-child(6){--c:5}
+  #weekwrap .mpanel > .mday:nth-child(7n+7),#mwd > .wdk:nth-child(7){--c:6}
+  #home.ylock:not(.ywk) #weekwrap .mpanel > .mday > .dot,#home.ylock:not(.ywk) #mwd > .wdk{transition:transform .688s var(--sheet) calc(150ms - var(--yd1,0ms) + (6 - var(--c)) * 45ms), opacity .35s var(--ease) calc(150ms - var(--yd1,0ms) + (6 - var(--c)) * 45ms)} /* zurück: entsteht erst im übernächsten Bild nach dem Tipp (js yrLeave), --yd1 = verstrichene Zeit */
+  #home.ywk #weekwrap .mpanel > .mday > .dot,#home.ywk #mwd > .wdk{opacity:0;transform:translateX(-10px);transition:transform .2s cubic-bezier(.4,0,1,1) calc(var(--c) * 30ms), opacity .2s cubic-bezier(.4,0,1,1) calc(var(--c) * 30ms)}
+  /* Monate: Gruppen je Tagesspalte (.ycol, Übersicht: Siebenerblöcke .ywb) und Monatsnamen; die Monatsgruppe selbst fliegt am iPhone nicht mehr (kein Zoom) */
+  #weekwrap .ylay .ymg,#weekwrap .ylay.pre .ymg{opacity:1;transform:none;transition:none}
+  #weekwrap .ylay :is(.ycol,.ywb){transition:translate .688s var(--sheet) calc(175ms - var(--yd0,0ms) + var(--gc,0) * 25ms), opacity .35s var(--ease) calc(175ms - var(--yd0,0ms) + var(--gc,0) * 25ms)}
+  #weekwrap .ylay .yl{transition:translate .688s var(--sheet) calc(175ms - var(--yd0,0ms) + var(--gc,0) * 25ms), opacity .35s var(--ease) calc(175ms - var(--yd0,0ms) + var(--gc,0) * 25ms), color var(--t3) var(--ease)}
+  #weekwrap .ylay.pre :is(.ycol,.ywb,.yl){opacity:0;translate:12px 0;transition:translate .2s cubic-bezier(.4,0,1,1) calc((20 - var(--gc,0)) * 10ms), opacity .2s cubic-bezier(.4,0,1,1) calc((20 - var(--gc,0)) * 10ms), color var(--t3) var(--ease)}
+  #weekwrap .ylay.m .yl:is([data-m="1"],[data-m="4"],[data-m="7"],[data-m="10"]){--gc:7}
+  #weekwrap .ylay.m .yl:is([data-m="2"],[data-m="5"],[data-m="8"],[data-m="11"]){--gc:14}
+  /* Vorhang: Zählzeile, „An diesem Tag“ und Liste liegen während Jahr auf/zu über dem Kopfblock (deckend), die Monate werden von seiner Oberkante freigegeben */
+  #home.ylock > :is(.herorest,.otdy,.list){z-index:6} #home.ylock > .fadebot{z-index:7}
+  .otdy{display:block;position:absolute;left:0;right:0;visibility:hidden;pointer-events:none} /* außerhalb des Jahrs: unsichtbar, ohne Platz (Lage = unter der Zählzeile) */
+  #home.ylock > .otdy,#home.yr > .otdy{visibility:visible} /* beim Schließen bleibt das Papier deckend stehen (die Liste schiebt sich darüber), nur der Text blendet aus */
+  #home.yr > .otdy{position:relative;pointer-events:auto}
+  .otdy > .otd{opacity:0;transition:opacity .2s var(--ease)}
+  #home.yr > .otdy > .otd{opacity:1;transition:opacity .688s var(--ease) .525s}
+  /* Jahreslinie: heller Monatsabschnitt aus 0,2 s, zurück 0,35 s ab 0,375 s */
+  #home.yr .yline .ym{transition:transform var(--t4) var(--sheet), opacity .2s var(--ease)}
+  #home.ylock:not(.yr) .yline .ym{transition:transform var(--t4) var(--sheet), opacity .35s var(--ease) .375s}
+  /* Schalter „Monate | Übersicht“: waagerecht mittig in der Zählzeile, rollt mit der Zahl herein (Hülle 44 px = Tippziel, darin die Zeile 8 … 36 px) */
+  .herofoot{position:relative}
+  #home .herofoot .yseg{position:absolute;left:0;right:0;top:var(--yst,-2.5px);width:max-content;height:44px;margin:0 auto;overflow:clip;opacity:1;transform:none;transition:visibility 0s .35s}
+  #home .herofoot .yseg .ysi{height:44px;padding-top:8px;box-sizing:border-box;transform:translateY(105%);opacity:0;transition:transform .35s cubic-bezier(.4,0,.6,1), opacity .2s var(--ease)}
+  #home.yr .herofoot .yseg{visibility:visible;pointer-events:auto;transition:visibility 0s}
+  #home.yr .herofoot .yseg .ysi{transform:none;opacity:1;transition:transform .688s var(--sheet), opacity .35s var(--ease)}
+  #home .herofoot .yseg .ydot{top:calc(var(--ydt,26px) + 8px)} /* Oberkante 5 px unter der Grundlinie */
+  #home .herofoot .calbtn svg{width:20.5px;height:20.5px;translate:0 var(--cbt,-1.2px)} /* Symbol so hoch wie die Ziffern (16 px sichtbar), Unterkante auf der Grundlinie */
+  /* Zahl rollt als Ganzes (js cntRoll): Hülle = die Zahl selbst mit ruhendem clip-path (wie das Monatswort) */
+  #weekCount.rl{position:relative;clip-path:inset(-.04em -100vw -.12em -100vw)}
+  #weekCount.rl > .crn{display:inline-block} #weekCount.rl > .cro{position:absolute;left:0;top:0;white-space:nowrap;pointer-events:none}
+}
+@media (max-width:959px) and (prefers-reduced-motion:reduce){
+  #home :is(#weekwrap .mday > .dot,#mwd > .wdk,.ylay .ycol,.ylay .ywb,.ylay .yl,.otdy > .otd,.herofoot .yseg,.herofoot .yseg .ysi){transition-duration:.01s !important;transition-delay:0s !important}
 }

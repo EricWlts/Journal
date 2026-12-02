@@ -66,7 +66,7 @@ export default (test, h) => {
     ok(o.vis && o.below && o.t, 'An diesem Tag fehlt: ' + JSON.stringify(o));
     await page.locator('#home .calbtn').tap().catch(() => {}); await page.evaluate(() => { if (S.yr) document.getElementById('homeTitle').click(); }); await page.waitForTimeout(1500);
     s = await st(page); ok(!s.yr, 'Jahr nicht geschlossen');
-    ok(await page.evaluate(() => getComputedStyle(document.getElementById('otdY')).display === 'none'), 'An diesem Tag bleibt sichtbar');
+    ok(await page.evaluate(() => { const c = getComputedStyle(document.getElementById('otdY')); return c.display === 'none' || (c.visibility === 'hidden' && c.position === 'absolute'); }), 'An diesem Tag bleibt sichtbar'); // bewegung-5: außerhalb des Jahrs unsichtbar und ohne Platz (bleibt gebaut, damit es beim Öffnen einblenden kann)
   }, ['iPhone'], null, M);
   test('Woche zuerst: Suche klappt den offenen Monat ein (foldMonth), reduzierte Bewegung blendet nur ein', async ({ page, errors }) => {
     await page.waitForTimeout(400); await page.evaluate(() => S.monthToggle()); await page.waitForFunction(() => S.mOpen && S.hp === 0, null, { timeout: 3000 });

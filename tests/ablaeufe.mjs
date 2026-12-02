@@ -26,7 +26,7 @@ export const SC = [
   { n: 'Kalender ein / aus (Titel)', dev: P.Mac, setup: `document.getElementById('scWeek').click(); await new Promise((r)=>setTimeout(r,900));`, a: [click('#homeTitle'), 650, 'einfahren'], b: [click('#homeTitle'), 650, 'ausfahren'] },
   { n: 'Monat wechseln', dev: P.iPhone, setup: `document.getElementById('homeTitle').click(); await new Promise((r)=>setTimeout(r,1000));`, a: [`hmMove(1, null, false);`, 900, 'vor'], b: [`hmMove(-1, null, false);`, 900, 'zurück'] },
   { n: 'Monat wechseln', dev: P.Mac, setup: `document.getElementById('scMonth').click(); await new Promise((r)=>setTimeout(r,900));`, a: [click('[data-act="sideshift"][data-dir="-1"]'), 800, 'zurück'], b: [click('[data-act="sideshift"][data-dir="1"]'), 800, 'vor'] },
-  { n: 'Jahresübersicht auf / zu', dev: P.iPhone, a: [click('.calbtn'), 1000, 'auf'], b: [click('.calbtn'), 1000, 'zu'] },
+  { n: 'Jahresübersicht auf / zu', dev: P.iPhone, a: [click('.calbtn'), 1450, 'auf'], b: [click('.calbtn'), 1200, 'zu'] }, // bewegung-5: Öffnen ≈ 1,36 s, Schließen ≈ 1,11 s
   { n: 'Jahresübersicht auf / zu', dev: P.Mac, setup: `document.getElementById('scMonth').click(); await new Promise((r)=>setTimeout(r,900));`, a: [click('#scYear'), 1000, 'Tab Jahr'], b: [click('#scMonth'), 1000, 'Tab Monat'] },
   { n: 'Jahr Monate ⇄ Übersicht', dev: P.iPhone, setup: `document.querySelector('.calbtn').click(); await new Promise((r)=>setTimeout(r,1400));`, a: [seg('overview'), 950, 'Übersicht'], b: [seg('months'), 950, 'Monate'] },
   { n: 'Jahr Monate ⇄ Übersicht', dev: P.Mac, setup: `document.getElementById('scYear').click(); await new Promise((r)=>setTimeout(r,1400));`, a: [seg('overview'), 950, 'Übersicht'], b: [seg('months'), 950, 'Monate'] },

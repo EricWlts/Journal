@@ -18,6 +18,10 @@ FLOWS.push(
   // iPhone: Unterbrechen und schnelle Folgen
   { n: 'Monat aus, mitten wieder ein', dev: 'iPhone', steps: [[q('#homeTitle'), 220], [q('#homeTitle'), 900]] },
   { n: 'Jahr auf, mitten zu', dev: 'iPhone', steps: [[q('.calbtn'), 260], [q('.calbtn'), 1100]] },
+  // bewegung-5: Jahr öffnen/schließen als Welle – in der Übersicht, mit Tipp auf einen anderen Monat aus der Woche, Umkehren im Schließen
+  { n: 'Jahr auf/zu in der Übersicht', dev: 'iPhone', setup: `document.querySelector('.calbtn').click(); await new Promise((r)=>setTimeout(r,1600)); yearLayout('overview'); await new Promise((r)=>setTimeout(r,1500)); document.querySelector('.calbtn').click(); await new Promise((r)=>setTimeout(r,1600));`, steps: [[q('.calbtn'), 1600], [q('.calbtn'), 1500]] },
+  { n: 'Jahr auf aus der Woche, anderen Monat tippen', dev: 'iPhone', steps: [[q('.calbtn'), 1600], [`document.querySelector('#yearlay .yh[data-m="3"]').click();`, 1500]] },
+  { n: 'Jahr zu, mitten wieder auf', dev: 'iPhone', steps: [[q('.calbtn'), 1600], [q('.calbtn'), 300], [q('.calbtn'), 1700]] },
   { n: 'Jahr auf aus offenem Monat, Monat tippen', dev: 'iPhone', steps: [[q('#homeTitle'), 800], [q('.calbtn'), 1300], [`document.querySelector('#yearlay [data-act="yrpick"]').click();`, 1200]] },
   { n: 'Woche dreimal schnell zurück, dann Heute', dev: 'iPhone', steps: [[q('[data-act="weekshift"][data-dir="-1"]'), 120], [q('[data-act="weekshift"][data-dir="-1"]'), 120], [q('[data-act="weekshift"][data-dir="-1"]'), 900], [q('#wkTodayBtn'), 1500]] },
   { n: 'Monat wechseln: Titel mitten im Rollen umkehren', dev: 'iPhone', setup: `document.getElementById('homeTitle').click(); await new Promise((r)=>setTimeout(r,900));`, steps: [['rollTitle(MONTHS[(S.hm.m+1)%12]+"|"+(S.hm.m===11?S.hm.y+1:S.hm.y), 1);', 200], ['rollTitle(MONTHS[S.hm.m]+"|"+S.hm.y, -1);', 1000]] },
@@ -73,7 +77,7 @@ for (const f of FLOWS) {
   const left = await page.evaluate((LEFT) => {
     const out = [];
     for (const c of LEFT) for (const el of document.getElementsByClassName(c)) out.push('Klasse .' + c + ' an ' + (el.id ? '#' + el.id : el.className.split(' ')[0]));
-    for (const el of document.querySelectorAll('.wm, .rn, .ro, .rg, .morphghost, .pageturn, .lp-pv, .rep, .ygh, .rplate, #eDn b.o, .sqo, .sqc')) if (el.getBoundingClientRect().width || el.matches('.sqo, .sqc')) out.push('Rest ' + el.className.split(' ')[0]);
+    for (const el of document.querySelectorAll('.wm, .rn, .ro, .rg, .cro, .crn, .morphghost, .pageturn, .lp-pv, .rep, .ygh, .rplate, #eDn b.o, .sqo, .sqc')) if (el.getBoundingClientRect().width || el.matches('.sqo, .sqc')) out.push('Rest ' + el.className.split(' ')[0]);
     for (const el of [document.getElementById('list'), ...document.querySelectorAll('#home > .herorest, #sidecal, #sidecal .scinner')]) if (el && el.style.transform) out.push('Inline-transform an ' + (el.id || el.className.split(' ')[0]) + ': ' + el.style.transform);
     const run = document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations !== Infinity && !(a.effect.target && a.effect.target.closest && a.effect.target.closest('.ecaret')));
     for (const a of run.slice(0, 5)) { const t = a.effect.target; out.push('läuft noch: ' + (a.animationName || a.transitionProperty || 'WAAPI') + ' an ' + (t.id || (t.className && t.className.baseVal === undefined ? t.className.split(' ')[0] : t.tagName))); }
