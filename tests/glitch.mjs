@@ -23,6 +23,10 @@ FLOWS.push(
   { n: 'Monat wechseln: Titel mitten im Rollen umkehren', dev: 'iPhone', setup: `document.getElementById('homeTitle').click(); await new Promise((r)=>setTimeout(r,900));`, steps: [['rollTitle(MONTHS[(S.hm.m+1)%12]+"|"+(S.hm.m===11?S.hm.y+1:S.hm.y), 1);', 200], ['rollTitle(MONTHS[S.hm.m]+"|"+S.hm.y, -1);', 1000]] },
   { n: 'Monat wechseln schnell hin und her', dev: 'iPhone', setup: `document.getElementById('homeTitle').click(); await new Promise((r)=>setTimeout(r,900));`, steps: [['hmMove(-1, null, false);', 150], ['hmMove(1, null, false);', 150], ['hmMove(-1, null, false);', 1000]] },
   { n: 'Eintrag öffnen und sofort schließen', dev: 'iPhone', steps: [[`const r=[...document.querySelectorAll('#list .row[data-id]')].find((x)=>{const q=x.getBoundingClientRect();return q.top>300&&q.bottom<700;}); r.click();`, 200], [q('[data-act="entryback"]'), 1100]] },
+  // bewegung-4: Blatt öffnen filmisch – unterbrochen (Zurück bei 1,0 s, Tippen in den Text bei 1,3 s, Umkehr mitten im Schließen)
+  { n: 'Eintrag öffnen, Zurück bei 1,0 s', dev: 'iPhone', steps: [[`const r=[...document.querySelectorAll('#list .row[data-id]')].find((x)=>{const q=x.getBoundingClientRect();return q.top>300&&q.bottom<700;}); r.click();`, 1000], [q('[data-act="entryback"]'), 1100]] },
+  { n: 'Eintrag öffnen, Tippen in den Text bei 1,3 s', dev: 'iPhone', steps: [[`const r=[...document.querySelectorAll('#list .row[data-id]')].find((x)=>{const q=x.getBoundingClientRect();return q.top>300&&q.bottom<700;}); r.click();`, 1300], [`document.getElementById('entry').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));`, 900], [`document.activeElement.blur(); document.querySelector('[data-act="entryback"]').click();`, 1100]] },
+  { n: 'Eintrag öffnen, schließen und mitten darin wieder öffnen', dev: 'iPhone', steps: [[`const r=[...document.querySelectorAll('#list .row[data-id]')].find((x)=>{const q=x.getBoundingClientRect();return q.top>300&&q.bottom<700;}); r.click();`, 1500], [q('[data-act="entryback"]'), 250], [`document.getElementById('entry').click();`, 3300], [q('[data-act="entryback"]'), 1100]] },
   { n: 'Heute-Karte öffnen und schließen', dev: 'iPhone', noToday: true, steps: [[q('#list .todaycard'), 900], [q('[data-act="entryback"]'), 1100]] },
   { n: 'Tag in der Woche öffnen und schließen (Blatt von unten)', dev: 'iPhone', steps: [[`document.querySelector('#weektrack .mpanel:nth-child(2) .mday.srow[data-key="' + keyOf(today()) + '"]').click();`, 900], [q('[data-act="entryback"]'), 1100]] },
   { n: 'Einstellungen auf und gleich zu', dev: 'iPhone', steps: [[vis('[data-act="settings"]'), 150], [`document.querySelector('#settings [data-act="back"], #settings .floatbtn').click();`, 900]] },
@@ -42,7 +46,7 @@ FLOWS.push(
   { n: 'Neuer Eintrag (⌘N) und Einstellungen', dev: 'Mac', steps: [[`document.dispatchEvent(new KeyboardEvent('keydown',{key:'n',metaKey:true,ctrlKey:true,bubbles:true}));`, 900], [vis('[data-act="settings"]'), 1100], [vis('[data-act="settings"]'), 1300]] },
   { n: 'Suche auf, Wort, Esc', dev: 'Mac', steps: [[q('#searchBtn'), 700], [`const i=document.getElementById('dq'); i.value='Tee'; i.dispatchEvent(new Event('input',{bubbles:true}));`, 900], [`document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));`, 900]] },
 );
-const LEFT = ['wkg', 'ygnt', 'lcv', 'cmorph', 'tsfade', 'snapping', 'swiping', 'dragging', 'closing', 'sfx', 'lp-press', 'mfade', 'ymx', 'ymL', 'yrt', 'ylock', 'ygh', 'wc', 'flipping', 'leaving', 'returning', 'retin', 'a4-out', 'rl', 'mxf', 'plt', 'plo', 'plv', 'rgl', 'rgo', 'roll'];
+const LEFT = ['wkg', 'ygnt', 'lcv', 'cmorph', 'tsfade', 'snapping', 'swiping', 'dragging', 'closing', 'sfx', 'lp-press', 'mfade', 'ymx', 'ymL', 'yrt', 'ylock', 'ygh', 'wc', 'flipping', 'leaving', 'returning', 'retin', 'a4-out', 'rl', 'mxf', 'plt', 'plo', 'plv', 'rgl', 'rgo', 'roll', 'sqt', 'sqk', 'sfc'];
 const srv = await startServer(); await launch();
 if (!FILTER) fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true }); // mit Filter: nur die betroffenen Abläufe neu
 const report = [];
@@ -69,7 +73,7 @@ for (const f of FLOWS) {
   const left = await page.evaluate((LEFT) => {
     const out = [];
     for (const c of LEFT) for (const el of document.getElementsByClassName(c)) out.push('Klasse .' + c + ' an ' + (el.id ? '#' + el.id : el.className.split(' ')[0]));
-    for (const el of document.querySelectorAll('.wm, .rn, .ro, .rg, .morphghost, .pageturn, .lp-pv, .rep, .ygh, .rplate, #eDn b.o')) if (el.getBoundingClientRect().width) out.push('Rest ' + el.className.split(' ')[0]);
+    for (const el of document.querySelectorAll('.wm, .rn, .ro, .rg, .morphghost, .pageturn, .lp-pv, .rep, .ygh, .rplate, #eDn b.o, .sqo, .sqc')) if (el.getBoundingClientRect().width || el.matches('.sqo, .sqc')) out.push('Rest ' + el.className.split(' ')[0]);
     for (const el of [document.getElementById('list'), ...document.querySelectorAll('#home > .herorest, #sidecal, #sidecal .scinner')]) if (el && el.style.transform) out.push('Inline-transform an ' + (el.id || el.className.split(' ')[0]) + ': ' + el.style.transform);
     const run = document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.getComputedTiming().iterations !== Infinity && !(a.effect.target && a.effect.target.closest && a.effect.target.closest('.ecaret')));
     for (const a of run.slice(0, 5)) { const t = a.effect.target; out.push('läuft noch: ' + (a.animationName || a.transitionProperty || 'WAAPI') + ' an ' + (t.id || (t.className && t.className.baseVal === undefined ? t.className.split(' ')[0] : t.tagName))); }

@@ -4,7 +4,7 @@
 const VIEWS = ['home', 'calendar', 'entry', 'settings'];
 function minStack() { return isDesktop() ? 2 : 1; }
 function applyStack() {
-  const top = S.stack[S.stack.length - 1];
+  const top = S.stack[S.stack.length - 1], was = applyStack.top; applyStack.top = top;
   if (top !== 'entry' && SF.on && !SF.closing) sfReset();
   if (!isDesktop()) { const ap = $('app'); clearTimeout(SF.at); if (top === 'entry') ap.classList.add('sfx'); else SF.at = setTimeout(() => { if (S.stack[S.stack.length - 1] !== 'entry' && !SF.on) ap.classList.remove('sfx', 'card'); }, 600); }
   for (const v of VIEWS) {
@@ -23,6 +23,8 @@ function applyStack() {
   if (S.syncTop) S.syncTop();
   if (isDesktop()) updateSideSel();
   if (top === 'home' && S.homeDirty) renderHome();
+  // Rückfall ohne Karte (Plus, Kalendertag): Blatt gleitet wie bisher von unten herein, Kopf und Inhalt laufen in derselben Folge (bewegung-4)
+  if (top === 'entry' && was !== 'entry' && !isDesktop() && !SF.on && typeof sqStart === 'function' && sfMotion()) queueMicrotask(() => { if (S.stack[S.stack.length - 1] === 'entry' && !SF.on) sqStart(false); });
 }
 function go(v) {
   if (v === 'home') { S.stack = isDesktop() ? ['home', 'entry'] : ['home']; applyStack(); return; }
@@ -85,28 +87,33 @@ function sfGeo(ent, card, fr) { // Kartenlage (fr in App-Koordinaten) als CSS-Va
   const fn = sfRel(dn, ent), cn = sfRel(n, card);
   set(ent, { '--rx': fr.left.toFixed(2) + 'px', '--ry': cT.toFixed(2) + 'px',
     '--ntf': 'translate(' + (fr.left + cn.x - fn.x).toFixed(2) + 'px,' + (cT + cn.y - fn.y).toFixed(2) + 'px) scale(' + ((px(n) / px(dn)) || 1).toFixed(4) + ')' });
+  const k = ent.querySelector('.sqo .k'), cw = card.querySelector('.wd'); // Kürzel des Wochentags („DI“) reist wie die Zahl (bewegung-4)
+  if (k && cw && cw.offsetWidth) { const fk = sfRel(k, ent), ck = sfRel(cw, card);
+    set(ent, { '--wtf': 'translate(' + (fr.left + ck.x - fk.x).toFixed(2) + 'px,' + (cT + ck.y - fk.y).toFixed(2) + 'px) scale(' + ((px(cw) / px(k)) || 1).toFixed(4) + ')' }); }
+  else ent.style.removeProperty('--wtf');
 }
 function sfClear(ent) {
   const sf = $('sf'); sfCl(null, ['fx', 'nt', 'pre', 'closing', 'down', 'drag', 'far', 'rst']);
   ent.style.transform = ''; sf.style.cssText = '';
-  for (const v of ['--rx', '--ry', '--ntf']) ent.style.removeProperty(v);
+  for (const v of ['--rx', '--ry', '--ntf', '--wtf']) ent.style.removeProperty(v);
   const rep = ent.querySelector('.rep'); if (rep) rep.remove();
 }
 function sfNoTr(ent, fn) { ent.classList.add('nt0'); fn(); void ent.offsetWidth; ent.classList.remove('nt0'); } // Rückkehr zum Ruhezustand ohne Übergang
 function sfEnd() { // Ende der Bewegung (idempotent, auch als Zeitgeber-Netz): alles im selben Bild zurücksetzen – die echte Karte ist wieder da
   const ent = $('entry'); clearTimeout(SF.t);
-  sfNoTr(ent, () => sfClear(ent));
+  sfNoTr(ent, () => { sfClear(ent); if (!SQ.on) sqClear(); }); // die Folge (bewegung-4) läuft nach dem Öffnen weiter und räumt selbst ab
+  $('app').classList.remove('sfc'); if (S.stack[S.stack.length - 1] !== 'entry') $('app').classList.remove('sfx', 'card'); // Schließen dauert jetzt länger als das Aufräumen in applyStack (600 ms)
   if (SF.row) { SF.row.style.visibility = ''; SF.row = null; }
   SF.on = SF.running = SF.closing = SF.drag = false;
 }
 function sfReset() { // sofort in den Ruhezustand (z. B. wenn der Eintrag anders geschlossen wird); das Blatt gleitet dann wie früher nach unten
   const ent = $('entry'); if (!SF.on && !ent.classList.contains('fx')) return;
-  clearTimeout(SF.t); sfClear(ent); ent.classList.add('rst'); setTimeout(() => ent.classList.remove('rst'), 700);
+  clearTimeout(SF.t); sfClear(ent); sqKill(); $('app').classList.remove('sfc'); ent.classList.add('rst'); setTimeout(() => ent.classList.remove('rst'), 700);
   if (SF.row) { SF.row.style.visibility = ''; SF.row = null; }
   const u = $(S.stack[S.stack.length - 2] || 'home'); if (u) { u.classList.remove('dragging'); u.style.removeProperty('--dm'); }
   SF.on = SF.running = SF.closing = SF.drag = false;
 }
-function sfSettle() { SF.running = false; if (SF.row) { SF.row.style.visibility = ''; SF.row = null; } if (!SF.closing) sfEnd(); }
+function sfSettle() { /* Ende des Öffnens (0,82 s) – die Folge läuft weiter */ SF.running = false; if (SF.row) { SF.row.style.visibility = ''; SF.row = null; } if (!SF.closing) sfEnd(); }
 function sfOpen(row, id, draft) { // true, wenn die Karte zum Blatt wächst (draft: neues, noch leeres Blatt aus der Heute-Karte)
   if (!sfMotion()) return false;
   const e = draft || S.entries.find((x) => x.id === id); if (!e) return false;
@@ -114,16 +121,17 @@ function sfOpen(row, id, draft) { // true, wenn die Karte zum Blatt wächst (dra
   const ent = $('entry'), sf = $('sf'), app = $('app'), H = app.clientHeight, r = row.getBoundingClientRect();
   if (r.bottom < 60 || r.top > H - 20 || !r.width) return false;
   SF.on = true; SF.running = true; SF.closing = false; clearTimeout(SF.t);
-  SF.t = setTimeout(sfSettle, 1000); // Netz schon vor der Vorbereitung: bleibt etwas hängen, endet es hier
+  SF.t = setTimeout(sfSettle, 1300); // Netz schon vor der Vorbereitung: bleibt etwas hängen, endet es hier (deckt die 0,82 s der Fläche)
   try {
     ent.classList.remove('rst'); sfCl(['fx', 'nt']); app.classList.add('sfx', 'card');
     go('entry'); openEntry(e);
+    const cw = row.querySelector('.wd'); sqStart(!!(cw && cw.offsetWidth)); // Folge: Strich, Tag und Datum, Anrede, Zeilen (Kürzel reist, wenn die Karte eins zeigt)
     sfRep(ent, row); sfGeo(ent, row, { left: r.left, top: r.top, width: r.width, height: r.height });
     sfCl(['pre']); row.style.visibility = 'hidden'; SF.row = row;
     void ent.offsetWidth; void sf.offsetWidth; // Karte steht – ab hier läuft die Bewegung
     sfCl(null, ['nt', 'pre']);
   } catch (err) { console.warn(err); sfEnd(); if (S.stack[S.stack.length - 1] !== 'entry') { go('entry'); openEntry(e); } return true; }
-  SF.t = setTimeout(sfSettle, 560);
+  clearTimeout(SF.t); SF.t = setTimeout(sfSettle, 840); // ersetzt das Netz (sonst endete ein späteres Runterziehen nach 1,3 s mitten im Finger)
   return true;
 }
 function sfClose() { // Zurück-Knopf oder Runterziehen: zur Karte des Eintrags, sonst nach unten
@@ -132,8 +140,9 @@ function sfClose() { // Zurück-Knopf oder Runterziehen: zur Karte des Eintrags,
   if (typing()) document.activeElement.blur();
   if (!sfMotion()) { back(); return; }
   SF.closing = true; SF.on = true; SF.running = false; clearTimeout(SF.t); SF.t = setTimeout(sfEnd, 1000); // Netz
+  sqStop(); // Folge an ihrer Stelle anhalten – das Schließen übernimmt von dort
   const settled = !ent.classList.contains('fx'), under = $(S.stack[S.stack.length - 2]);
-  app.classList.add('sfx', 'card'); ent.classList.remove('rst');
+  app.classList.add('sfx', 'card', 'sfc'); ent.classList.remove('rst');
   if (settled) sfCl(['fx', 'nt']);
   under.style.removeProperty('--dm');
   const tf = ent.style.transform; // Zieh-Versatz: applyStack löscht ihn, hier festhalten
@@ -147,20 +156,23 @@ function sfClose() { // Zurück-Knopf oder Runterziehen: zur Karte des Eintrags,
     const p = sfRel(card, view); fr = { left: p.x, top: p.y - view.scrollTop, width: card.offsetWidth, height: card.offsetHeight };
     if (!(fr.top + fr.height > 120 && fr.top < H - 24 && fr.width > 0)) card = null;
   }
-  if (!card) { sfCl(['down'], ['nt', 'drag', 'far']); app.classList.remove('card'); ent.style.transform = ''; sf.style.transform = ''; SF.t = setTimeout(sfEnd, 560); return; }
-  try { sfRep(ent, card); sfGeo(ent, card, fr); } catch (err) { console.warn(err); sfCl(['down'], ['nt', 'drag', 'far']); ent.style.transform = ''; sf.style.transform = ''; SF.t = setTimeout(sfEnd, 560); return; }
+  if (!card) { sfCl(['down'], ['nt', 'drag', 'far']); app.classList.remove('card'); ent.style.transform = ''; sf.style.transform = ''; SF.t = setTimeout(sfEnd, 640); return; }
+  try { if (!ent.querySelector('.sqo')) { const cw = card.querySelector('.wd'); if (cw && cw.offsetWidth) sqOv(false, true); } // Kürzel reist mit zurück
+    sfRep(ent, card); sfGeo(ent, card, fr); } catch (err) { console.warn(err); sfCl(['down'], ['nt', 'drag', 'far']); ent.style.transform = ''; sf.style.transform = ''; SF.t = setTimeout(sfEnd, 640); return; }
   card.style.visibility = 'hidden'; SF.row = card;
   if (settled) { void ent.offsetWidth; void sf.offsetWidth; }
+  sqRelease();
   sfCl(['closing'], ['nt', 'drag', 'far']);
   ent.style.transform = ''; sf.style.transform = '';
-  SF.t = setTimeout(sfEnd, 560);
+  SF.t = setTimeout(sfEnd, 640);
 }
 function sfReopen() { // mitten im Schließen wieder getippt: das Blatt kehrt von der aktuellen Stelle um (Übergänge laufen von dort weiter)
   const ent = $('entry'); if (!SF.closing) return;
   clearTimeout(SF.t); SF.closing = false; SF.running = true;
   S.stack.push('entry'); applyStack();
+  sqReopen(); $('app').classList.remove('sfc');
   sfCl(null, ['closing', 'down']); ent.style.transform = ''; $('sf').style.transform = '';
-  SF.t = setTimeout(sfSettle, 560);
+  SF.t = setTimeout(sfSettle, 840);
 }
 $('entry').addEventListener('mousedown', (ev) => { if (SF.closing) ev.preventDefault(); }, true); // kein Fokus (Tastatur), wenn das Blatt nur umkehren soll
 $('entry').addEventListener('click', (ev) => { if (SF.closing) { ev.preventDefault(); ev.stopPropagation(); sfReopen(); } }, true);
@@ -182,8 +194,134 @@ function sfDragEnd(ent, under, commit) {
   if (commit) { sfClose(); return; }
   sfCl(null, ['drag', 'far']); under.classList.remove('dragging');
   ent.style.transform = ''; $('sf').style.transform = ''; under.style.transform = ''; under.style.removeProperty('--dm');
-  clearTimeout(SF.t); SF.t = setTimeout(sfEnd, 560);
+  clearTimeout(SF.t); SF.t = setTimeout(sfEnd, 840); // Blatt gleitet mit 0,82 s --se zurück
 }
+
+/* ---------- iPhone: Blatt öffnen, filmisch (bewegung-4) ----------
+   Nach der Fläche (0,82 s, CSS unter .fx) läuft eine eigene Folge als Web Animations – unabhängig von .fx, die sfEnd schon nach 0,82 s abräumt:
+   Strich mit Tag und Datum (Buchstaben blenden 0,06 s vor der Strichspitze ein), Anrede, Text Zeile für Zeile (Papierstreifen blenden aus), Fotos, Knöpfe.
+   Tippen/Scrollen/Tasten zeigen den Rest sofort (0,16 s), Zurück/Runterziehen hält die Folge an der Stelle an und das Schließen übernimmt. */
+const SQ = { on: false, an: [], t: 0, t0: 0, rel: [] };
+const SQ_LAND = 880; // Inhalt erst, wenn die Fläche gelandet ist: die Streifen sind Papier und wären außerhalb der wachsenden Fläche zu sehen
+const SQC = { se: 'cubic-bezier(.4,0,.15,1)', pen: 'cubic-bezier(.65,0,.35,1)', ease: 'cubic-bezier(0.2, 0.7, 0.2, 1)', sheet: 'cubic-bezier(0.32, 0.72, 0, 1)' };
+function sqPen(t) { const c = (a, b) => 3 * a * (1 - t) * (1 - t) * t + 3 * b * (1 - t) * t * t + t * t * t; return [c(.65, .35), c(0, 1)]; }
+function sqTip(x, x0, w) { // ms ab dem Tipp, zu dem die Strichspitze die Stelle x erreicht
+  const y = Math.max(0, Math.min(1, (x - x0) / w)); let lo = 0, hi = 1;
+  for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (sqPen(m)[1] < y) lo = m; else hi = m; }
+  return 340 + sqPen((lo + hi) / 2)[0] * 900;
+}
+function sqOv(split, kd) { // Kopie von Tag und Datum über dem Original; kd: Kürzel („DI“) als eigenes Stück, das mit der Zahl reist
+  if (document.querySelector('#entry .sqo')) return;
+  const ed = document.querySelector('#entry .edate'), P = ['fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'textTransform', 'color', 'lineHeight', 'fontVariantNumeric', 'fontFeatureSettings', 'fontKerning'];
+  for (const src of [$('eWd'), $('eDtm')]) {
+    const o = document.createElement('span'), cs = getComputedStyle(src), txt = src.textContent; let i = 0;
+    o.className = 'sqo'; o.setAttribute('aria-hidden', 'true'); for (const k of P) o.style[k] = cs[k];
+    o.style.left = src.offsetLeft + 'px'; o.style.top = src.offsetTop + 'px';
+    if (kd && src.id === 'eWd') { const k = document.createElement('span'); k.className = 'k'; k.textContent = txt.slice(0, 2); o.appendChild(k); i = 2; }
+    const r = document.createElement('span'); r.className = 'r';
+    if (split) for (const ch of txt.slice(i)) { const b = document.createElement('span'); b.textContent = ch; r.appendChild(b); } else r.textContent = txt.slice(i);
+    o.appendChild(r); ed.appendChild(o);
+  }
+  ed.classList.add('sqt');
+}
+function sqStrips() { // Papierstreifen über jeder sichtbaren Textzeile: [Element, Start in ms]
+  const ent = $('entry'), b = $('eBody'), kids = [...b.children], out = []; if (!kids.length) return { out, c: null, n: 0 };
+  const er = ent.getBoundingClientRect(), br = b.getBoundingClientRect(), H = ent.clientHeight, st = ent.scrollTop, Y = (r) => r.top - er.top + st;
+  const c = document.createElement('div'); c.className = 'sqc'; c.setAttribute('aria-hidden', 'true'); ent.appendChild(c);
+  const X = Math.max(0, br.left - er.left - 8), W = Math.min(er.width - X, br.width + 16);
+  const strip = (y, h, at) => { const i = document.createElement('i'); i.style.cssText = 'left:' + X.toFixed(1) + 'px;top:' + y.toFixed(1) + 'px;width:' + W.toFixed(1) + 'px;height:' + Math.ceil(h + 0.5) + 'px'; c.appendChild(i); out.push([i, at]); };
+  const g = kids[0].getBoundingClientRect(); if (g.height) strip(Y(g), g.height, 920); // Anrede als ganze Zeile
+  let n = 0;
+  for (const p of kids.slice(1)) {
+    if (p.classList.contains('bl')) continue; const pr = p.getBoundingClientRect(); if (!pr.height) continue;
+    const lh = parseFloat(getComputedStyle(p).lineHeight) || pr.height, k = Math.max(1, Math.round(pr.height / lh)), h = pr.height / k;
+    for (let j = 0; j < k; j++) {
+      const y = Y(pr) + j * h, at = 1150 + Math.min(n, 14) * 75;
+      if (y > st + H || out.length >= 26) { strip(y, Math.max(h, Y(br) + br.height - y), at); n++; return { out, c, n }; } // der Rest unter dem Bild: ein Streifen mit der 15. Zeile
+      strip(y, h, at); n++;
+    }
+  }
+  return { out, c, n };
+}
+function sqA(el, kf, o, to, pe) { // eine Animation der Folge; to = Endwert (für Zeigen/Anhalten)
+  const a = el.animate(kf, Object.assign({ fill: 'both' }, o, pe ? { pseudoElement: pe } : {})); SQ.an.push({ a, el, to, pe }); return a;
+}
+function sqStart(kd) { // Folge beim Öffnen (Karte → Blatt oder Rückfall von unten); kd: Kürzel reist mit der Zahl
+  sqKill(); if (isDesktop() || !sfMotion()) return;
+  const ent = $('entry'), b = $('eBody'), nav = ent.querySelector('.enav');
+  SQ.on = true; SQ.shown = false; SQ.t0 = performance.now(); SQ.an = []; SQ.rel = [];
+  try {
+    sqOv(true, kd);
+    // Strich und Buchstaben
+    const nr = nav.getBoundingClientRect(), x0 = nr.left + 24, w = Math.max(1, nr.width - 48);
+    sqA(nav, { transform: ['scaleX(0)', 'scaleX(1)'] }, { duration: 900, delay: 340, easing: SQC.pen }, { transform: 'none' }, '::after');
+    let end = 1240;
+    for (const s of ent.querySelectorAll('.sqo .r > span')) {
+      const at = Math.max(0, sqTip(s.getBoundingClientRect().left, x0, w) - 60); end = Math.max(end, at + 300);
+      sqA(s, { opacity: [0, 1] }, { duration: 300, delay: at, easing: SQC.ease }, { opacity: '1' });
+    }
+    // Anrede und Text
+    const draft = b.classList.contains('mt');
+    if (draft) { for (const el of [b, $('eImp')]) sqA(el, { opacity: [0, 1] }, { duration: 900, delay: 920, easing: SQC.pen }, { opacity: '1' }); end = Math.max(end, 1820); }
+    else {
+      const S2 = sqStrips();
+      sqA(b, { opacity: [0, 0] }, { duration: SQ_LAND, fill: 'none' }, { opacity: '1' }, null);
+      if (S2.c) {
+        sqA(S2.c, { opacity: [0, 0] }, { duration: SQ_LAND, fill: 'none' }, { opacity: '1' }, null);
+        for (const [i, at] of S2.out) { sqA(i, { opacity: [1, 0] }, { duration: 900, delay: at, easing: SQC.pen }, { opacity: '0' }); end = Math.max(end, at + 900); }
+      }
+      const pat = 1150 + Math.min(S2.n || 0, 15) * 75; // Fotos nach der letzten Zeile, im selben Tempo
+      sqA($('ePhotos'), { opacity: [0, 1] }, { duration: 900, delay: pat, easing: SQC.pen }, { opacity: '1' }); end = Math.max(end, pat + 900);
+    }
+    // Knöpfe ab 0,9 s (erst nach dem Tipp: beim neuen Blatt steht die Tastatur schon, dann bleibt der Zurück-Knopf weg wie bisher)
+    queueMicrotask(() => { if (!SQ.on) return; const d = Math.max(0, 900 - (performance.now() - SQ.t0));
+      sqA(ent.querySelector('.eact'), { opacity: [0, 1] }, { duration: 280, delay: d, easing: SQC.ease }, { opacity: '1' });
+      if (!typing()) { const eb = $('entryBtn'); sqA(eb, { opacity: [0, 1] }, { duration: 280, delay: d, easing: SQC.ease }, { opacity: '1' }); sqA(eb, { transform: ['scale(.86)', 'none'] }, { duration: 550, delay: d, easing: SQC.sheet }, { transform: 'none' }); } });
+    end = Math.max(end, 1450);
+    SQ.t = setTimeout(sqFinish, end + 60);
+  } catch (err) { console.warn(err); sqKill(); }
+}
+function sqClear() { // alles der Folge entfernen (Kopien, Streifen, festgehaltene Werte)
+  for (const x of SQ.an) x.a.cancel(); SQ.an = [];
+  for (const el of document.querySelectorAll('#entry .sqo, #entry > .sqc')) el.remove();
+  const ed = document.querySelector('#entry .edate'); if (ed) ed.classList.remove('sqt');
+  const nav = document.querySelector('#entry .enav'); if (nav) { nav.classList.remove('sqk'); nav.style.removeProperty('--sqs'); }
+  for (const el of SQ.rel) el.style.opacity = ''; SQ.rel = [];
+}
+function sqFinish() { clearTimeout(SQ.t); SQ.on = false; sqClear(); }
+function sqKill() { if (SQ.on || SQ.an.length || document.querySelector('#entry .sqo, #entry > .sqc')) sqFinish(); }
+function sqReveal() { // Eric tippt oder scrollt: der Rest kommt sofort (0,16 s), frühestens wenn die Fläche gelandet ist
+  if (!SQ.on || SQ.shown) return; SQ.shown = true;
+  const wait = Math.max(0, SQ_LAND - (performance.now() - SQ.t0)); let end = 0;
+  const old = SQ.an; SQ.an = [];
+  for (const x of old) {
+    const p = Object.keys(x.to)[0], ct = x.a.effect.getComputedTiming();
+    if (x.a.playState === 'finished' || ct.progress === 1) { SQ.an.push(x); continue; }
+    const cur = getComputedStyle(x.el, x.pe || null)[p]; x.a.cancel();
+    sqA(x.el, { [p]: [cur, x.to[p]] }, { duration: 160, delay: wait, easing: SQC.ease }, x.to, x.pe); end = Math.max(end, wait + 160);
+  }
+  clearTimeout(SQ.t); SQ.t = setTimeout(sqFinish, end + 40);
+}
+function sqStop() { // Schließen mitten in der Folge: jeden Wert an seiner Stelle festhalten, dann übernimmt das Schließen (CSS .closing / .down)
+  if (!SQ.on && !SQ.an.length) return; clearTimeout(SQ.t); SQ.on = false;
+  const nav = $('entry').querySelector('.enav');
+  for (const x of SQ.an) {
+    if (x.pe) { const m = getComputedStyle(x.el, x.pe).transform, v = m && m !== 'none' ? parseFloat(m.slice(7)) : 1; nav.style.setProperty('--sqs', isFinite(v) ? v.toFixed(4) : '1'); nav.classList.add('sqk'); }
+    else { const o = getComputedStyle(x.el).opacity; if (x.el.style.opacity === '') SQ.rel.push(x.el); x.el.style.opacity = o; }
+    x.a.cancel();
+  }
+  SQ.an = []; void $('entry').offsetWidth;
+}
+function sqRelease() { // Karte als Ziel: Behälter (Text, Fotos, Knöpfe, Streifen, Strich) blenden ab ihrem Stand per CSS aus – Streifen und Buchstaben behalten ihren Stand
+  for (const el of SQ.rel.slice()) if (!el.matches('.sqc > i, .sqo span')) { el.style.opacity = ''; SQ.rel.splice(SQ.rel.indexOf(el), 1); }
+  const nav = document.querySelector('#entry .enav'); if (nav) nav.classList.remove('sqk');
+}
+function sqReopen() { // mitten im Schließen wieder getippt: Streifen weg, Buchstaben ganz, Inhalt blendet per CSS wieder ein
+  for (const el of document.querySelectorAll('#entry > .sqc')) el.remove();
+  for (const el of SQ.rel) el.style.opacity = ''; SQ.rel = [];
+  const nav = document.querySelector('#entry .enav'); if (nav) { nav.classList.remove('sqk'); nav.style.removeProperty('--sqs'); }
+}
+for (const t of ['pointerdown', 'touchstart', 'wheel', 'keydown', 'input']) $('entry').addEventListener(t, (ev) => { if (SQ.on && !(ev.target.closest && ev.target.closest('button'))) sqReveal(); }, { capture: true, passive: true });
 
 /* ---------- actions ---------- */
 document.addEventListener('click', (ev) => {

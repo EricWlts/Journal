@@ -19,7 +19,7 @@ export const swipe = (to) => `${touchOn('touchstart', 0)} let i=0;const t0=perfo
 export const SC = [
   { n: 'Leerlauf (Vergleich, nichts passiert)', dev: P.Mac, a: ['', 700, 'ruhig'], b: ['', 700, 'ruhig'] },
   { n: 'Leerlauf (Vergleich, nichts passiert)', dev: P.iPhone, a: ['', 700, 'ruhig'], b: ['', 700, 'ruhig'] },
-  { n: 'Eintrag öffnen / schließen', dev: P.iPhone, a: [rowAt, 720, 'öffnen'], b: [click('[data-act="entryback"]'), 720, 'schließen'] },
+  { n: 'Eintrag öffnen / schließen', dev: P.iPhone, a: [rowAt, 3300, 'öffnen'], b: [click('[data-act="entryback"]'), 800, 'schließen'] }, // bewegung-4: Fläche 0,82 s, Folge bis ≈ 3,1 s; Schließen 0,62 s
   { n: 'Eintrag öffnen / schließen', dev: P.Mac, a: [`const rs=document.querySelectorAll('#list .row'); (document.querySelector('#list .row.is-current')===rs[2]?rs[3]:rs[2]).click();`, 950, 'Klick in Liste'], b: [`const rs=document.querySelectorAll('#list .row'); (document.querySelector('#list .row.is-current')===rs[2]?rs[3]:rs[2]).click();`, 950, 'Klick zurück'] },
   { n: 'Eintrag wechseln (Fläche, Ring, Zählwerk)', dev: P.Mac, setup: `document.querySelectorAll('#list .row[data-id]')[1].click(); await new Promise((r)=>setTimeout(r,1200));`, a: [`document.querySelectorAll('#list .row[data-id]')[2].click();`, 950, 'älter (Karte)'], b: [`document.querySelectorAll('#list .row[data-id]')[1].click();`, 950, 'neuer (Karte)'] },
   { n: 'Monat ausfahren / einfahren', dev: P.iPhone, a: [click('#homeTitle'), 650, 'ausfahren'], b: [click('#homeTitle'), 650, 'einfahren'] },

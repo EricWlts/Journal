@@ -4,6 +4,7 @@
 const photoURLs = new Map();
 async function renderEntry(dir) {
   const e = S.cur; const c = new Date(e.created), d = e.date ? parseKey(e.date) : c; // Tag nach `date` (4-Uhr-Grenze), Uhrzeit echt
+  if (!isDesktop() && typeof sqKill === 'function') sqKill(); // eine laufende Öffnen-Folge (bewegung-4) gehört zum vorigen Inhalt
   $('eWd').textContent = WDLONG[d.getDay()];
   $('eDt').textContent = d.getDate() + '. ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
   if (isDesktop()) { dnSet(String(d.getDate())); dtmSet(MONTHS[d.getMonth()], String(d.getFullYear()), pad(c.getHours()) + ':' + pad(c.getMinutes())); } // Mac: Randspalte – Tageszahl in Fächern (Zählwerk), Monat/Jahr/Uhrzeit einzeln (bewusst zwei Zeilen)

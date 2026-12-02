@@ -203,3 +203,9 @@ Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zei
 - nav.js: Klick auf Karte bzw. Kalendertag setzt Auswahl/Ring nicht mehr selbst (macht `deskFade`).
 - styles.css: Abschnitt „B3 · Eintrag wechseln“ am Ende (`.dn` Fächer + Maske `.roll`, `#home > #list{isolation}`, `.row > span{z-index:1}`, `.plv` (content-visibility sichtbar, damit die Texte über der Fläche liegen), `.plt`/`.plo` Farbübergänge, `.rgl/.rgo`).
 - Tests: `tests/t-wechsel.mjs`; `t-karten` (Mac-Wechsel: Text blendet, Blatt bleibt); `t-anim` Ausnahme `.row.plt`; `ablaeufe.mjs` Ablauf „Eintrag wechseln (Fläche, Ring, Zählwerk)“ (perf/strom/glitch); `glitch.mjs` drei Abläufe „Mac Eintrag …“ (Filter „Mac Eintrag“), Reste `.rplate`, `#eDn b.o`, `plt/plo/plv/rgl/rgo/roll`.
+
+## B4 · Blatt öffnen, filmisch (iPhone, 02.12.2026, v133)
+- nav.js: Folge nach `sfDragEnd` – `SQ`, `SQ_LAND` (880 ms), `sqPen`/`sqTip` (Strichspitze), `sqOv` (Kopie `.sqo` von Tag/Datum, Kürzel `.k`, Buchstaben in `.r`), `sqStrips` (Papierstreifen `#entry > .sqc > i`), `sqA`, `sqStart(kd)`, `sqClear`, `sqFinish`, `sqKill`, `sqReveal`, `sqStop`, `sqRelease`, `sqReopen`; Zuhörer pointerdown/touchstart/wheel/keydown/input auf `#entry`. Eingehängt in `sfOpen` (vor `sfGeo`), `sfClose` (`sqStop`, `sqOv` für das Kürzel, `sqRelease`), `sfEnd`/`sfReset`/`sfReopen`; `sfGeo` setzt `--wtf`; `applyStack` startet die Folge beim Rückfall ohne Karte (`applyStack.top`). `.app.sfc` = Schließen.
+- entry.js: `renderEntry` beendet eine laufende Folge (iPhone).
+- styles.css: `--se`/`--pen` in :root; Abschnitt „Karte wird Blatt“ mit 0,82 s --se / 0,62 s; am Ende „B4 · Blatt öffnen, filmisch“ (`.sqt`, `.sqo`, `.sqc`).
+- Tests: `tests/t-blatt.mjs`; `t-anim` (Budget 0,82/3,1/0,62 s, Ausnahme); `ablaeufe.mjs` iPhone „Eintrag öffnen / schließen“ 3300/800 ms; `glitch.mjs` drei Abläufe „Eintrag öffnen, …“, Reste `.sqo/.sqc`.

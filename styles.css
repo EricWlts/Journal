@@ -10,6 +10,7 @@
   --safe-t:env(safe-area-inset-top, 0px); --safe-b:env(safe-area-inset-bottom, 0px);
   --ease:cubic-bezier(0.2, 0.7, 0.2, 1);
   --sheet:cubic-bezier(0.32, 0.72, 0, 1); /* iOS-artige Kurve, wie bei Vaul */
+  --se:cubic-bezier(.4,0,.15,1); --pen:cubic-bezier(.65,0,.35,1); /* nur Eröffnung und Blatt öffnen (bewegung-4): weicher Anlauf, langes Ausgleiten / Federstrich */
   --t1:.16s; --t2:.28s; --t3:.55s; --t4:.82s; /* Bewegungssystem: nur diese Dauern */
   --copper:#a35f3a; /* nur Schreibmarke im Blatt */ --cu:#c27a52; /* nur Ring um heute und „bis heute“ auf der Jahreslinie */
   --side:492px; --card:rgba(42,38,34,.055); --cardh:rgba(42,38,34,.085); --cardp:rgba(42,38,34,.12);
@@ -1101,17 +1102,19 @@ html.night .wrow[aria-checked="true"] .fsw::after{background:#201c18}
   #entry.is-top:not(.fx){transition:transform var(--t3) var(--sheet), background-color 2.4s cubic-bezier(.4,0,.2,1)}
   /* Zurücktreten der Ansicht darunter: nur transform und Deckkraft der dunklen Ebene (::after) – kein filter, keine Rundungs-Animation */
   .app.sfx :is(#home,#calendar,#settings):is(.is-top,.is-under):not(.dragging){transition:transform var(--t3) var(--sheet), background-color 2.4s cubic-bezier(.4,0,.2,1), visibility 0s}
-  .app.sfx.card :is(#home,#calendar,#settings):is(.is-top,.is-under):not(.dragging){transition-duration:var(--t3),2.4s,0s}
+  .app.sfx.card :is(#home,#calendar,#settings):is(.is-top,.is-under):not(.dragging){transition-duration:var(--t4),2.4s,0s;transition-timing-function:var(--se),cubic-bezier(.4,0,.2,1),linear}
+  .app.sfx.sfc :is(#home,#calendar,#settings):is(.is-top,.is-under):not(.dragging){transition-duration:.62s,2.4s,0s;transition-timing-function:var(--se),cubic-bezier(.4,0,.2,1),linear} /* B4: Schließen (auch .down) */
   .app.sfx .view::after{transition:opacity var(--t3) var(--sheet)}
-  .app.sfx.card .view::after{transition-duration:var(--t3)}
+  .app.sfx.card .view::after{transition:opacity var(--t4) var(--se)}
+  .app.sfx.sfc .view::after{transition:opacity .62s var(--se)}
   .app.sfx .view.dragging::after{transition:none}
   /* Karte wird Blatt (FLIP): #sf ist die Fläche (nur transform/opacity), #entry liegt mit dem Inhalt unskaliert darüber.
      Fläche = Kopfstück + Mittelteil + Fußstück: nur der Mittelteil wird gestreckt, die Rundungen behalten ihre Form (Kartenton blendet per Deckkraft zum Papier). */
   .sf{display:none;position:absolute;left:0;right:0;bottom:0;top:calc(var(--safe-t) + 10px);z-index:4;pointer-events:none;transform-origin:50% 0}
-  .sf.fx{display:block;transition:transform var(--t3) var(--sheet)}
-  .sf.fx.closing{transition:transform var(--t3) var(--sheet)}
+  .sf.fx{display:block;transition:transform var(--t4) var(--se)}
+  .sf.fx.closing{transition:transform .62s var(--se)}
   .sf.fx.drag{transition:none}
-  .sf.fx.down{transform:translate3d(0,100%,0);transition:transform var(--t3) var(--sheet)}
+  .sf.fx.down{transform:translate3d(0,100%,0);transition:transform .62s var(--se)}
   .sf :is(.g,.t,.m,.b,.sh){position:absolute;display:block}
   .sf .g{inset:0;transform-origin:0 0}
   .sf :is(.t,.m,.b){left:0;right:0;background:var(--sheetbg);transform-origin:0 0}
@@ -1122,9 +1125,12 @@ html.night .wrow[aria-checked="true"] .fsw::after{background:#201c18}
   .sf .b{top:calc(100% - 1px);height:17px;border-radius:0 0 16px 16px} .sf .b::before{border-radius:0 0 var(--sfr,10px) var(--sfr,10px)}
   .sf .sh{inset:0;z-index:1;border-radius:16px 16px 0 0;box-shadow:inset 0 1px 0 rgba(255,255,255,.6), 0 -1px 0 rgba(10,8,6,.05), 0 -18px 40px -24px rgba(10,8,6,.5)}
   html.night .sf .sh{box-shadow:inset 0 1px 0 rgba(244,239,229,.06), 0 -1px 0 rgba(10,8,6,.05), 0 -18px 40px -24px rgba(10,8,6,.5)}
-  .sf.fx :is(.g,.t,.m,.b){transition:transform var(--t3) var(--sheet)}
-  .sf.fx :is(.t,.m,.b)::before{transition:opacity var(--t3) var(--ease)}
-  .sf.fx .sh{transition:opacity var(--t3) var(--sheet)}
+  .sf.fx :is(.g,.t,.m,.b){transition:transform var(--t4) var(--se)}
+  .sf.fx :is(.t,.m,.b)::before{transition:opacity var(--t4) var(--se)}
+  .sf.fx .sh{transition:opacity var(--t4) var(--se)}
+  .sf.fx.closing :is(.g,.t,.m,.b){transition:transform .62s var(--se)}
+  .sf.fx.closing :is(.t,.m,.b)::before{transition:opacity .62s var(--se)}
+  .sf.fx:is(.closing,.down) .sh{transition:opacity .62s var(--se)}
   .sf.fx:is(.pre,.closing,.down) .sh{opacity:0}
   .sf.fx:is(.pre,.closing) .g{transform:translate3d(var(--gx,0px),0,0) scaleX(var(--gs,1))}
   .sf.fx:is(.pre,.closing) .t{transform:translate3d(0,var(--ty,0px),0)}
@@ -1135,37 +1141,42 @@ html.night .wrow[aria-checked="true"] .fsw::after{background:#201c18}
   .sf.fx.drag :is(.g,.t,.m,.b,.sh){transition:none}
   /* Blatt in Bewegung (.fx): Hintergrund und Schatten gehören der Fläche, .pre = Karte, .closing = zurück zur Karte */
   #entry.fx{z-index:4;transform:none;visibility:visible;overflow:hidden;transform-origin:50% 0;background:transparent;box-shadow:none !important;
-    transition:transform var(--t3) var(--sheet)}
-  #entry.fx.closing{transition:transform var(--t3) var(--sheet)}
+    transition:transform var(--t4) var(--se)}
+  #entry.fx.closing{transition:transform .62s var(--se)}
   #entry.fx.nt,#entry.fx.nt *{transition:none !important}
   #entry.nt0,#entry.nt0 *,#entry.nt0 *::before,#entry.nt0 *::after{transition:none !important} /* Rückkehr zum Ruhezustand (sfNoTr): auch die Kinder springen, nichts läuft unsichtbar nach */
   #entry.fx.drag{transition:none}
-  #entry.fx.down{transform:translate3d(0,100%,0);transition:transform var(--t3) var(--sheet)}
+  #entry.fx.down{transform:translate3d(0,100%,0);transition:transform .62s var(--se)}
   #entry.rst{transition:transform var(--t3) var(--sheet), visibility 0s linear var(--t3), background-color 0s !important}
   #entry.fx .enav{background:transparent}
-  #entry.fx .enav::after,#entry.fx.pre .enav::after{transition:transform var(--t2) var(--sheet) var(--t1), opacity var(--t2) var(--ease) var(--t1)}
-  #entry.fx:is(.pre,.closing) .enav::after{transform:scaleX(0);opacity:0;transition:transform var(--t2) var(--sheet), opacity var(--t1) var(--ease)}
+  /* Strich: beim Öffnen zeichnet ihn die Folge (js/nav.js sqStart, WAAPI auf ::after); hier nur Umkehr und Zurückziehen beim Schließen (0,28 s) */
+  #entry.fx .enav::after{transition:transform var(--t2) var(--ease), opacity var(--t2) var(--ease)}
+  #entry.fx.closing .enav::after{transform:scaleX(0);opacity:0;transition:transform var(--t2) var(--ease), opacity var(--t1) var(--ease) var(--t1)}
+  #entry .enav.sqk::after{transform:scaleX(var(--sqs,1));transition:none} /* Stand der Folge festhalten, damit das Zurückziehen dort beginnt */
   /* Tageszahl gleitet zwischen Karte und Blatt */
-  #entry.fx #eDn{transform-origin:0 0;transition:transform var(--t3) var(--sheet), opacity var(--t2) var(--ease) var(--t1)}
+  /* Tageszahl und Kürzel des Wochentags („DI“, Kopie .sqo .k) reisen zwischen Karte und Blatt; will-change nur in der Bewegung (scharf, kein Nachschärfen) */
+  #entry.fx :is(#eDn,.sqo .k){transform-origin:0 0;will-change:transform;transition:transform var(--t4) var(--se), opacity var(--t2) var(--ease)}
   #entry.fx:is(.pre,.closing) #eDn{transform:var(--ntf,none)}
+  #entry.fx:is(.pre,.closing) .sqo .k{transform:var(--wtf,none)}
   #entry.fx.pre #eDn{opacity:0;transition:none}
-  #entry.fx.closing #eDn{opacity:0;transition:transform var(--t3) var(--sheet), opacity var(--t1) var(--ease) var(--t2)}
-  /* Datum und Mülleimer blenden verzögert ein, beim Zurück schnell aus */
-  #entry.fx :is(.edate .wd,.edate .dtm,.eact){transition:opacity var(--t2) var(--ease) var(--t1)}
-  #entry.fx:is(.pre,.closing) :is(.edate .wd,.edate .dtm,.eact){opacity:0;transition:opacity var(--t1) var(--ease)}
+  #entry.fx.pre .sqo .k{transition:none}
+  #entry.fx.closing :is(#eDn,.sqo .k){opacity:0;transition:transform .62s var(--se), opacity var(--t1) var(--ease) var(--t2)}
+  /* Tag, Datum und Mülleimer: beim Öffnen über die Folge (WAAPI), beim Zurück schnell aus */
+  #entry.fx :is(.edate .wd,.edate .dtm,.sqo .r,.eact){transition:opacity var(--t2) var(--ease)}
+  #entry.fx.closing :is(.edate .wd,.edate .dtm,.sqo .r,.eact){opacity:0;transition:opacity var(--t1) var(--ease)}
   /* Zurück-Knopf: bleibt am Platz, verschwindet dort (ohne Weichzeichner) */
-  #entry.fx #entryBtn{transition:opacity var(--t2) var(--ease) var(--t1), transform var(--t2) var(--sheet) var(--t1)}
+  #entry.fx #entryBtn{transition:opacity var(--t2) var(--ease), transform var(--t3) var(--sheet)}
   #entry.fx:is(.pre,.closing,.far,.down) #entryBtn{opacity:0;transform:scale(.86);pointer-events:none;transition:opacity var(--t1) var(--ease), transform var(--t2) cubic-bezier(.4,0,1,1)}
   /* exakte Kopie der Karte: bleibt unskaliert, wandert mit der Fläche und blendet aus */
   #entry.fx .rep{will-change:transform,opacity}
-  .rep{opacity:0;transition:opacity var(--t1) var(--ease), transform var(--t3) var(--sheet)}
+  .rep{opacity:0;transition:opacity .14s linear, transform var(--t4) var(--se)}
   #entry.fx:is(.pre,.closing) .rep{transform:translate3d(var(--rx,0px),var(--ry,0px),0)}
   #entry.fx.pre .rep{opacity:1;transition:none}
-  #entry.fx.closing .rep{opacity:1;transition:opacity var(--t2) var(--ease) .24s, transform var(--t3) var(--sheet)}
-  /* Text setzt sich per Deckkraft und 10px Setzen dazu (leicht verzögert), beim Schließen schnell weg */
-  #entry.fx :is(#eBody,#ePhotos){transition:opacity var(--t2) var(--sheet) var(--t1), transform var(--t2) var(--sheet) var(--t1)}
-  #entry.fx.pre :is(#eBody,#ePhotos){opacity:0;transform:translateY(10px)}
-  #entry.fx.closing :is(#eBody,#ePhotos){opacity:0;transform:translateY(6px);transition:opacity var(--t1) var(--ease), transform var(--t2) var(--sheet)}
+  #entry.fx.closing .rep{opacity:1;transition:opacity var(--t2) var(--ease) .24s, transform .62s var(--se)}
+  /* Inhalt: beim Öffnen über die Folge (js/nav.js sqStart – Anrede, Zeilenstreifen .sqc, Fotos; der Text selbst bewegt sich nicht),
+     beim Schließen schnell weg; Umkehr mitten im Schließen blendet ihn wieder ein */
+  #entry.fx :is(#eBody,#ePhotos,#eImp,.sqc){transition:opacity var(--t2) var(--ease)}
+  #entry.fx.closing :is(#eBody,#ePhotos,#eImp,.sqc){opacity:0;transition:opacity var(--t1) var(--ease)}
 }
 }
 
@@ -1457,7 +1468,7 @@ html.night :is(#list,.rep) .row.todaycard{box-shadow:inset 0 0 0 1px var(--hair)
    dazwischen war das wachsende Blatt kurz ganz leer, weil die Kartenkopie schon ausgeblendet war) */
 @media (max-width:959px){
   #entry.fx.pre #eDn{opacity:1}
-  #entry.fx #eDn{transition:transform var(--t3) var(--sheet), opacity var(--t2) var(--ease)}
+  #entry.fx #eDn{transition:transform var(--t4) var(--se), opacity var(--t2) var(--ease)}
 }
 @media (min-width:960px){ .cmorph.hero.herorest::after{bottom:14px;border-radius:14px 14px 0 0} } /* Kartenboden trägt unten den vollen Tageston selbst – sonst lag der Verlauf doppelt auf dem Rand (kupferner Streifen) */
 /* Monat → Woche (Mac): die Zeilen des Monats blenden als Geist aus, während die Kartenkante hochfährt – vorher schnitt die schon 80px hohe
@@ -1542,4 +1553,18 @@ html.night #introBg .a{display:none}
   #list .row.plo :is(.n,.ex,.wd,.mt,.tm){transition:color var(--t1) var(--ease)}
   /* Kalender: der Ring der neuen Auswahl gleitet (WAAPI auf ::before), der alte verschwindet im selben Bild */
   .sidecal :is(.rgl,.rgo) .dot::before{transition:none}
+}
+
+/* ===== B4 · Blatt öffnen, filmisch (iPhone, 02.12.2026, bewegung-4, js/nav.js sqStart …) =====
+   Erst Blatt mit Zahl und Kürzel (0,82 s --se), dann Strich mit Tag und Datum (0,9 s --pen ab 0,34 s, Buchstaben im Gleichlauf mit der Strichspitze),
+   Anrede (ab 0,92 s), Text Zeile für Zeile (ab 1,15 s, je 0,075 s). Die Folge läuft als Web Animations, unabhängig von .fx.
+   Tag und Datum: Kopie .sqo über dem Original (das bleibt für Screenreader ein Stück und ist nur durchsichtig), Buchstaben als eigene Spans.
+   Zeilen: Streifen in Papierfarbe (.sqc > i) über jeder Textzeile, die ausblenden – der Text selbst bleibt unberührt und scharf. */
+@media (max-width:959px){
+  .edate.sqt > :is(#eWd,#eDtm){color:transparent}
+  .edate .sqo{position:absolute;grid-area:auto;margin:0;white-space:nowrap;pointer-events:none}
+  .edate .sqo .k{display:inline-block}
+  .edate .sqo span{font:inherit;letter-spacing:inherit}
+  #entry > .sqc{position:absolute;left:0;top:0;width:0;height:0;z-index:1;pointer-events:none}
+  #entry > .sqc > i{position:absolute;display:block;background:var(--sheetbg)}
 }

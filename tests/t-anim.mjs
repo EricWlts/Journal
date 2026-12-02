@@ -9,6 +9,7 @@ export default (test, h) => {
     [/\.ptr\.spin svg/, 'Dauerschleife des Ladekreisels (infinite)'],
     [/\.mxf/, 'Monat wechseln (bewegung-1): Zählzeile überblendet 0,35 s an Ort und Stelle – Erics abgenommener Prototyp-Wert (×1,25), bewusst außerhalb von --t1…--t4'],
     [/\.row\.plt\b/, 'Eintrag wechseln (bewegung-3, Mac): Text der neuen Karte wird in 0,38 s ab 0,135 s hell, während die Fläche (0,74 s) darunter ankommt – Erics abgenommene Prototyp-Werte (× 1,35), bewusst außerhalb von --t1…--t4'],
+    [/(#entry|\.sf)\.fx\b.*\.(closing|down)\b|\.sfc\b|^\.rep$/, 'Blatt öffnen/schließen (bewegung-4, iPhone): Schließen 0,62 s --se, Kartenkopie blendet in 0,14 s linear aus – Erics abgenommene Prototyp-Werte, bewusst außerhalb von --t1…--t4 (Öffnen = --t4)'],
     [/\.ecaret/, 'Schreibmarke (Mac): weiches Blinken 1,15 s (Dauerschleife), Mitgleiten in der Zeile 70 ms – schneller als --t1, sonst hinkt sie dem Tippen nach'],
   ];
   const LAYOUT_OK = [
@@ -62,21 +63,24 @@ export default (test, h) => {
   });
 
   // Dauern Ende-zu-Ende (inkl. Verzögerungen und Zeitgeber): vom Auslösen bis zum Ende aller laufenden Animationen (getAnimations) bzw. bis SF/Timer ruhen
-  const rec = () => { window.__rec = { t0: performance.now(), max: 0, who: '', on: true }; const f = () => { const R = window.__rec; if (!R.on) return;
-    for (const a of document.getAnimations()) { const e = a.effect; if (!e) continue; const ct = e.getComputedTiming(); if (ct.iterations === Infinity || ct.endTime > 2000) continue; // Dauerschleifen und das Licht (2,4 s) zählen nicht
+  const rec = () => { window.__rec = { t0: performance.now(), max: 0, sq: 0, who: '', on: true }; const f = () => { const R = window.__rec; if (!R.on) return;
+    for (const a of document.getAnimations()) { const e = a.effect; if (!e) continue; const ct = e.getComputedTiming(); const el0 = e.target, sq = !!(el0 && el0.closest && (el0.closest('.sqc, .sqo, #eBody, #ePhotos, #eImp, .eact, #entryBtn') || (e.pseudoElement && el0.classList.contains('enav'))));
+      if (ct.iterations === Infinity || (ct.endTime > 2000 && !sq)) continue; // Dauerschleifen und das Licht (2,4 s) zählen nicht; die Folge beim Öffnen (bewegung-4) zählt eigens
+      if (sq) { const fin = (a.startTime != null ? a.startTime : performance.now() - (a.currentTime || 0)) + ct.endTime - R.t0; if (fin > (R.sq || 0)) R.sq = fin; continue; }
       const fin = (a.startTime != null ? a.startTime : performance.now() - (a.currentTime || 0)) + ct.endTime - R.t0; if (fin > R.max) { R.max = fin; const el = e.target; R.who = ((el && (el.id || el.className)) + '|' + (a.transitionProperty || a.animationName || 'waapi')).toString().slice(0, 40); } }
     requestAnimationFrame(f); }; f(); };
-  const done = async (page, ms) => { await page.waitForTimeout(ms); return page.evaluate(() => { window.__rec.on = false; return { max: Math.round(window.__rec.max), who: window.__rec.who }; }); };
+  const done = async (page, ms) => { await page.waitForTimeout(ms); return page.evaluate(() => { window.__rec.on = false; return { max: Math.round(window.__rec.max), sq: Math.round(window.__rec.sq), who: window.__rec.who }; }); };
   const many = () => Array.from({ length: 40 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return { id: 'a' + i, date: d.toLocaleDateString('sv-SE'), title: 'Tag ' + i, text: 'Wir waren am Deich und haben lange gesprochen. Danach gab es Tee und eine längere Geschichte über den Winter in Ostfriesland.' }; });
   const FRAME = 70; // Messtoleranz: startTime wird erst im nächsten Bild gesetzt (Layout der Vorbereitung eingerechnet)
-  test('Dauern Ende-zu-Ende: Eintrag öffnen/schließen ≤ 0,55 s, Jahresübersicht auf/zu ≤ 0,82 s', async ({ page }) => {
+  // bewegung-4: Fläche öffnet in 0,82 s (--t4), die Folge (Strich, Datum, Anrede, Zeilen) endet spätestens nach 1,15 + 14·0,075 + 0,9 ≈ 3,1 s; Schließen 0,62 s
+  test('Dauern Ende-zu-Ende: Eintrag öffnen ≤ 0,82 s (Folge ≤ 3,1 s), schließen ≤ 0,62 s, Jahresübersicht auf/zu ≤ 0,82 s', async ({ page }) => {
     await seed(page, many()); await page.waitForTimeout(900);
     await page.evaluate(rec); await page.evaluate(() => document.querySelector('#list .row').click());
-    let r = await done(page, 1500); ok(r.max <= 550 + FRAME, 'Eintrag öffnen: ' + r.max + ' ms (' + r.who + ')');
-    ok(await page.evaluate(() => !SF.on), 'Zeitgeber: SF läuft nach 1,5 s noch (öffnen)');
+    let r = await done(page, 3500); ok(r.max <= 820 + FRAME, 'Eintrag öffnen: ' + r.max + ' ms (' + r.who + ')'); ok(r.sq > 1500 && r.sq <= 3125 + FRAME, 'Folge beim Öffnen: ' + r.sq + ' ms');
+    ok(await page.evaluate(() => !SF.on && !SQ.on), 'Zeitgeber: SF/Folge läuft nach 3,5 s noch (öffnen)');
     await page.evaluate(rec); await page.evaluate(() => document.getElementById('entryBtn').click());
     const t0 = Date.now(); await page.waitForFunction(() => !SF.on, null, { timeout: 4000 }); const settle = Date.now() - t0;
-    r = await done(page, 1200); ok(r.max <= 550 + FRAME, 'Eintrag schließen: ' + r.max + ' ms (' + r.who + ')'); ok(settle <= 600, 'Zeitgeber schließen: ' + settle + ' ms');
+    r = await done(page, 1200); ok(r.max <= 620 + FRAME, 'Eintrag schließen: ' + r.max + ' ms (' + r.who + ')'); ok(settle <= 700, 'Zeitgeber schließen: ' + settle + ' ms');
     await page.evaluate(rec); await page.evaluate(() => document.querySelector('#home .calbtn').click());
     r = await done(page, 1800); ok(r.max <= 820 + FRAME, 'Jahr auf: ' + r.max + ' ms (' + r.who + ')');
     await page.evaluate(rec); await page.evaluate(() => document.querySelector('#home .calbtn').click());
