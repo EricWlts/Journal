@@ -1528,8 +1528,8 @@ html.night #introBg .a{display:none}
   .entry .edate .dn b{display:block;padding:.2em 0;white-space:pre}
   .entry .edate .dn b.o{position:absolute;top:0}
   .entry .edate .dn .dg.hid{visibility:hidden}
-  .entry .edate .dn .dstrip{position:absolute;left:0;top:0;display:block;will-change:transform} /* Zählwerk über mehrere Tage: alle Zahlen dazwischen als ein Streifen */
-  .entry .edate .dn .dstrip b{display:block;padding:.2em 0;white-space:pre}
+  .entry .edate .dn .dcol{position:absolute;left:0;top:0;display:block;will-change:transform} /* zahl-8: Zählwerk je Ziffer – ein Streifen je Stelle, rückt per translateX mit */
+  .entry .edate .dn .dcol b{display:block;padding:.2em 0;white-space:pre}
   .entry .edate .dn.roll{-webkit-mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent);mask-image:linear-gradient(transparent,#000 16%,#000 84%,transparent)}
   /* Liste: eine dunkle Fläche gleitet hinter den Kartentexten; Karten auf ihrem Weg geben ihre eigene Ebene auf (content-visibility), damit die Texte darüber liegen */
   #home > #list{isolation:isolate}

@@ -209,53 +209,104 @@ function partsOf(e) {
 }
 /* Tageszahl (Mac): je Ziffer ein Fach; geänderte Stellen rollen gleichzeitig hinaus und herein (ohne Deckkraft) */
 function dnSet(txt) {
-  const el = $('eDn'); if (el.dataset.n === txt && el.querySelector('.dg') && !el._strip) return;
-  clearTimeout(dnTidy.t); el._strip = null; el.getAnimations({ subtree: true }).forEach((a) => a.cancel());
+  const el = $('eDn'); if (el._run && el._run.txt === txt) return; // zahl-8: ein Lauf, der genau hierhin rollt, wird nicht abgeräumt (vorher nach ~160 ms durch renderEntry)
+  if (el.dataset.n === txt && el.querySelector('.dg') && !el._run) return;
+  dnRunEnd(el); clearTimeout(dnTidy.t); el.getAnimations({ subtree: true }).forEach((a) => a.cancel());
   el.innerHTML = txt.split('').map((c) => '<span class="dg"><b>' + c + '</b></span>').join(''); el.dataset.n = txt;
   el.classList.remove('roll'); el.style.minWidth = '';
 }
-/* Zählwerk über mehrere Tage (02.12.2026, Eric: „1 → 4 soll über 2 und 3 rollen“): ein Streifen mit allen Zahlen dazwischen
-   (höchstens 9, bei großen Sprüngen gleichmäßig ausgewählt) rollt als EIN Element per transform – Kompositor, Energiesparmodus-fest.
-   Ein Tag Abstand bleibt bei der bisherigen Rolle je Ziffer. */
+/* zahl-8 (04.12.2026) · Tageszahl über mehrere Tage: Zählwerk je Ziffer (Erics Wahl aus dem Prototyp, Tempo „noch ruhiger“).
+   Je Stelle ein eigener senkrechter Streifen (.dcol), nur Stellen, deren Ziffer sich ändert, rollen; gleiche Ziffern in Folge sind ein Fach.
+   Ziffern sind verschieden breit: die Streifen rücken per translateX mit (Summe der Breiten links davon je Schritt), der letzte Schritt endet
+   auf der gemessenen Lage der Zielziffer (Ziel steht unsichtbar an seinem Platz). Fachhöhe mit getBoundingClientRect (Bruchteile).
+   Nur transform, ein Animationsobjekt je Streifen mit Keyframes je Schritt (dazwischen linear), Kurve über den ganzen Lauf. Ein Tag Abstand bleibt bei der Rolle je Ziffer. */
 const DN_EZ = 'cubic-bezier(0.42, 0, 0.12, 1)';
-function dnSeq(a, b) { // Tageszahlen von a nach b (Datumsschlüssel), beide einschließlich; null bei weniger als 2 Tagen Abstand
+const DN_SLOW = 1.5; // Tempo „noch ruhiger“ – Eric will es erstmal so testen; hier ändern
+function dnSeq(a, b) { // Tageszahlen von a nach b (Datumsschlüssel), beide einschließlich; null bei weniger als 2 Tagen Abstand. .keys = Datumsschlüssel je Zahl
   if (!a || !b || a === b) return null; const A = parseKey(a), B = parseKey(b), n = Math.round(Math.abs(B - A) / 864e5), s = B > A ? 1 : -1;
   if (n < 2) return null;
   const idx = n <= 8 ? Array.from({ length: n + 1 }, (_, i) => i) : Array.from({ length: 9 }, (_, i) => Math.round(i * n / 8));
-  return idx.map((i) => String(new Date(A.getFullYear(), A.getMonth(), A.getDate() + s * i).getDate()));
+  const ds = idx.map((i) => new Date(A.getFullYear(), A.getMonth(), A.getDate() + s * i));
+  return Object.assign(ds.map((d) => String(d.getDate())), { keys: ds.map(keyOf) });
 }
-const dnDur = (seq) => Math.min(1250, SWD + 110 * (seq.length - 2));
-function dnStripEnd(el) { const S0 = el._strip; if (!S0) return; el._strip = null; S0.a.cancel(); S0.st.remove(); el.querySelectorAll(':scope > .dg.hid').forEach((s) => s.classList.remove('hid')); el.classList.remove('roll'); el.style.minWidth = ''; }
-function dnStripShown(el) { // welche Zahl der laufende Streifen gerade zeigt
-  const S0 = el._strip; if (!S0) return null; const k = Math.round(-ty(S0.st)[1] / S0.H); return S0.order[Math.max(0, Math.min(S0.order.length - 1, k))];
+const dnDur = (seq) => Math.min(1250, SWD + 110 * (seq.length - 2)) * DN_SLOW;
+const DNW = { fs: '', w: {} }; // Breite je Ziffer (einmal gemessen, neu bei anderer Schriftgröße bzw. nach dem Laden der Schriften)
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { DNW.fs = ''; });
+function dnWidths(el) {
+  const fs = getComputedStyle(el).fontSize; if (DNW.fs === fs) return DNW.w;
+  const box = document.createElement('span'); box.style.cssText = 'position:absolute;visibility:hidden;left:0;top:0;display:flex;width:max-content'; box.setAttribute('aria-hidden', 'true');
+  box.innerHTML = '0123456789'.split('').map((c) => '<span class="dg" style="flex:none"><b>' + c + '</b></span>').join(''); el.appendChild(box);
+  const w = { '': 0 }; [...box.children].forEach((x) => { w[x.textContent] = x.getBoundingClientRect().width; }); box.remove();
+  DNW.fs = fs; DNW.w = w; return w;
 }
-function dnStrip(txt, d, seq) {
-  const el = $('eDn'), slots = [...el.querySelectorAll(':scope > .dg')], H = slots.length ? slots[0].offsetHeight : 0, w0 = el.getBoundingClientRect().width;
-  if (!H) return () => dnSet(txt);
+function dnRunEnd(el) { // Aufräumen: Streifen weg, schlichte Fächer sichtbar – ohne sichtbare Änderung (letzter Schritt = gemessene Ziellage)
+  const R = el._run; if (!R) return; el._run = null; clearTimeout(R.t);
+  R.cols.forEach((c) => { c.a.cancel(); c.col.remove(); }); el.querySelectorAll(':scope > .dg.hid').forEach((x) => x.classList.remove('hid'));
+  el.classList.remove('roll'); el.style.minWidth = '';
+}
+function dnRunNow(el) { // was der laufende Lauf gerade zeigt: Schritt k, Zahl, Datumsschlüssel und je Stelle die Abweichung von der Ruhelage dieses Schritts
+  const R = el._run; if (!R || !R.cols.length) return null;
+  const tm = R.cols[0].a.effect.getComputedTiming(), p = tm.progress == null ? 1 : tm.progress, k = Math.max(0, Math.min(R.n, Math.round(p * R.n)));
+  const off = {}; R.cols.forEach((c) => { const [x, y] = ty(c.col); off[c.i] = [x - c.kx[k], y - c.ky[k]]; });
+  return { k, txt: R.seq[k], key: R.seq.keys[k], off };
+}
+function dnColumns(seq, d, txt, dur, ease, off) { // seq: Zahlen (Text) vom Start zum Ziel · d: +1 = zum älteren Eintrag (Ziffern kommen von unten) · off: Startabweichung je Stelle
+  const el = $('eDn'), slots = [...el.querySelectorAll(':scope > .dg')], H = slots.length ? slots[0].getBoundingClientRect().height : 0;
+  if (!H || seq.length < 2) return () => dnSet(txt);
+  const W = dnWidths(el), n = seq.length - 1, L = Math.max(...seq.map((x) => x.length)), cols = [];
+  let first = L;
+  for (let i = 0; i < L; i++) { cols.push(seq.map((x) => x[i] || '')); if (first === L && (!cols[i].every((c) => c === cols[i][0]) || (off && off[i] && (Math.abs(off[i][0]) > .01 || Math.abs(off[i][1]) > .01)))) first = i; }
+  const wide = Math.max(el.getBoundingClientRect().width, ...seq.map((x) => x.split('').reduce((a, c) => a + (W[c] || 0), 0)));
   return () => {
-    dnStripEnd(el); clearTimeout(dnTidy.t); el.getAnimations({ subtree: true }).forEach((a) => a.cancel()); el.querySelectorAll(':scope > b.o').forEach((b) => b.remove());
-    el.innerHTML = txt.split('').map((c) => '<span class="dg hid"><b>' + c + '</b></span>').join(''); el.dataset.n = txt; // Ziel steht unsichtbar an seinem Platz
-    const order = d > 0 ? seq : seq.slice().reverse(), n = seq.length - 1; // oben → unten
-    const st = document.createElement('span'); st.className = 'dstrip'; st.setAttribute('aria-hidden', 'true');
-    st.innerHTML = order.map((t) => '<b>' + t + '</b>').join(''); el.appendChild(st);
-    el.style.minWidth = Math.max(w0, st.offsetWidth) + 'px'; el.classList.add('roll');
-    const y0 = d > 0 ? 0 : -n * H, y1 = d > 0 ? -n * H : 0, dur = dnDur(seq);
-    const a = st.animate([{ transform: 'translateY(' + y0 + 'px)' }, { transform: 'translateY(' + y1 + 'px)' }], { duration: dur, easing: DN_EZ, fill: 'forwards' });
-    el._strip = { st, a, order, H };
-    a.onfinish = () => { if (el._strip && el._strip.a === a) dnStripEnd(el); };
+    dnRunEnd(el); clearTimeout(dnTidy.t); el.getAnimations({ subtree: true }).forEach((a) => a.cancel()); el.querySelectorAll(':scope > b.o').forEach((b) => b.remove());
+    el.innerHTML = txt.split('').map((c) => '<span class="dg hid"><b>' + c + '</b></span>').join(''); el.dataset.n = txt; // Ziel unsichtbar an seinem Platz
+    const tslots = [...el.children], base = el.getBoundingClientRect().left, endX = tslots.map((t) => t.getBoundingClientRect().left - base); // gemessene Ziellage je Stelle
+    el.style.minWidth = wide + 'px'; el.classList.add('roll');
+    const R = { txt, seq, n, cols: [], t: 0 };
+    for (let i = 0; i < L; i++) {
+      if (i < first) { if (tslots[i]) tslots[i].classList.remove('hid'); continue; } // Stelle steht
+      const chars = cols[i], vals = [chars[0]], idx = [0];
+      for (let k = 1; k <= n; k++) { if (chars[k] !== chars[k - 1]) vals.push(chars[k]); idx.push(vals.length - 1); }
+      const Rn = vals.length, order = d > 0 ? vals : vals.slice().reverse(), col = document.createElement('span');
+      col.className = 'dcol'; col.setAttribute('aria-hidden', 'true'); col.innerHTML = order.map((v) => '<b>' + (v || ' ') + '</b>').join(''); el.appendChild(col);
+      const kx = [], ky = [], kf = [];
+      for (let k = 0; k <= n; k++) {
+        const j = idx[k]; let x = 0; for (let q = 0; q < i; q++) x += W[cols[q][k]] || 0;
+        if (k === n && endX[i] != null) x = endX[i]; // letzter Schritt: gemessene Lage der Zielziffer
+        const y = d > 0 ? -j * H : -(Rn - 1 - j) * H; kx.push(x); ky.push(y);
+        const o = k === 0 && off && off[i] ? off[i] : [0, 0];
+        kf.push({ offset: k / n, transform: 'translate(' + (x + o[0]).toFixed(2) + 'px,' + (y + o[1]).toFixed(2) + 'px)', easing: 'linear' });
+      }
+      const a = col.animate(kf, { duration: dur, easing: ease, fill: 'forwards' });
+      R.cols.push({ col, a, i, kx, ky });
+    }
+    el._run = R;
+    R.t = setTimeout(() => { if (el._run === R) dnRunEnd(el); }, dur + 20);
   };
 }
-function dnTidy() { const el = $('eDn'); el.querySelectorAll('b.o').forEach((b) => { b.getAnimations().forEach((a) => a.cancel()); b.remove(); }); el.querySelectorAll('.dg > b').forEach((b) => b.getAnimations().forEach((a) => a.cancel())); el.classList.remove('roll'); el.style.minWidth = ''; }
-function dnPrep(txt, d, seq) {
+function dnTidy() { const el = $('eDn'); if (el._run) return; el.querySelectorAll('b.o').forEach((b) => { b.getAnimations().forEach((a) => a.cancel()); b.remove(); }); el.querySelectorAll('.dg > b').forEach((b) => b.getAnimations().forEach((a) => a.cancel())); el.classList.remove('roll'); el.style.minWidth = ''; }
+function dnPrep(txt, d, seq, key) {
   const el = $('eDn');
-  if (el._strip) { const s = dnStripShown(el); dnStripEnd(el); if (s && s !== txt) dnSet(s); else if (s === txt) { dnSet(txt); return null; } seq = null; } // mitten im Rollen: von der Zahl aus, die gerade zu sehen ist
+  if (el._run) { // mitten im Lauf erneut gewechselt: von der Zahl aus, die gerade zu sehen ist – ohne Sprung (Startabweichung je Stelle), A → B → A kehrt um
+    const now = dnRunNow(el);
+    if (now && el.getClientRects().length) {
+      const s2 = key && now.key ? (dnSeq(now.key, key) || (now.txt === txt ? [txt, txt] : [now.txt, txt])) : [now.txt, txt];
+      const d2 = key && now.key && key !== now.key ? (key < now.key ? 1 : -1) : d, multi = s2.length > 2;
+      if (!s2.keys) s2.keys = [now.key, key || now.key];
+      return dnColumns(s2, d2, txt, multi ? dnDur(s2) : SWD, multi ? DN_EZ : SW.sheet, now.off);
+    }
+    dnRunEnd(el);
+  }
   const cur = el.dataset.n || '';
   if (cur === txt) return null;
-  if (seq && seq[0] === cur && seq[seq.length - 1] === txt && el.getClientRects().length) return dnStrip(txt, d, seq);
+  if (seq && seq[0] === cur && seq[seq.length - 1] === txt && el.getClientRects().length) { // mehrere Tage: Zählwerk je Ziffer; läuft gerade eine Rolle je Ziffer, startet jede Stelle dort, wo ihre Ziffer steht
+    const off = {}; el.querySelectorAll(':scope > .dg').forEach((sl, i) => { const b = sl.querySelector(':scope > b'); if (b) { const y = ty(b)[1]; if (Math.abs(y) > .01) off[i] = [0, y]; } });
+    return dnColumns(seq, d, txt, dnDur(seq), DN_EZ, off);
+  }
   if (!el.querySelector('.dg') || !el.getClientRects().length) return () => dnSet(txt);
   let pre = 0; while (pre < cur.length && pre < txt.length && cur[pre] === txt[pre]) pre++; // gleiche Stellen von links (gleiche Lage) bleiben stehen
   const box = el.getBoundingClientRect(), slots = [...el.querySelectorAll(':scope > .dg')], mw = Math.max(box.width, parseFloat(el.style.minWidth) || 0);
-  const H = slots.length ? slots[0].offsetHeight : 0;
+  const H = slots.length ? slots[0].getBoundingClientRect().height : 0;
   const leave = slots.map((s, i) => { const b = s.querySelector(':scope > b'); return i < pre || !b ? null : { b, i, x: s.getBoundingClientRect().left - box.left, y: ty(b)[1] }; });
   const copies = [...el.querySelectorAll(':scope > b.o')].map((b) => ({ b, i: +b.dataset.i, c: b.textContent, y: ty(b)[1] })); // Ziffern, die gerade hinausrollen
   return () => {
@@ -317,8 +368,8 @@ function rowPrep(next, anim) {
     R0.classList.remove('is-current', 'plt'); R0.classList.add('plo');
     R1.classList.remove('plo'); R1.classList.add('is-current', 'plt'); PL.row = R1;
     PL.el.style.transform = 'translateY(' + (y1 - PL.base) + 'px)';
-    const a = PL.el.animate([{ transform: 'translateY(' + (y0 - PL.base) + 'px)' }, { transform: 'translateY(' + (y1 - PL.base) + 'px)' }], { duration: SWD, easing: SW.sheet }); a.onfinish = () => a.cancel();
-    clearTimeout(PL.t); PL.t = setTimeout(plateEnd, SWD + 30);
+    const a = PL.el.animate([{ transform: 'translateY(' + (y0 - PL.base) + 'px)' }, { transform: 'translateY(' + (y1 - PL.base) + 'px)' }], { duration: SW.rd || SWD, easing: SW.re || SW.sheet }); a.onfinish = () => a.cancel();
+    clearTimeout(PL.t); PL.t = setTimeout(plateEnd, (SW.rd || SWD) + 30);
   };
 }
 /* Ring im Kalender: gleitet nur in derselben Reihe (Woche fast immer), sonst wie bisher je Tag aus/ein; der kupferne Heute-Ring bewegt sich nie */
@@ -347,7 +398,7 @@ function deskPick(next, d, anim) { // Rückmeldung im selben Bild wie der Klick:
   if (!SW.sheet) { SW.sheet = cssVar('--sheet'); SW.ease = cssVar('--ease'); }
   const src = SW.timer && SW.target ? SW.target : S.cur, seq = anim && next && src ? dnSeq(src.date, next.date) : null; // mehrere Tage: Zahl rollt durch alle dazwischen, der Ring gleitet im selben Takt
   SW.rd = seq ? dnDur(seq) : SWD; SW.re = seq ? DN_EZ : SW.sheet;
-  const w = [rowPrep(next, anim), dayPrep(next, anim), anim && next ? dnPrep(partsOf(next).dn, d, seq) : null];
+  const w = [rowPrep(next, anim), dayPrep(next, anim), anim && next ? dnPrep(partsOf(next).dn, d, seq, next.date) : null];
   return () => w.forEach((f) => f && f());
 }
 /* Teile des Blatts, die aus- und eingeblendet werden */

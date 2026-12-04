@@ -232,3 +232,8 @@ Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zei
 - styles.css am Ende „feinschliff-7 · Pfeile frei“: `.scpill:not(.wkpill)` ohne Kasten, `.scp-h` absolut links daneben (`right:100%`, Punkt `::after`); iPhone `.wkpill` Punkt statt Ring/Pfeil. Alte Mechanik (Abschnitt „S · Heute-Kapsel ohne clip-path“, `clip-path`/`--hw` am Mac) entfernt. JS unverändert (`side.js` setzt weiter `.on`, `dir-l/dir-r`).
 - styles.css: Blattkante `.view:not(#home)` (Mac) fein, Nacht neu, 1×-Bildschirme 1px (`@media (resolution < 2dppx)` am Ende).
 - Tests: `t-schreiben` (70 %, 600 px), `t-feinschliff` (Vollbild 70 %), `t-kopf` (kein Korn, Tiefe stetig, Pfeile fest, „Heute“ bei 960 px), `t-licht` (Korn-Test entfernt).
+
+## zahl-8 (04.12.2026, v137)
+- save.js: `DN_EZ`, `DN_SLOW` (1,5), `dnSeq` (mit `.keys` = Datumsschlüssel), `dnDur`, `DNW`/`dnWidths` (Ziffernbreiten je Schriftgröße, neu nach `document.fonts.ready`), `dnColumns(seq, d, txt, dur, ease, off)` (Zählwerk je Ziffer, `el._run` = `{txt, seq, n, cols:[{col, a, i, kx, ky}], t}`), `dnRunNow` (Schritt/Zahl/Abweichung je Stelle mitten im Lauf), `dnRunEnd` (Aufräumen); `dnSet` kehrt bei laufendem Lauf auf dieselbe Zahl früh zurück; `dnPrep(txt, d, seq, key)` startet von der sichtbaren Zahl; `dnTidy` lässt einen Lauf in Ruhe; `rowPrep` nutzt `SW.rd`/`SW.re` (Fläche = Dauer/Kurve der Zahl). `dnStrip`/`dnStripEnd`/`dnStripShown`/`.dstrip` entfernt.
+- styles.css „B3“: `.dn .dcol` (+ `b`) statt `.dstrip`.
+- Tests: `t-wechsel` (Zählwerk je Ziffer, Abnahme a–f).
