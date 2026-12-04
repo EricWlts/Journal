@@ -91,7 +91,8 @@ export default (test, h) => {
     ok(r.gap >= 3 && r.gap <= 6, 'Punkt sitzt nicht im Kreis (Abstand zur Ringinnenkante ' + r.gap + ' px, erwartet 3–6)');
     ok(r.nowO === 1 && /194, 122, 82/.test(r.nowRing) && /1\.5px/.test(r.nowRing), 'Heute ohne Kupferring: ' + r.nowRing + ' ' + r.nowO);
     ok(r.selO === 0, 'nicht gewählter Tag trägt Ring');
-    if (r.fut) ok(/rgba\(244, 239, 229, 0\.5\)/.test(r.fut), 'Zukunft nicht Deckkraft .5: ' + r.fut);
+    const fa = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--futa')) || 0.5); // licht-9: hebt sich beim Glühen im Kopf auf bis .7
+    if (r.fut) { const a = +(r.fut.match(/[\d.]+/g)[3]); ok(/^rgba\(244, 239, 229, /.test(r.fut) && Math.abs(a - fa) < 0.02 && a >= .5 && a <= .7, 'Zukunft nicht Deckkraft .5 (bzw. --futa): ' + r.fut + ' / ' + fa); }
   }, ['iPhone', 'Mac']);
 
   test('Woche zuerst: Suchtreffer leuchten über den Eintragspunkt, nicht über einen Kreis', async ({ page }) => {

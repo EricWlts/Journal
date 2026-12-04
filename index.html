@@ -7,7 +7,7 @@
 <meta name="theme-color" content="#24211d">
 <script>/* M · Licht folgt der Sonne – schon vor dem ersten Bild (sonst blendet der Hintergrund beim Öffnen sichtbar nach).
   Sonnenauf- und -untergang rechnet die App selbst (Sonnenstands-Gleichung, keine Netzanfrage). Ort: einmal freigegebener Standort (journal.loc, 1 Nachkommastelle, nur lokal),
-  sonst Näherung aus der Zeitzone. Stufen: Tag [Aufgang−45, Untergang−60) · Dämmerung [U−60, U+45) · Abend [U+45, U+90) · sonst Spät. applyLight (nav.js) nutzt dieselbe Regel. */
+  sonst Näherung aus der Zeitzone. Seit licht-9 stufenlos (lightState unten); applyLight (nav.js) nutzt dieselben Funktionen. */
 window.sunPlace = function () {
   try { var p = JSON.parse(localStorage.getItem('journal.loc') || 'null'); if (p && isFinite(p.lat) && isFinite(p.lon)) return { lat: +p.lat, lon: +p.lon, own: true }; } catch (e) {}
   var T = { 'Europe/Berlin': [51, 10], 'Europe/Busingen': [51, 10], 'Europe/Vienna': [48, 16], 'Europe/Zurich': [47, 8], 'Europe/Amsterdam': [52, 5], 'Europe/Brussels': [51, 4], 'Europe/Luxembourg': [50, 6],
@@ -28,14 +28,96 @@ window.sunTimes = function (d, lat, lon) { /* {r, s} in Minuten seit Mitternacht
   var w = Math.acos(cw) / R / 360, t = function (j) { return ((j - 2440587.5) * 864e5 - mid) / 6e4; };
   return { r: t(Jt - w), s: t(Jt + w) };
 };
-window.lightStage = function (d) {
-  var m = d.getHours() * 60 + d.getMinutes(), p = window.sunPlace(), t = window.sunTimes(d, p.lat, p.lon);
-  if (!t) { var h = d.getHours(); return h >= 7 && h < 16 ? 'tag' : h === 16 ? 'daemmerung' : h === 17 ? 'abend' : 'spaet'; }
-  return m >= t.r - 45 && m < t.s - 60 ? 'tag' : m >= t.s - 60 && m < t.s + 45 ? 'daemmerung' : m >= t.s + 45 && m < t.s + 90 ? 'abend' : 'spaet';
+/* licht-9 (04.12.2026) · Licht fließend bis in die Nacht. Eine reine Funktion (lightState) bestimmt aus Minute, Auf- und Untergang den Zustand:
+   p 0–3 Papier (Tag → goldene Stunde → Sonnenuntergang → späte Dämmerung), bt 0–1 Fläche (Papier → dunkel), night/q frühe → tiefe Nacht, ga/gc Glühen im Kopf.
+   lightVars rechnet daraus alle Farben (Papier „Sand“, Nacht „Warme Kohle“), lightPaint setzt sie auf html – schon hier vor dem ersten Bild, später jede Minute aus nav.js (applyLight). */
+window.lightState = function (m, r, s) {
+  var cl = function (x) { return Math.max(0, Math.min(1, x)); }, sm = function (x) { return x * x * (3 - 2 * x); };
+  var mix = function (A, B, t) { return A.map(function (v, i) { return v + (B[i] - v) * t; }); };
+  var seg = function (x, P) { if (x <= P[0][0]) return P[0][1]; for (var i = 1; i < P.length; i++) if (x <= P[i][0]) return P[i-1][1] + (P[i][1] - P[i-1][1]) * (x - P[i-1][0]) / (P[i][0] - P[i-1][0]); return P[P.length-1][1]; };
+  var o = { p: 0, night: false, q: 1, bt: 0, ga: 0, gc: [206, 126, 80] }, noon = (r + s) / 2;
+  if (!(m < noon && m >= r - 150)) {                 // Abend und Nacht; nach Mitternacht läuft u weiter
+    var u = (m < noon ? m + 1440 : m) - s;
+    o.p  = seg(u, [[-150, 0], [-30, 1], [25, 2], [90, 3]]);
+    o.bt = sm(cl((u + 95) / 125));
+    if (u >= 90) { o.night = true; o.q = cl((u - 90) / 90); }
+    o.ga = 0.52 * (u < 0 ? cl(1 + u / 150) : cl(1 - u / 95));
+    o.gc = u < 0 ? mix([228, 168, 94], [206, 126, 80], cl(1 + u / 150)) : mix([206, 126, 80], [172, 96, 104], cl(u / 95));
+  } else {                                           // Morgen
+    var v = m - r;
+    o.p  = seg(v, [[-60, 3], [75, 0]]);
+    o.bt = 1 - sm(cl((v + 55) / 100));
+    if (v < -60) { o.night = true; o.q = cl((-60 - v) / 60); }
+    o.ga = 0.34 * (v < 10 ? cl(1 + (v - 10) / 70) : cl(1 - (v - 10) / 90)); o.gc = [226, 150, 108];
+  }
+  if (o.night) o.ga = 0;
+  return o;
 };
-try { var L = localStorage.getItem('journal.light') || 'auto', R = document.documentElement, ST = ['tag', 'daemmerung', 'abend', 'spaet'];
-  R.dataset.light = L === 'auto' ? window.lightStage(new Date()) : ST.indexOf(L) >= 0 ? L : 'tag';
-  if (L === 'nacht') R.classList.add('night'); } catch (e) {}
+window.lightNow = function (d) { /* Zustand für einen Zeitpunkt am eigenen Ort; Polartag/-nacht: 8:00/17:00; zu kurze Nacht (< 90 min zwischen s+90 und r−60): keine Nacht */
+  d = d || new Date(); var p = window.sunPlace(), m = d.getHours() * 60 + d.getMinutes(), t = window.sunTimes(d, p.lat, p.lon), r = t ? t.r : 480, s = t ? t.s : 1020;
+  var o = window.lightState(m, r, s);
+  if (o.night && (r + 1440 - 60) - (s + 90) < 90) { o.night = false; o.q = 1; }
+  o.r = r; o.s = s; return o;
+};
+window.lightVars = (function () {
+  /* Papier „Sand“ je Schlüssel p: Blatt, Papier, Tinte, gedämpft, Linie, Kopf, inkL, dimL (inkL/dimL: Text direkt auf Papier/Karten, ≥ 9:1 bzw. ≥ 4,5:1 – bei p 3 höchstens ~7,9:1 möglich) */
+  var P = [['#f8f3e9', '#e6dece', '#2a2622', '#746a5d', '#ddd2bf', '#24211d', '#2a2622', '#61594e'],
+           ['#f2eade', '#d9d0c4', '#2a2521', '#6f6357', '#d3c9bb', '#28211c', '#2a2521', '#5b5147'],
+           ['#e7ddd0', '#c5bbaf', '#27221d', '#665a4e', '#c7bcae', '#231d19', '#1c1815', '#4d443b'],
+           ['#d4c8ba', '#aca195', '#201b17', '#564c42', '#b3a798', '#1a1613', '#090807', '#383129']];
+  /* Nacht „Warme Kohle“ je q: Blatt, Papier, Tinte, gedämpft, Linie, Kopf, gewählte Karte, Vollbild-Grund */
+  var N = [['#282521', '#1a1815', '#e9e2d7', '#a0988a', '#3a352f', '#131110', '#3c3731', '#0b0a09'],
+           ['#1d1b18', '#11100e', '#eae4d9', '#9d958a', '#302c27', '#0b0a09', '#312e29', '#060605']];
+  var DARK = [33, 30, 27], CUR = [58, 54, 50], CUR2 = [72, 67, 61];
+  var h = function (x) { return [1, 3, 5].map(function (i) { return parseInt(x.slice(i, i + 2), 16); }); };
+  var mx = function (a, b, t) { return a.map(function (v, i) { return v + (b[i] - v) * t; }); };
+  var hex = function (c) { return '#' + c.map(function (v) { v = Math.round(Math.max(0, Math.min(255, v))); return (v < 16 ? '0' : '') + v.toString(16); }).join(''); };
+  var lin = function (v) { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+  var L = function (c) { return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]); };
+  var cr = function (a, b) { var x = L(a), y = L(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  var reach = function (c, to, bg, k) { for (var t = 0; t <= 1.0001; t += 0.02) { var x = mx(c, to, t); if (cr(x, bg) >= k) return x; } return to; }; // so wenig wie nötig Richtung Schwarz/Weiß
+  var key = function (T, x) { var i = Math.min(T.length - 2, Math.floor(x)), f = x - i; return T[i].map(function (v, j) { return mx(h(v), h(T[i + 1][j]), f); }); };
+  return function (o) {
+    var v = {}, k, gr, gi, gd;
+    if (o.night) {
+      k = key(N, Math.max(0, Math.min(1, o.q)));
+      v['--sheetbg'] = k[0]; v['--paper'] = k[1]; v['--ink'] = k[2]; v['--dimtext'] = k[3]; v['--line'] = k[4]; v['--head'] = k[5];
+      v['--inkL'] = k[2]; v['--dimL'] = k[3]; v['--cur'] = k[6]; v['--a4bg'] = k[7];
+      gr = k[1]; gi = k[2]; gd = k[3];
+    } else {
+      k = key(P, Math.max(0, Math.min(3, o.p)));
+      v['--sheetbg'] = k[0]; v['--paper'] = k[1]; v['--ink'] = k[2]; v['--dimtext'] = k[3]; v['--line'] = k[4]; v['--head'] = k[5]; v['--inkL'] = k[6]; v['--dimL'] = k[7];
+      gr = mx(k[1], DARK, o.bt);
+      /* Text direkt auf der Fläche: hell genug → dunkle Schrift (so wenig wie nötig nachgedunkelt), sonst helle; ≥ 4,6:1 bei jedem Stand der Fläche */
+      if (L(gr) >= 0.179) { gi = reach(k[6], [0, 0, 0], gr, 4.6); gd = reach(k[7], [0, 0, 0], gr, 4.6); }
+      else { gi = reach(h('#e9e2d7'), [255, 255, 255], gr, 4.6); gd = reach(h('#a0988a'), [255, 255, 255], gr, 4.6); }
+      v['--card'] = mx(k[0], k[1], 0.17); v['--cardh'] = mx(k[0], k[1], 0.09); v['--cardp'] = k[0];
+      v['--cur'] = mx(CUR, CUR2, o.bt); v['--a4bg'] = h('#1a1613');
+      v['--ghair'] = 'rgba(244,239,229,' + (0.06 * o.bt).toFixed(4) + ')';
+      /* Glühen im Kopf: helle Nebentexte (--mist) und künftige Tage heben sich mit, damit sie auf dem Kupfer lesbar bleiben (≥ 4,5:1 bzw. ≥ 3:1) */
+      var gk = Math.max(0, Math.min(1, o.ga / 0.52)); v['--mist'] = mx(h('#c9bfb1'), h('#ece6dc'), gk); v['--futa'] = (0.5 + 0.2 * gk).toFixed(3);
+    }
+    v['--ground'] = gr; v['--gink'] = gi; v['--groundink'] = gd;
+    v['--hg'] = 'rgba(' + o.gc.map(Math.round).join(',') + ',' + (o.night ? 0 : o.ga).toFixed(4) + ')';
+    for (var n in v) if (typeof v[n] !== 'string') v[n] = hex(v[n]);
+    return { v: v, night: !!o.night, dark: !!o.night || o.bt > 0.5 };
+  };
+})();
+window.lightPaint = function (Lv, smooth) { /* Variablen auf html, Nacht-Klasse (alle vorhandenen Nacht-Regeln), ldark = Fläche dunkel (Eröffnung ohne Bernstein).
+  Ohne smooth (Minutenschritt): Farb-Übergänge, die der Schritt anstößt (z. B. Kartenfläche t2), springen sofort ans Ziel – nichts rechnet nach. */
+  var R = document.documentElement, st = R.style, old = window.lightKeys || [], A = !smooth && document.body && document.getAnimations ? new Set(document.getAnimations()) : null;
+  for (var i = 0; i < old.length; i++) if (!(old[i] in Lv.v)) st.removeProperty(old[i]); // z. B. Kartenton und Haarlinie gibt es nachts nicht inline (dort gelten die Nacht-Regeln)
+  for (var n in Lv.v) if (st.getPropertyValue(n) !== Lv.v[n]) st.setProperty(n, Lv.v[n]);
+  window.lightKeys = Object.keys(Lv.v);
+  R.classList.toggle('night', Lv.night); R.classList.toggle('ldark', Lv.dark);
+  if (A) { getComputedStyle(document.body).color;
+    document.getAnimations().forEach(function (a) { if (!A.has(a) && typeof CSSTransition !== 'undefined' && a instanceof CSSTransition && /color|shadow|fill|stroke|^--/.test(a.transitionProperty)) a.finish(); }); }
+};
+window.lightFor = function (mode, d) { /* Zustand je Wahl: auto · tag (p 0, helle Fläche) · nacht (tiefe Nacht) */
+  return mode === 'tag' ? { p: 0, bt: 0, night: false, q: 1, ga: 0, gc: [206, 126, 80] } : mode === 'nacht' ? { p: 3, bt: 1, night: true, q: 1, ga: 0, gc: [206, 126, 80] } : window.lightNow(d);
+};
+try { var LM = localStorage.getItem('journal.light') || 'auto'; if (LM !== 'tag' && LM !== 'nacht') LM = 'auto';
+  window.lightPaint(window.lightVars(window.lightFor(LM))); } catch (e) {}
 /* E · Eröffnung bei jedem Öffnen der App: sessionStorage überlebt ein Neuladen (⌘R, Update), aber nicht das Beenden (⌘Q, App wegwischen). Schon vor dem ersten Bild entscheiden, sonst blitzt die Startseite auf. In Testläufen (webdriver) aus, außer journal.introTest. */
 try { if (!sessionStorage.getItem('journal.introS') && (!navigator.webdriver || localStorage.getItem('journal.introTest'))) document.documentElement.classList.add('intro-on', 'intro-hg');
 } catch (e) {}</script>
@@ -48,7 +130,7 @@ try { if (!sessionStorage.getItem('journal.introS') && (!navigator.webdriver || 
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preload" href="fonts/newsreader-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="styles.css?v=137">
+<link rel="stylesheet" href="styles.css?v=138">
 </head>
 <body>
 <label class="hap" id="hapL" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
@@ -148,7 +230,7 @@ try { if (!sessionStorage.getItem('journal.introS') && (!navigator.webdriver || 
       <h1 class="title"><span class="t">Einstellungen</span></h1>
       <div class="sect">
         <h2>Licht</h2>
-        <div class="lseg" role="radiogroup" aria-label="Licht"><button role="radio" data-act="setlight" data-light="auto">Automatisch</button><button role="radio" data-act="setlight" data-light="tag">Tag</button><button role="radio" data-act="setlight" data-light="daemmerung">Dämmerung</button><button role="radio" data-act="setlight" data-light="abend">Abend</button><button role="radio" data-act="setlight" data-light="spaet">Spät</button><button role="radio" data-act="setlight" data-light="nacht">Nacht</button></div>
+        <div class="lseg" role="radiogroup" aria-label="Licht"><button role="radio" data-act="setlight" data-light="auto">Automatisch</button><button role="radio" data-act="setlight" data-light="tag">Tag</button><button role="radio" data-act="setlight" data-light="nacht">Nacht</button></div>
         <div class="wsets"><button class="wrow" id="locBtn" data-act="setloc" role="switch"><span><span class="wl">Genauer nach meinem Standort</span><span class="ws">Einmal gefragt, gerundet, bleibt auf diesem Gerät</span></span><span class="fsw"></span></button></div>
       </div>
       <div class="sect">
@@ -195,18 +277,18 @@ try { if (!sessionStorage.getItem('journal.introS') && (!navigator.webdriver || 
   <div class="cpanel" role="alertdialog" aria-modal="true" aria-labelledby="cTitle" aria-describedby="cText"><h2 id="cTitle">In den Papierkorb?</h2><p id="cText"></p>
     <button class="btn danger" data-act="confirmdel">In den Papierkorb</button><button class="btn ghost" data-act="canceldel">Abbrechen</button></div></div>
 
-<script src="js/core.js?v=137"></script>
-<script src="js/home.js?v=137"></script>
-<script src="js/calendar.js?v=137"></script>
-<script src="js/side.js?v=137"></script>
-<script src="js/entry.js?v=137"></script>
-<script src="js/save.js?v=137"></script>
-<script src="js/nav.js?v=137"></script>
-<script src="js/ui.js?v=137"></script>
-<script src="js/gestures.js?v=137"></script>
-<script src="js/io.js?v=137"></script>
-<script src="js/sync.js?v=137"></script>
-<script src="js/start.js?v=137"></script>
-<script src="js/intro.js?v=137"></script>
+<script src="js/core.js?v=138"></script>
+<script src="js/home.js?v=138"></script>
+<script src="js/calendar.js?v=138"></script>
+<script src="js/side.js?v=138"></script>
+<script src="js/entry.js?v=138"></script>
+<script src="js/save.js?v=138"></script>
+<script src="js/nav.js?v=138"></script>
+<script src="js/ui.js?v=138"></script>
+<script src="js/gestures.js?v=138"></script>
+<script src="js/io.js?v=138"></script>
+<script src="js/sync.js?v=138"></script>
+<script src="js/start.js?v=138"></script>
+<script src="js/intro.js?v=138"></script>
 </body>
 </html>

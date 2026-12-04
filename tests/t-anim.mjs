@@ -54,7 +54,7 @@ export default (test, h) => {
     for (const r of found.out) {
       for (const d of [r.td, r.ad]) for (const raw of (d || '').split(/,(?![^(]*\))/).map((x) => x.trim()).filter(Boolean)) {
         if (/var\(/.test(raw)) continue;
-        const v = sec(raw); if (!v || Math.abs(v - 2.4) < 1e-6 || DUR_OK.some(([re]) => re.test(r.sel))) continue; // Literale nur für Licht (2,4 s) und die Ausnahmen; sonst var(--t1…--t4)
+        const v = sec(raw); if (!v || Math.abs(v - 2.4) < 1e-6 || (Math.abs(v - 3.6) < 1e-6 && /^html\.ltn$|^::view-transition-(group|old|new)\(root\)$/.test(r.sel)) || DUR_OK.some(([re]) => re.test(r.sel))) continue; // Literale nur für Licht (2,4 s, Rückfall Einbruch der Nacht html.ltn 3,6 s – licht-9) und die Ausnahmen; sonst var(--t1…--t4)
         bad.push(r.sel + ' ' + raw);
       }
       for (const p of (r.tp || '').split(',').map((x) => x.trim())) if (LAYOUT.test(p) && !LAYOUT_OK.some(([re]) => re.test(r.sel))) badL.push(r.sel + ' ' + p);

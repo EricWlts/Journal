@@ -350,7 +350,7 @@ document.addEventListener('click', (ev) => {
     // Mac: Ring antwortet sofort im Klick – deskFade (deskPick) setzt ihn bzw. lässt ihn in derselben Reihe gleiten
     if (b.closest('#caltrack') && S.cal.sel !== k) selectCalDay(k); else deskFade(() => openDay(k), (S.byDate.get(k) || [{}])[0].id || 'draft' + k);
   }
-  else if (a === 'setlight') { S.light = b.dataset.light; try { localStorage.setItem('journal.light', S.light); } catch (e) {} applyLight(); }
+  else if (a === 'setlight') { S.light = b.dataset.light; try { localStorage.setItem('journal.light', S.light); } catch (e) {} applyLight('hand'); }
   else if (a === 'setloc') toggleLocation();
   else if (a === 'impnext') impNext();
   else if (a === 'wset') toggleW(b.dataset.k);
@@ -473,17 +473,48 @@ async function undoDelete(e) { // 5 s nach dem Löschen: zurück an seinen Platz
   for (const r of document.querySelectorAll('.row[data-id="' + CSS.escape(e.id) + '"]')) r.animate([{ opacity: 0, transform: 'translate3d(0,-8px,0) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: t3, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });
 }
 try { S.light = localStorage.getItem('journal.light') || 'auto'; } catch (e) { S.light = 'auto'; }
-if (S.light === 'hell') S.light = 'tag'; /* alte Wahl „Hell“ = Stufe Tag */
-const LIGHTS = ['auto', 'tag', 'daemmerung', 'abend', 'spaet', 'nacht']; if (!LIGHTS.includes(S.light)) S.light = 'auto';
-/* M · Licht: Automatisch (Standard) folgt der Sonne (Regel in lightStage im <head> von index.html), sonst eine feste Stufe oder Nacht (nur von Hand). Wechsel 2,4 s per CSS. */
-function applyLight() {
-  const html = document.documentElement, night = S.light === 'nacht';
-  html.classList.toggle('night', night);
-  const st = S.light === 'auto' ? window.lightStage(new Date()) : night ? 'tag' : S.light;
-  if (html.dataset.light !== st) html.dataset.light = st;
-  setTheme();
+const LIGHTS = ['auto', 'tag', 'nacht'];
+if (!LIGHTS.includes(S.light)) { S.light = 'auto'; try { localStorage.setItem('journal.light', 'auto'); } catch (e) {} } /* licht-9: Dämmerung/Abend/Spät (und alt „Hell“) gibt es nicht mehr → Automatisch */
+/* licht-9 · Licht anwenden: Zustand und Farben aus dem Kopf-Skript (lightFor/lightVars/lightPaint). Jede Minute ein kleiner Schritt ohne Übergang
+   (unsichtbar, kostet nichts); nur eine Wahl von Hand gleitet 2,4 s (html.lt). Genau zwei Momente am Tag sind kein Schritt: Einbruch der Nacht (s+90)
+   und ihr Ende (r−60) – läuft die App sichtbar, blendet dann der ganze Bildschirm 3,6 s über (View Transitions; Rückfall: html.ltn). */
+const LS = { key: '', night: null, t: 0, wait: 0, fx: false };
+function applyLight(how) { // how: 'hand' (Wahl in den Einstellungen) · 'tick' (Minute) · sonst Start/Rückkehr (ohne Effekt)
+  if (LS.idle) { cancelIdleCallback(LS.idle); LS.idle = 0; } // ein noch ausstehender Minutenschritt ist überholt
+  const html = document.documentElement, Lv = window.lightVars(window.lightFor(S.light, new Date()));
   document.querySelectorAll('[data-act=setlight]').forEach((x) => x.setAttribute('aria-checked', x.dataset.light === S.light));
   const lb = $('locBtn'); if (lb) { const own = window.sunPlace().own; lb.setAttribute('aria-checked', !!own); }
+  if (LS.pend && how !== 'hand') return; // ein Einbruch der Nacht wartet schon bzw. läuft: nichts dazwischen
+  if (document.hidden && how !== 'hand') return; // im Hintergrund nichts rechnen lassen; beim Zurückkehren ohne Effekt nachgezogen
+  const key = JSON.stringify(Lv.v) + Lv.night;
+  if (key === LS.key) { if (LS.night === null) LS.night = Lv.night; return; }
+  const flip = LS.night !== null && LS.night !== Lv.night && how === 'tick';
+  if (how === 'hand') {
+    clearTimeout(LS.t); clearTimeout(LS.w); LS.wait = 0; if (!LS.fx) LS.pend = false; html.classList.add('lt'); void getComputedStyle(html).getPropertyValue('--head'); // Übergänge erst an, dann neue Werte
+    lightCommit(Lv, true, true); LS.t = setTimeout(() => html.classList.remove('lt'), 2500); return;
+  }
+  if (flip && !matchMedia('(prefers-reduced-motion: reduce)').matches) { LS.pend = true; nightFall(); return; }
+  if (how === 'tick' && !flip && window.requestIdleCallback) { LS.idle = requestIdleCallback(() => { LS.idle = 0; if (!LS.pend) lightCommit(Lv); }, { timeout: 3000 }); return; } // Minutenschritt: die eine Neuberechnung der Farben (alle Knoten) in einer ruhigen Lücke, nie mitten in einer Bewegung
+  lightCommit(Lv);
+}
+function lightCommit(Lv, theme = true, smooth = false) { window.lightPaint(Lv, smooth); LS.key = JSON.stringify(Lv.v) + Lv.night; LS.night = Lv.night; if (theme) setTheme(); }
+function lightBusy() { // läuft gerade ein anderer Übergang (Blatt, Eröffnung, Welle, Jahr …)? Endlose (Schreibmarke) und Mini-Übergänge der Leiste zählen nicht
+  if (document.documentElement.classList.contains('intro-on') || LS.fx) return true;
+  return document.getAnimations().some((a) => { if (a.playState !== 'running' || !a.effect) return false; const t = a.effect.getComputedTiming(); if (!isFinite(t.endTime)) return false;
+    const el = a.effect.target; return !(el && el.closest && el.closest('.ecaret, .rail, .scrub')); });
+}
+function nightFall() { // Einbruch der Nacht bzw. ihr Ende: Überblenden 3,6 s, überall gleich (auch im Vollbild beim Schreiben)
+  if (lightBusy() && LS.wait < 40) { LS.wait++; clearTimeout(LS.w); LS.w = setTimeout(nightFall, 250); return; }
+  LS.wait = 0; const html = document.documentElement, now = () => window.lightVars(window.lightFor(S.light, new Date()));
+  if (document.hidden) { LS.pend = false; lightCommit(now()); return; }
+  const Lv = now(); if (Lv.night === LS.night) { LS.pend = false; lightCommit(Lv); return; }
+  LS.fx = true; clearTimeout(LS.th); LS.th = setTimeout(setTheme, 1800); // theme-color wechselt zur Mitte
+  const done = () => { LS.fx = false; LS.pend = false; };
+  if (document.startViewTransition) {
+    try { const vt = document.startViewTransition(() => lightCommit(Lv, false)); vt.finished.then(done, done); return; } catch (e) {}
+  }
+  html.classList.add('ltn'); void getComputedStyle(html).getPropertyValue('--head'); lightCommit(Lv, false, true);
+  setTimeout(() => { html.classList.remove('ltn'); done(); }, 3700);
 }
 /* „Genauer nach meinem Standort“: einmal fragen, auf eine Nachkommastelle runden, nur lokal speichern; nochmal tippen = vergessen. Sonst fragt die App nirgends nach dem Standort. */
 $('syncToken').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.value.trim()) { e.preventDefault(); e.target.blur(); Sync.connect($('syncRepo').value, e.target.value.trim()); } });
@@ -498,16 +529,15 @@ function toggleLocation() {
 }
 /* Farbe der Titelleiste (Mac: Safari-Web-App) bzw. Statusleiste (iPhone): am Mac im Papierton, damit Leiste und App eine Fläche sind;
    beim Schreiben in der Mitte dunkel wie der Hintergrund; am iPhone im Ton des dunklen Kopfs */
-function setTheme() {
+function setTheme() { // licht-9: aus dem berechneten Zustand – iPhone = Kopf-Ton, Mac = Fläche (--ground), Vollbild = Grund im Vollbild
   const tc = document.querySelector('meta[name="theme-color"]'); if (!tc) return;
-  const night = document.documentElement.classList.contains('night');
-  const HEAD = { tag: '#24211d', daemmerung: '#2a211c', abend: '#1c1815', spaet: '#181512' }; /* Ton des dunklen Kopfs je Lichtstufe (Zielwert, kein Zwischenwert des Übergangs) */
-  let c = night ? '#0d0b09' : HEAD[document.documentElement.dataset.light] || '#24211d';
-  if (isDesktop()) c = $('app').classList.contains('a4') ? (night ? '#070605' : '#1a1613') : getComputedStyle(document.documentElement).getPropertyValue('--paper').trim() || '#e6dece';
+  const st = document.documentElement.style, v = (n, d) => st.getPropertyValue(n).trim() || d;
+  let c = v('--head', '#24211d');
+  if (isDesktop()) c = $('app').classList.contains('a4') ? v('--a4bg', '#1a1613') : v('--ground', '#e6dece');
   if (tc.content !== c) tc.content = c;
 }
 window.addEventListener('resize', () => setTheme());
-applyLight(); setInterval(applyLight, 60 * 1000);
+applyLight(); setInterval(() => applyLight('tick'), 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) applyLight(); });
 markW(); loadImp();
 function hideCtx() { const c = $('ctxmenu'); c.classList.remove('show'); S.ctxId = null; setTimeout(() => { if (!c.classList.contains('show')) c.hidden = true; }, 300); }

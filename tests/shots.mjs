@@ -1,4 +1,4 @@
-// Bildvergleich: sechs Kernansichten × hell/Nacht = 12 Bilder.
+// Bildvergleich: sechs Kernansichten × hell/Nacht = 12 Bilder, dazu Startseite Mac/iPhone mit Automatik um 16:00, 17:30, 20:30 (licht-9) = 18 Bilder.
 // node tests/shots.mjs            vergleicht mit tests/shots/<name>.png (webkit: tests/shots/webkit/)
 // node tests/shots.mjs --update   schreibt die Referenzen neu
 // Exit 0 = alle gleich, 1 = Abweichung/fehlende Referenz.
@@ -60,9 +60,15 @@ async function diff(a, b) { // PNG-Vergleich im Browser (Canvas), ohne Zusatzpak
 const srv = await startServer(); await launch();
 const cmpCtx = await (await import('./helpers.mjs')).newPlainContext(); const cmpPage = await cmpCtx.newPage(); await cmpPage.goto('about:blank');
 let ok = 0, total = 0;
-for (const theme of ['tag', 'nacht']) for (const v of VIEWS) {
-  const name = `${v.n}-${theme}`; total++;
-  const env = await open(v.dev, srv.url, { fixedTime: FIXED, light: theme, dsf: 2 }); const { page } = env;
+// licht-9: zusätzlich Startseite Mac und iPhone mit Automatik am 4. Dezember in Leer – 16:00 (Fläche halb dunkel), 17:30 (Fläche dunkel, Blatt Papier), 20:30 (Nacht)
+const RUNS = [];
+for (const theme of ['tag', 'nacht']) for (const v of VIEWS) RUNS.push({ v, theme, name: `${v.n}-${theme}`, fixed: FIXED });
+const HOME = [{ n: 'startseite', dev: 'iPhone', go: async () => {} }, { n: 'mac-start', dev: 'Mac', go: async () => {} }];
+for (const [t, night] of [['1600', false], ['1730', false], ['2030', true]]) for (const v of HOME) RUNS.push({ v, theme: night ? 'nacht' : 'tag', auto: true, name: `${v.n}-auto-${t}`, fixed: `2026-12-04T${t.slice(0, 2)}:${t.slice(2)}:00+01:00` });
+for (const { v, theme, name, fixed, auto } of RUNS) {
+  total++;
+  const env = await open(v.dev, srv.url, { fixedTime: fixed, light: auto ? 'auto' : theme, dsf: 2 }); const { page } = env;
+  if (auto) { await page.evaluate(() => localStorage.setItem('journal.loc', JSON.stringify({ lat: 53.2, lon: 7.5 }))); await page.reload(); await page.waitForFunction(() => typeof S !== 'undefined' && S.stack && typeof DB !== 'undefined' && DB.db); }
   try {
     await page.evaluate(() => document.fonts.ready); await page.addStyleTag({ content: HIDE });
     await seed(page, DATA); await settle(page, 700);

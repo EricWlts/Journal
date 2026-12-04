@@ -15,7 +15,9 @@ export default (test, h) => {
     return { lum: (x, y) => { const px = Math.max(0, Math.min(r.w - 1, Math.round((x - clip.x) * k))), py = Math.max(0, Math.min(r.h - 1, Math.round((y - clip.y) * k))), i = (py * r.w + px) * 4; return (r.d[i] + r.d[i + 1] + r.d[i + 2]) / 3; },
       max: (x, y) => { let m = 0; for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) { const v = this.lum; m = Math.max(m, 0); } return m; } };
   };
-  const pin = async (page, stage) => { await page.evaluate((st) => { const r = document.documentElement; r.style.transition = 'none'; r.dataset.light = st; void r.offsetWidth; }, stage); await page.waitForTimeout(80); };
+  // licht-9: stufenlos – „Stufe“ = Ortszeit am 4.12. in Leer (tag 12:00, daemmerung 15:30 goldene Stunde, abend 16:30, spaet 17:30)
+  const pin = async (page, stage) => { await page.evaluate((st) => { const hm = { tag: [12, 0], daemmerung: [15, 30], abend: [16, 30], spaet: [17, 30] }[st], t = sunTimes(new Date(2026, 11, 4, 12), 53.2, 7.5);
+    lightPaint(lightVars(lightState(hm[0] * 60 + hm[1], t.r, t.s))); void document.documentElement.offsetWidth; }, stage); await page.waitForTimeout(80); };
   const headLum = (page) => page.evaluate(() => { const e = document.createElement('i'); e.style.cssText = 'position:fixed;background:var(--head);width:1px;height:1px'; document.body.appendChild(e); const c = getComputedStyle(e).backgroundColor.match(/\d+/g).map(Number); e.remove(); return (c[0] + c[1] + c[2]) / 3; });
 
   const ringGeo = (page) => page.evaluate(() => {

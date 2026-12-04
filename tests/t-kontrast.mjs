@@ -2,7 +2,8 @@
 // Jahreszahl und „/y“ ≥ 4,5:1; Zukunftstage (Deckkraft .5, Eric 28.11.2026) ≥ 3:1.
 export default (test, h) => {
   const { ok } = h;
-  const STAGES = [['tag', 'Tag', false], ['daemmerung', 'Dämmerung', false], ['abend', 'Abend', false], ['spaet', 'Spät', false], ['tag', 'Nachtmodus', true]];
+  // licht-9: stufenlos – Ortszeiten am 4.12. in Leer (golden 15:30 mit stärkstem Glühen, Sonnenuntergang 16:15, späte Dämmerung 17:30, frühe Nacht 17:50, tiefe Nacht 21:00, Morgen 8:00)
+  const STAGES = [[[12, 0], 'Tag'], [[15, 30], 'goldene Stunde'], [[16, 15], 'Sonnenuntergang'], [[17, 30], 'späte Dämmerung'], [[17, 50], 'frühe Nacht'], [[21, 0], 'tiefe Nacht'], [[8, 0], 'Morgen']];
   const measure = (page) => page.evaluate(() => {
     const num = (c) => { const m = c.match(/[\d.]+/g).map(Number); return { r: m[0], g: m[1], b: m[2], a: m.length > 3 ? m[3] : 1 }; };
     const lin = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
@@ -40,8 +41,8 @@ export default (test, h) => {
   const run = async (page, device) => {
     await page.addStyleTag({ content: 'html,html *{transition:none !important}' });
     const res = {};
-    for (const [st, name, night] of STAGES) {
-      await page.evaluate(([s, n]) => { document.documentElement.dataset.light = s; document.documentElement.classList.toggle('night', n); }, [st, night]);
+    for (const [hm, name] of STAGES) {
+      await page.evaluate((hm) => { const t = sunTimes(new Date(2026, 11, 4, 12), 53.2, 7.5); lightPaint(lightVars(lightState(hm[0] * 60 + hm[1], t.r, t.s))); }, hm);
       await page.waitForTimeout(200);
       res[name] = await measure(page);
     }

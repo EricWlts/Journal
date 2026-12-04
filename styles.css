@@ -59,7 +59,7 @@ label:focus-within{outline:2px solid var(--olive);outline-offset:2px}
 .count .of{color:var(--mist)}
 
 /* home */
-#home{background:linear-gradient(var(--head) 0 50%, var(--paper) 50% 100%)}
+#home{background:linear-gradient(var(--head) 0 50%, var(--ground) 50% 100%)}
 .hero{background:var(--head);color:var(--linen);padding:calc(var(--safe-t) + 8px) 24px 20px}
 #home > .hero:first-of-type{padding-bottom:0}
 .herorest{padding-top:0;padding-bottom:8px;display:flow-root}
@@ -118,7 +118,7 @@ html.night .yline .ym{background:rgba(244,239,229,.38)}
 #home > .herorest,#home > .list{--pt:inherit;transform:translate3d(0,var(--pt,0px),0)}
 #home.ylock > .herorest,#home.ylock > .list{transition:transform var(--t3) var(--sheet)}
 .weekwrap.mfade .weektrack{animation:mfade var(--t1) var(--ease)} @keyframes mfade{from{opacity:0}to{opacity:1}}
-.otdy{display:none;padding:6px 24px 22px;background:var(--paper)} .otdy .otd{margin-top:8px} /* iPhone: im Jahr zwischen Zählzeile und Liste (B5 am Ende) */
+.otdy{display:none;padding:6px 24px 22px;background:var(--ground)} .otdy .otd{margin-top:8px} /* iPhone: im Jahr zwischen Zählzeile und Liste (B5 am Ende) */
 .weekwrap::after{content:'';position:absolute;left:0;right:0;top:100%;height:16px;opacity:0;pointer-events:none;
   background:radial-gradient(circle at 100% 100%, transparent 15.5px, var(--hg) 16px) left top / 16px 16px no-repeat,
              radial-gradient(circle at 0 100%, transparent 15.5px, var(--hg) 16px) right top / 16px 16px no-repeat,
@@ -210,8 +210,8 @@ html.night .yline .ym{background:rgba(244,239,229,.38)}
 #home.yr .wkpill{opacity:0;pointer-events:none}
 .wkpill{transition:opacity var(--t3) var(--ease)}
 #home.yr .wkpill{transition:opacity var(--t2) var(--ease)}
-#home .list,#home .fadebot{transition:background-color 2.4s cubic-bezier(.4,0,.2,1), opacity var(--t2) var(--ease) var(--t2)}
-#home.yr .list,#home.yr .fadebot{pointer-events:none;transition:background-color 2.4s cubic-bezier(.4,0,.2,1), opacity var(--t2) var(--ease)}
+#home .list,#home .fadebot{transition:background-color var(--lt) cubic-bezier(.4,0,.2,1), opacity var(--t2) var(--ease) var(--t2)}
+#home.yr .list,#home.yr .fadebot{pointer-events:none;transition:background-color var(--lt) cubic-bezier(.4,0,.2,1), opacity var(--t2) var(--ease)}
 .calpanel{position:relative}
 @media (prefers-reduced-motion:reduce){ .ylay *,.zmo,.zmo.zhide,.yseg,.yseg *{transition-duration:.01s !important;transition-delay:0s !important}
   #home .ylay .yz,#home .ylay .yz *,#home .ylay .yh{transition-duration:0s !important} #home .ylay .yl{transition-property:opacity !important} } /* Monate ⇄ Übersicht: Lage springt, yearLayout blendet die ganze Ebene über (sonst 3000 Übergänge à t1 durch die globale Regel) */
@@ -244,7 +244,7 @@ html.night .yline .ym{background:rgba(244,239,229,.38)}
 .dot{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;font-variant-numeric:lining-nums proportional-nums}
 
 .dark :is(.is-missed,.is-entry) .dot{font-weight:400;color:var(--linen)}
-.dark .is-future .dot{font-weight:400;color:rgba(244,239,229,.5)}
+.dark .is-future .dot{font-weight:400;color:rgba(244,239,229,var(--futa,.5))} /* licht-9: hebt sich beim Glühen im Kopf etwas mit */
 .dark .is-today .dot{color:var(--linen)}
 .herofoot{display:flex;justify-content:space-between;align-items:center;height:40px;font-size:13px;gap:16px}
 .herofoot .linkbtn{height:auto;padding:14px 0;align-items:baseline}
@@ -328,7 +328,7 @@ html.night .yline .ym{background:rgba(244,239,229,.38)}
 html.night .rail::before{background:rgba(244,239,229,.08)}
 html.night .rail-t{background:rgba(244,239,229,.25)} html.night .rail.legend .rail-t,html.night .rail.drag .rail-t{background:rgba(244,239,229,.45)}
 .rail-y{position:absolute;right:16px;top:0;bottom:0;width:0}
-.ry{position:absolute;right:0;transform:translate3d(6px,-50%,0);padding:3px 8px 4px;border-radius:6px;background:var(--paper);color:var(--muted);
+.ry{position:absolute;right:0;transform:translate3d(6px,-50%,0);padding:3px 8px 4px;border-radius:6px;background:var(--ground);color:var(--groundink);
   font-family:var(--serif);font-style:italic;font-size:16px;line-height:1;white-space:nowrap;opacity:0;pointer-events:none;
   box-shadow:0 0 0 1px rgba(42,38,34,.06);transition:opacity var(--t2) var(--ease), transform var(--t2) var(--sheet), color var(--t1) var(--ease)}
 .rail.legend .ry{opacity:1;transform:translate3d(0,-50%,0);pointer-events:auto}
@@ -456,7 +456,7 @@ html.night .scrub i{color:#8a7f71}
 .away{position:absolute;left:0;bottom:1px;white-space:nowrap;font-family:var(--serif);font-style:italic;font-size:19px;line-height:1;color:var(--mist);opacity:0;transform:translateY(3px);
   transition:opacity var(--t2) var(--ease), transform var(--t3) var(--sheet);pointer-events:none}
 .is-empty > .away{opacity:1;transform:none;transition-delay:.12s}
-.list{background:var(--paper);padding:4px 24px 8px;min-height:55vh}
+.list{background:var(--ground);padding:4px 24px 8px;min-height:55vh}
 .sep{padding:28px 0 6px}
 .row{display:flex;gap:18px;padding:18px 0;border-bottom:1px solid var(--line);width:100%;text-align:left;content-visibility:auto;contain-intrinsic-size:auto 104px}
 .row .d{width:34px;flex-shrink:0;display:flex;flex-direction:column;gap:4px}
@@ -497,7 +497,7 @@ html.night .scrub i{color:#8a7f71}
 :is(#list,.rep) .row .tm{display:block;margin-top:0;font-size:12px;font-weight:500;color:var(--dimtext);font-variant-numeric:tabular-nums} /* Uhrzeit, Tag und Uhrzeit zusammen */
 :is(#list,.rep) .row.is-current .tm{color:var(--mist)}
 /* hell: der gewählte Eintrag ist leiser – er liegt wie das offene Blatt hell auf, mit feinem Tinten-Rand (Nacht bleibt dunkel) */
-html:not(.night) :is(#list,.rep) .row.is-current{background:#3a3632} /* gefüllt wie vorher, eine Spur heller als die Tinte */
+html:not(.night) :is(#list,.rep) .row.is-current{background:var(--cur)} /* gefüllt wie vorher, eine Spur heller als die Tinte */
 @media (hover:hover) and (pointer:fine){
     :is(#list,.rep) .row:not(.is-current):hover{background:var(--cardh)}
     :is(#list,.rep) .row:not(.is-current):hover::before,:is(#list,.rep) .row:not(.is-current):hover + .row::before{opacity:0}
@@ -654,7 +654,8 @@ html:not(.night) :is(#list,.rep) .row.is-current{background:#3a3632} /* gefüllt
   .page.wide{padding-bottom:calc(var(--safe-b) + 130px)}
   /* weicher Auslauf am unteren Rand, unter den runden Knöpfen – Text läuft nicht mehr hart aus */
   .fadebot{position:sticky;bottom:0;z-index:4;height:calc(var(--safe-b) + 72px);margin-top:calc(-1 * (var(--safe-b) + 72px));pointer-events:none;
-    background:linear-gradient(to bottom, color-mix(in srgb, var(--paper) 0%, transparent), var(--paper) 88%)}
+    background:linear-gradient(to bottom, color-mix(in srgb, var(--fb, var(--ground)) 0%, transparent), var(--fb, var(--ground)) 88%)}
+  :is(#settings,#calendar){--fb:var(--paper)} /* licht-9: dort steht der Text direkt auf dem Papier, nicht auf der Fläche */
 }
 .fadebot{display:none}
 @media (max-width:959px){ .fadebot{display:block} }
@@ -673,15 +674,12 @@ html:not(.night) :is(#list,.rep) .row.is-current{background:#3a3632} /* gefüllt
 .savedot.rest{opacity:0;transition:opacity var(--t4) var(--ease)}
 @keyframes inkpop{0%{transform:scale(.6)}45%{transform:scale(1.35)}100%{transform:none}}
 @media (max-width:959px){.savedot{position:absolute;left:100%;bottom:6px;margin-left:8px}}
-/* L · Licht nach der Sonne: Papier wird zum Abend dunkler und wärmer, nie dunkel; die Tinte wird eher dunkler. Gleichmäßig, ohne Verlauf auf dem Blatt. */
-html[data-light="tag"]{--sheetbg:#f8f3e9;--paper:#e6dece;--ink:#2a2622;--dimtext:#746a5d;--line:#ddd2bf;--inkL:#2a2622;--dimL:#61594e}
-html[data-light="daemmerung"]{--sheetbg:#f1e9d9;--paper:#dcd1bd;--ink:#2a2622;--dimtext:#6f6456;--line:#d5c9b3;--inkL:#282421;--dimL:#5b5247}
-html[data-light="abend"]{--sheetbg:#eadfcb;--paper:#d3c7b1;--ink:#2b2520;--dimtext:#6a5e50;--line:#cdbfa6;--inkL:#211c18;--dimL:#554b40}
-html[data-light="spaet"]{--sheetbg:#e2d5bd;--paper:#c9bca4;--ink:#241f1a;--dimtext:#5f5345;--line:#c3b498;--inkL:#13110e;--dimL:#4e4439}
+/* L · Licht (licht-9): alle Farben setzt das Kopf-Skript von index.html stufenlos auf html (lightVars/lightPaint); hier stehen nur noch die Verbraucher.
+   Das Blatt bleibt eine gleichmäßige Fläche. */
 html:not(.night) .view:not(#entry),html:not(.night) .rep{--ink:var(--inkL);--dimtext:var(--dimL);--muted:var(--dimL);--olive:var(--dimL);--ink2:color-mix(in srgb, var(--inkL) 80%, var(--dimL))} /* Liste, Fläche, Einstellungen: dunkler nachgezogen für ≥ 9:1 / ≥ 4,5:1 */
-.app,.view,#entry,#home,.list{transition-property:background-color;transition-duration:2.4s;transition-timing-function:cubic-bezier(.4,0,.2,1)}
+.app,.view,#entry,#home,.list{transition-property:background-color;transition-duration:var(--lt);transition-timing-function:cubic-bezier(.4,0,.2,1)}
 /* Nacht: dieselbe Palette, umgekehrt – der dunkle Kopf bleibt der dunkelste Ton */
-html.night{--dimtext:#a09482;--copper:#c27a52;--card:rgba(244,239,229,.045);--cardh:rgba(244,239,229,.075);--cardp:rgba(244,239,229,.1);--paper:#171411;--sheetbg:#1e1a16;--ink:#ebe3d6;--line:#322c25;--night:#0d0b09;--mist:#b3a898;--dim:#8a7f71;--nline:#3e372f}
+html.night{--copper:#c27a52;--card:rgba(244,239,229,.055);--cardh:rgba(244,239,229,.085);--cardp:rgba(244,239,229,.1);--night:#0c0b0a;--mist:#b4aca1;--dim:#8b847a;--nline:#3a3631} /* licht-9: Blatt, Papier, Tinte … setzt das Skript (Warme Kohle) */
 
 /* Phase 4 · Licht: die vier Stufen färben auch den dunklen Kopf, die Jahreslinie, einen leisen Verlauf am Fuß des Kopfs, den Mondschein und das Lampenlicht auf dem Blatt.
    Alles hängt an fünf Variablen auf html (registriert, damit sie in 2,4 s weich übergehen); die Stufe setzt das Skript im <head> schon vor dem ersten Bild. */
@@ -698,15 +696,20 @@ html.night{--dimtext:#a09482;--copper:#c27a52;--card:rgba(244,239,229,.045);--ca
 @property --ink{syntax:'<color>';inherits:true;initial-value:#2a2622}
 @property --dimtext{syntax:'<color>';inherits:true;initial-value:#746a5d}
 @property --line{syntax:'<color>';inherits:true;initial-value:#ddd2bf}
+@property --groundink{syntax:'<color>';inherits:true;initial-value:#61594e}
+@property --gink{syntax:'<color>';inherits:true;initial-value:#2a2622}
+@property --dimL{syntax:'<color>';inherits:true;initial-value:#61594e}
+@property --inkL{syntax:'<color>';inherits:true;initial-value:#2a2622}
+@property --cur{syntax:'<color>';inherits:true;initial-value:#3a3632}
+@property --cardh{syntax:'<color>';inherits:true;initial-value:#f6f1e7}
+@property --card{syntax:'<color>';inherits:true;initial-value:#f5efe4}
+@property --ground{syntax:'<color>';inherits:true;initial-value:#e6dece}
 @property --yc{syntax:'<color>';inherits:true;initial-value:#c27a52}
 @property --hg{syntax:'<color>';inherits:true;initial-value:rgba(204,126,82,0)}
-html{--head:#24211d;--yc:#c27a52;--hg:rgba(204,126,82,0);
-  transition:--head 2.4s cubic-bezier(.4,0,.2,1), --hg 2.4s cubic-bezier(.4,0,.2,1), --paper 2.4s cubic-bezier(.4,0,.2,1), --sheetbg 2.4s cubic-bezier(.4,0,.2,1), --ink 2.4s cubic-bezier(.4,0,.2,1), --dimtext 2.4s cubic-bezier(.4,0,.2,1), --line 2.4s cubic-bezier(.4,0,.2,1)}
-html[data-light="tag"]{--head:#24211d;--hg:rgba(204,126,82,0)}
-html[data-light="daemmerung"]{--head:#2a211c;--hg:rgba(204,126,82,.36)}
-html[data-light="abend"]{--head:#1c1815;--hg:rgba(204,126,82,0)}
-html[data-light="spaet"]{--head:#181512;--hg:rgba(204,126,82,0)}
-html.night{--head:#0d0b09;--hg:rgba(204,126,82,0)}
+html{--head:#24211d;--yc:#c27a52;--hg:rgba(204,126,82,0);--lt:0s}
+/* licht-9: Minutenschritte ohne Übergang (unsichtbar, kein Neurechnen über 2,4 s); nur eine Wahl von Hand gleitet (.lt), Rückfall Nacht ohne View Transitions (.ltn) */
+html.lt{--lt:2.4s;transition:--head 2.4s cubic-bezier(.4,0,.2,1), --hg 2.4s cubic-bezier(.4,0,.2,1), --paper 2.4s cubic-bezier(.4,0,.2,1), --sheetbg 2.4s cubic-bezier(.4,0,.2,1), --ink 2.4s cubic-bezier(.4,0,.2,1), --dimtext 2.4s cubic-bezier(.4,0,.2,1), --line 2.4s cubic-bezier(.4,0,.2,1), --ground 2.4s cubic-bezier(.4,0,.2,1), --card 2.4s cubic-bezier(.4,0,.2,1), --cardh 2.4s cubic-bezier(.4,0,.2,1), --cur 2.4s cubic-bezier(.4,0,.2,1), --inkL 2.4s cubic-bezier(.4,0,.2,1), --dimL 2.4s cubic-bezier(.4,0,.2,1), --gink 2.4s cubic-bezier(.4,0,.2,1), --groundink 2.4s cubic-bezier(.4,0,.2,1)}
+html.ltn{--lt:3.6s;transition:--head 3.6s cubic-bezier(.4,0,.2,1), --hg 3.6s cubic-bezier(.4,0,.2,1), --paper 3.6s cubic-bezier(.4,0,.2,1), --sheetbg 3.6s cubic-bezier(.4,0,.2,1), --ink 3.6s cubic-bezier(.4,0,.2,1), --dimtext 3.6s cubic-bezier(.4,0,.2,1), --line 3.6s cubic-bezier(.4,0,.2,1), --ground 3.6s cubic-bezier(.4,0,.2,1), --card 3.6s cubic-bezier(.4,0,.2,1), --cardh 3.6s cubic-bezier(.4,0,.2,1), --cur 3.6s cubic-bezier(.4,0,.2,1), --inkL 3.6s cubic-bezier(.4,0,.2,1), --dimL 3.6s cubic-bezier(.4,0,.2,1), --gink 3.6s cubic-bezier(.4,0,.2,1), --groundink 3.6s cubic-bezier(.4,0,.2,1)}
 /* Verlauf über die ganze Kopfhöhe (iPhone): jedes Stück des Kopfs zeichnet denselben Verlauf, verschoben um seinen Abstand --o zur Kopfoberkante (Stapel: Titel, Jahreslinie, Wochentage, Woche; Höhe --hgH).
    Unten am stärksten, nach oben auslaufend; unterhalb des Stapels (herorest, Monatsfläche) bleibt der volle Ton – so gibt es keine Kanten zwischen den Stücken, auch beim Scrollen und Einklappen, und es wird nichts gemessen. */
 .stickytitle,.ylinew,.mwd,.weekwrap,.wkext,.herorest,#home > .hero:first-of-type{--hgH:calc(var(--tb, 80px) + 92px);--grad:linear-gradient(to bottom, rgba(0,0,0,0) calc(var(--o, 0px) * -1), var(--hg) calc(var(--hgH) - var(--o, 0px)));
@@ -724,22 +727,22 @@ html.night{--head:#0d0b09;--hg:rgba(204,126,82,0)}
 .herorest{--o:calc(var(--tb, 80px) + 92px);background-image:var(--grad),var(--dep)}
 .hero{position:relative;isolation:isolate}
 /* Mac und Kalenderseite: ein Stück pro Karte – Verlauf am Fuß (unten Farbe, bei 58 % Höhe verschwunden), darunter die Tiefe (feinschliff-7) */
-.calhero::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(to top, var(--hg), transparent 58%), radial-gradient(130% 95% at 16% 0%, rgba(244,239,229,.065), rgba(244,239,229,0) 62%)}
+.calhero::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(to top, var(--hg), transparent 74%), radial-gradient(130% 95% at 16% 0%, rgba(244,239,229,.065), rgba(244,239,229,0) 62%)}
 @media (min-width:960px){.herorest,.stickytitle,#home > .hero:first-of-type{background-image:none}
   /* Mac: die dunkle Karte besteht aus .hero (48px) + .stickytitle (72px) + .herorest (wächst/schrumpft mit Ansicht und Einfahren). Der Verlauf hängt an der Unterkante von .herorest und reicht um die feste Höhe der beiden oberen Stücke (--above) darüber hinaus:
      eine einzige Fläche über die ganze Karte, unten am stärksten, oben ausgelaufen – folgt jeder Höhe ohne Messen. .herorest liegt dafür über dem Titel (z 7), der Verlauf ist dort noch fast durchsichtig. */
   .hero.herorest{--above:120px;z-index:7}
-  .hero.herorest::after{content:'';position:absolute;left:0;right:0;bottom:0;top:calc(var(--above) * -1);z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(to top, var(--hg), rgba(0,0,0,0)), var(--depM)}
+  .hero.herorest::after{content:'';position:absolute;left:0;right:0;bottom:0;top:calc(var(--above) * -1);z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(to top, var(--hg), rgba(0,0,0,0) 74%), var(--depM)} /* licht-9: Glühen reicht höher */
   /* feinschliff-7: Tiefe als EINE Fläche über die ganze Karte – oben verankert, feste Höhe (folgt Einfahren/morph ohne zu springen); Innenkante je Stück wie die Nacht-Haarlinie */
   .hero.herorest{--depM:radial-gradient(130% 500px at 16% 0, rgba(244,239,229,.065), rgba(244,239,229,0) 62%)}
-  #home > .hero:first-of-type{box-shadow:inset 0 1px 0 rgba(244,239,229,.085), inset 1px 0 0 rgba(244,239,229,.035), inset -1px 0 0 rgba(244,239,229,.035), inset 0 1px 0 rgba(244,239,229,.035)}
-  #home > .stickytitle{box-shadow:inset 1px 0 0 rgba(244,239,229,.035), inset -1px 0 0 rgba(244,239,229,.035)}
-  #home > .herorest{box-shadow:inset 1px 0 0 rgba(244,239,229,.035), inset -1px 0 0 rgba(244,239,229,.035), inset 0 -1px 0 rgba(244,239,229,.035)}
-  #home > .herorest.cmorph{box-shadow:inset 1px 0 0 rgba(244,239,229,.035), inset -1px 0 0 rgba(244,239,229,.035)}
-  .cmext > i{box-shadow:inset 1px 0 0 rgba(244,239,229,.035), inset -1px 0 0 rgba(244,239,229,.035), inset 0 -1px 0 rgba(244,239,229,.035)}}
-html.night .row.is-current,html.night :is(#list,.rep) .row.is-current{background:#322c26}
+  #home > .hero:first-of-type{box-shadow:inset 0 1px 0 rgba(244,239,229,.085), inset 1px 0 0 rgba(244,239,229,.035), inset -1px 0 0 rgba(244,239,229,.035), inset 0 1px 0 rgba(244,239,229,.035), inset 1px 0 0 var(--ghair,transparent), inset -1px 0 0 var(--ghair,transparent), inset 0 1px 0 var(--ghair,transparent)}
+  #home > .stickytitle{box-shadow:inset 1px 0 0 rgba(244,239,229,.035), inset -1px 0 0 rgba(244,239,229,.035), inset 1px 0 0 var(--ghair,transparent), inset -1px 0 0 var(--ghair,transparent)}
+  #home > .herorest{box-shadow:inset 1px 0 0 rgba(244,239,229,.035), inset -1px 0 0 rgba(244,239,229,.035), inset 0 -1px 0 rgba(244,239,229,.035), inset 1px 0 0 var(--ghair,transparent), inset -1px 0 0 var(--ghair,transparent), inset 0 -1px 0 var(--ghair,transparent)}
+  #home > .herorest.cmorph{box-shadow:inset 1px 0 0 rgba(244,239,229,.035), inset -1px 0 0 rgba(244,239,229,.035), inset 1px 0 0 var(--ghair,transparent), inset -1px 0 0 var(--ghair,transparent)}
+  .cmext > i{box-shadow:inset 1px 0 0 rgba(244,239,229,.035), inset -1px 0 0 rgba(244,239,229,.035), inset 0 -1px 0 rgba(244,239,229,.035), inset 1px 0 0 var(--ghair,transparent), inset -1px 0 0 var(--ghair,transparent), inset 0 -1px 0 var(--ghair,transparent)}}
+html.night .row.is-current,html.night :is(#list,.rep) .row.is-current{background:var(--cur)}
 html.night :is(.btn:not(.ghost),.done span,.floatbtn,.toast){background:var(--linen);color:var(--night)}
-html.night .yd.f{background:#4f4840}
+html.night .yd.f{background:#4a4641}
 html.night .view:not(#home){box-shadow:0 0 0 .5px rgba(244,239,229,.1), inset 0 1px 0 rgba(244,239,229,.05), 0 36px 80px -40px #000}
 
 .ephotos{display:grid;gap:8px;margin-top:28px}
@@ -772,7 +775,6 @@ html.night .view:not(#home){box-shadow:0 0 0 .5px rgba(244,239,229,.1), inset 0 
 html:not(.night){--card:rgba(255,252,245,.6);--cardh:rgba(255,252,245,.75);--cardp:rgba(255,252,245,.88)}
 html.night{--card:rgba(244,239,229,.055);--cardh:rgba(244,239,229,.085)}
 @media (min-width: 960px){
-  html.night{--paper:#12100d}
 }
 /* Nacht verfeinert (Entwurf J1, 25.11.2026): ein feiner Rand trägt die Form statt Schatten; feste, leicht grüne Kartentöne; Text etwas ruhiger */
 html.night{color-scheme:dark;--hair:rgba(244,239,229,.07)}
@@ -802,7 +804,7 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
 @media (min-width: 960px){
   .view{left:var(--side)}
   #home::after{display:none}
-  #home{left:0;width:var(--side);right:auto;transform:none !important;visibility:visible !important;opacity:1 !important;border-right:0;z-index:10;background:var(--paper)}
+  #home{left:0;width:var(--side);right:auto;transform:none !important;visibility:visible !important;opacity:1 !important;border-right:0;z-index:10;background:var(--ground)}
   /* Mac: Ansichten wechseln als ruhige Überblendung mit leichtem Zoom statt Hereinschieben */
   .view{transition:transform var(--t3) var(--sheet), opacity var(--t2) var(--ease) .08s, visibility 0s linear 0s}
   .view.is-top{box-shadow:none}
@@ -810,7 +812,7 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
   .view.is-off{transform:translate3d(0,14px,0) scale(.99);opacity:0;transition:transform var(--t3) var(--sheet) .36s, opacity var(--t1) var(--ease) .36s, visibility 0s linear .91s}
   .view.is-under{transform:scale(.988);opacity:0;transition:transform var(--t3) var(--sheet) .36s, opacity var(--t1) var(--ease) .36s, visibility 0s}
   .view::after{display:none}
-  .app{background:var(--paper)}
+  .app{background:var(--ground)} /* licht-9: Fläche hinter Kalender, Karten und Blatt – dunkelt abends ab */
   /* rechts: der Schreibbereich als schwebendes Blatt mit runden Ecken auf dem Papierton */
   .view:not(#home){top:18px;right:18px;bottom:18px;left:var(--side);border-radius:14px;background-color:var(--sheetbg); /* 18px Luft rundum und auf beiden Seiten der Seitenleiste */
     box-shadow:0 0 0 .5px rgba(42,38,34,.14), inset 0 1px 0 rgba(255,255,255,.55), 0 1px 2px rgba(42,38,34,.05), 0 10px 22px -10px rgba(42,38,34,.12), 0 36px 72px -42px rgba(10,8,6,.36)} /* feinschliff-7: feinere Kante */
@@ -843,7 +845,7 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
     transition:transform var(--t3) var(--sheet), opacity var(--t2) var(--ease) .08s, visibility 0s linear 0s, box-shadow 1.2s var(--ease)}
   .app::before{content:'';position:absolute;inset:0;z-index:20;pointer-events:none;opacity:0;transition:opacity 1.3s cubic-bezier(0.4, 0, 0.2, 1);
     background:radial-gradient(120% 90% at 50% 42%, #26211c 0%, #1a1613 55%, #0e0c0a 100%)}
-  html.night .app::before{background:radial-gradient(120% 90% at 50% 42%, #100e0b 0%, #090807 60%, #050403 100%)}
+  html.night .app::before{background:radial-gradient(120% 90% at 50% 42%, #12110f 0%, var(--a4bg, #0b0a09) 60%, #040403 100%)} /* licht-9: Warme Kohle */
   .app.a4::before{opacity:1;transition:opacity 2.2s cubic-bezier(0.4, 0, 0.2, 1)}
   .app.a4 #entry.view,.app.a4-out #entry.view{z-index:30}
   .app.a4 #entry.view{transform:translate3d(calc(9px - var(--side) / 2),0,0);
@@ -887,7 +889,7 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
   #list{padding:0 18px 40px}
   /* weicher Auslauf unten als ruhende Fläche über der Liste (keine Maske auf dem scrollenden Element – die ruckelt in Safari) */
   .listfade{display:block;position:absolute;left:0;width:var(--side);bottom:18px;height:28px;pointer-events:none;z-index:2;
-    background:linear-gradient(to bottom, color-mix(in srgb, var(--paper) 0%, transparent), var(--paper))} /* die letzte Karte kann ganz über den weichen Rand gescrollt werden */
+    background:linear-gradient(to bottom, color-mix(in srgb, var(--ground) 0%, transparent), var(--ground))} /* die letzte Karte kann ganz über den weichen Rand gescrollt werden */
   /* Seitenleiste: der dunkle Kalender als schwebende Karte mit runden Ecken – wie das Blatt rechts */
   #home > .hero:first-of-type{margin:18px 18px 0;border-radius:14px 14px 0 0;padding:4px 16px 0}
   #home > .stickytitle{margin:0 18px;padding:0 16px}
@@ -1004,7 +1006,7 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
   .totop{position:fixed;left:50%;bottom:calc(var(--safe-b) + 14px);z-index:14;width:44px;height:44px;margin-left:-22px;display:flex;align-items:center;justify-content:center;
     color:var(--olive);opacity:0;transform:translate3d(0,10px,0) scale(.9);pointer-events:none;
     transition:opacity var(--t2) var(--ease), transform var(--t3) var(--sheet), color var(--t1) var(--ease)}
-  .totop::before{content:'';position:absolute;inset:7px;border-radius:50%;background:color-mix(in srgb, var(--paper) 72%, transparent);
+  .totop::before{content:'';position:absolute;inset:7px;border-radius:50%;background:color-mix(in srgb, var(--fb, var(--ground)) 72%, transparent);
     box-shadow:0 0 0 1px rgba(42,38,34,.1);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
   .totop svg{position:relative}
   .totop.on{opacity:1;transform:none;pointer-events:auto}
@@ -1104,11 +1106,11 @@ html.night .wrow[aria-checked="true"] .fsw::after{background:#201c18}
 }
 @media (max-width:959px) and (prefers-reduced-motion:no-preference){
   /* Rückfall ohne Karte (Plus, Kalendertag): Blatt gleitet von unten herein */
-  #entry.is-top:not(.fx){transition:transform var(--t3) var(--sheet), background-color 2.4s cubic-bezier(.4,0,.2,1)}
+  #entry.is-top:not(.fx){transition:transform var(--t3) var(--sheet), background-color var(--lt) cubic-bezier(.4,0,.2,1)}
   /* Zurücktreten der Ansicht darunter: nur transform und Deckkraft der dunklen Ebene (::after) – kein filter, keine Rundungs-Animation */
-  .app.sfx :is(#home,#calendar,#settings):is(.is-top,.is-under):not(.dragging){transition:transform var(--t3) var(--sheet), background-color 2.4s cubic-bezier(.4,0,.2,1), visibility 0s}
-  .app.sfx.card :is(#home,#calendar,#settings):is(.is-top,.is-under):not(.dragging){transition-duration:var(--t4),2.4s,0s;transition-timing-function:var(--se),cubic-bezier(.4,0,.2,1),linear}
-  .app.sfx.sfc :is(#home,#calendar,#settings):is(.is-top,.is-under):not(.dragging){transition-duration:.62s,2.4s,0s;transition-timing-function:var(--se),cubic-bezier(.4,0,.2,1),linear} /* B4: Schließen (auch .down) */
+  .app.sfx :is(#home,#calendar,#settings):is(.is-top,.is-under):not(.dragging){transition:transform var(--t3) var(--sheet), background-color var(--lt) cubic-bezier(.4,0,.2,1), visibility 0s}
+  .app.sfx.card :is(#home,#calendar,#settings):is(.is-top,.is-under):not(.dragging){transition-duration:var(--t4),var(--lt),0s;transition-timing-function:var(--se),cubic-bezier(.4,0,.2,1),linear}
+  .app.sfx.sfc :is(#home,#calendar,#settings):is(.is-top,.is-under):not(.dragging){transition-duration:.62s,var(--lt),0s;transition-timing-function:var(--se),cubic-bezier(.4,0,.2,1),linear} /* B4: Schließen (auch .down) */
   .app.sfx .view::after{transition:opacity var(--t3) var(--sheet)}
   .app.sfx.card .view::after{transition:opacity var(--t4) var(--se)}
   .app.sfx.sfc .view::after{transition:opacity .62s var(--se)}
@@ -1369,7 +1371,7 @@ html.night :is(#list,.rep) .row.todaycard{box-shadow:inset 0 0 0 1px var(--hair)
 @media (max-width:959px) and (prefers-reduced-motion:no-preference){
   /* Startseite unter dem Blatt: Rundung bleibt beim Zurückkommen bis zum Ende stehen (vorher sprang sie zu Beginn auf eckig, während die Seite noch verkleinert war) */
   .app.sfx :is(#home,#calendar,#settings):is(.is-top):not(.dragging),
-  .app.sfx.card :is(#home,#calendar,#settings):is(.is-top):not(.dragging){transition:transform var(--t3) var(--sheet), background-color 2.4s cubic-bezier(.4,0,.2,1), visibility 0s, border-radius 0s linear var(--t3)}
+  .app.sfx.card :is(#home,#calendar,#settings):is(.is-top):not(.dragging){transition:transform var(--t3) var(--sheet), background-color var(--lt) cubic-bezier(.4,0,.2,1), visibility 0s, border-radius 0s linear var(--t3)}
 }
 /* R · Jahr blättern (30.11.2026): Siebenerblöcke (.ywb) tragen die Welle (60 statt 365 Bewegungen), die alte Ebene ist selbst der Geist (.ygh: Beschriftung
    und Trefferflächen weg, Monatsnamen der neuen Ebene stehen an derselben Stelle), iPhone-Nachbarjahre (.ynb) liegen fertig neben #yearlay – aus dem Bild
@@ -1437,12 +1439,12 @@ html.night :is(#list,.rep) .row.todaycard{box-shadow:inset 0 0 0 1px var(--hair)
   .cmorph > .cmext{display:block;position:absolute;left:0;right:0;top:calc(100% - 14px);overflow:hidden;z-index:-2;pointer-events:none}
   .cmext > i{position:absolute;inset:0;border-radius:0 0 14px 14px;background:linear-gradient(var(--hg),var(--hg)),var(--head)}
   html.night .cmext > i{box-shadow:inset 1px 0 0 var(--hair), inset -1px 0 0 var(--hair), inset 0 -1px 0 var(--hair)}
-  #home.lcv > .lcover{display:block;position:absolute;left:0;width:var(--side);bottom:0;height:18px;background:var(--paper);z-index:3;pointer-events:none}
+  #home.lcv > .lcover{display:block;position:absolute;left:0;width:var(--side);bottom:0;height:18px;background:var(--ground);z-index:3;pointer-events:none}
 }
 @media (min-width:960px){#home.lcv{overflow:hidden}}
 /* Jahr (iPhone): solange die Jahresebene steht oder gleitet, liegt hinter Liste und „An diesem Tag“ nur Papier – vorher schien der zweifarbige Grund (oben Kopfton)
    durch die halb durchsichtige Liste und durch die Lücke unter dem Kopfrest (dunkler Streifen beim Öffnen) */
-@media (max-width:959px){#home.ylock,#home.yr{background:linear-gradient(var(--paper),var(--paper))}} /* als Bild, nicht als Farbe: die Hintergrundfarbe hat einen 2,4-s-Übergang (Licht) */
+@media (max-width:959px){#home.ylock,#home.yr{background:linear-gradient(var(--ground),var(--ground))}} /* als Bild, nicht als Farbe: die Hintergrundfarbe hat einen 2,4-s-Übergang (Licht) */
 /* iPhone: eine Ansicht, die geht, bleibt bis zum Ende ihrer Bewegung OBEN (z-index springt erst danach) – vorher fiel sie sofort hinter die
    Startseite: die Einstellungen verschwanden beim Schließen in einem Bild, statt in den Regler zurückzuschrumpfen. Sie nimmt dabei keine Tipps mehr an. */
 @media (max-width:959px) and (prefers-reduced-motion:no-preference){
@@ -1483,14 +1485,14 @@ html.intro-on .intro{animation:introSafe var(--t2) linear 18s forwards;display:b
 .intro .i-tr{position:absolute;inset:0;background:var(--nline);opacity:0}
 .intro .i-cu{position:absolute;left:0;top:0;height:1px;width:var(--yp);background:color-mix(in srgb, var(--yc) 70%, transparent);transform-origin:0 50%}
 .intro .i-tk{position:absolute;top:-4.5px;left:var(--yp);width:1.5px;height:10px;margin-left:-.75px;border-radius:1px;background:var(--yc);box-shadow:0 0 0 1.5px var(--head)}
-html.intro-hg[data-light]{--hg:rgba(204,126,82,0)}
+html.intro-hg{--hg:rgba(204,126,82,0) !important}
 /* App läuft unter der Bühne mit */
 html.intro-run :is(.app,#home,#list),html.intro-end :is(.app,#home,.list){transition:none !important}
 html.intro-run :is(.app,#home){background-color:transparent !important}
 html.intro-run #home .fadebot,html.intro-run #home .listfade{visibility:hidden}
 html.intro-run :is(#list,.rep) .row:not(.todaycard){background:var(--icard,var(--card))}
 #introBg,#introBg > i{position:absolute;inset:0;pointer-events:none}
-#introBg .p{background:var(--paper)} #introBg .a{background:#8a6448} #introBg .d{background:var(--head)}
+#introBg .p{background:var(--ground)} #introBg .a{background:#8a6448} #introBg .d{background:var(--head)}
 .i-shade{position:absolute;inset:0;border-radius:inherit;pointer-events:none;z-index:30;background:linear-gradient(90deg,rgba(40,30,22,.32),rgba(40,30,22,.1))}
 @media (max-width:959px){
   /* iPhone: der Grund der Liste wird Dunkel → gedämpftes Bernstein → Papier (zwei Ebenen über dem Papier, unter den Karten) */
@@ -1506,8 +1508,8 @@ html.intro-run :is(#list,.rep) .row:not(.todaycard){background:var(--icard,var(-
   html.intro-hair #home > .herorest{box-shadow:inset 1px 0 0 rgba(244,239,229,.1), inset -1px 0 0 rgba(244,239,229,.1), inset 0 -1px 0 rgba(244,239,229,.1)}
 }
 /* Nacht: kein Bernstein-Zwischenton (das Ziel ist selbst dunkel) – das Dunkel geht direkt in das Nacht-Papier über */
-html.night #introBg .a{display:none}
-@media (max-width:959px){ html.night.intro-run #list::before{display:none} }
+html:is(.night,.ldark) #introBg .a{display:none} /* licht-9: auch abends, wenn die Fläche selbst dunkel ist */
+@media (max-width:959px){ html:is(.night,.ldark).intro-run #list::before{display:none} }
 /* B1 · Monat wechseln als laufende Welle (bewegung-1, 02.12.2026): rollendes Monatswort und Ziffer-Fächer (side.js rollTitle). Hülle = das Wort selbst mit fester
    Zeilenhöhe; ruhender clip-path statt overflow:hidden (overflow verschöbe die Grundlinie), unten .12em Luft für Unterlängen (g, J), seitlich offen. */
 .title .rl{position:relative;clip-path:inset(-.04em -100vw -.12em -100vw)}
@@ -1625,3 +1627,19 @@ html.night #introBg .a{display:none}
   .view:not(#home){box-shadow:0 0 0 1px rgba(42,38,34,.14), inset 0 1px 0 rgba(255,255,255,.55), 0 1px 2px rgba(42,38,34,.05), 0 10px 22px -10px rgba(42,38,34,.12), 0 36px 72px -42px rgba(10,8,6,.36)}
   html.night .view:not(#home){box-shadow:0 0 0 1px rgba(244,239,229,.1), inset 0 1px 0 rgba(244,239,229,.05), 0 36px 80px -40px #000}
 }
+
+/* licht-9 · Fläche hinter Blatt und Karten dunkelt abends ab (--ground, Skript). Text direkt auf der Fläche nimmt --gink/--groundink (≥ 4,5:1 bei jedem Stand),
+   Karten sind deckend (--card = Blatt mit 17 % Papier) und tragen wieder die dunkleren Töne für Text auf Papier. Nacht: alles wie bisher über html.night. */
+html:not(.night) :is(#list,.otdy){--ink:var(--gink);--dimtext:var(--groundink);--muted:var(--groundink);--olive:var(--groundink);--ink2:var(--gink)}
+html:not(.night) :is(#list,.rep) .row{--ink:var(--inkL);--dimtext:var(--dimL);--muted:var(--dimL);--olive:var(--dimL);--ink2:color-mix(in srgb, var(--inkL) 80%, var(--dimL))}
+html:not(.night) #list .qchip{border-color:color-mix(in srgb, var(--groundink) 45%, transparent)}
+html:not(.night) #list .qchip:active{background:color-mix(in srgb, var(--groundink) 18%, transparent)}
+html:not(.night) .rail-t{background:color-mix(in srgb, var(--gink) 30%, transparent)}
+html:not(.night) :is(.rail.legend,.rail.drag) .rail-t{background:color-mix(in srgb, var(--gink) 50%, transparent)}
+/* licht-9 · Einbruch der Nacht: der ganze Bildschirm blendet 3,6 s über (js/nav.js nightFall, View Transitions). Klicks gehen währenddessen durch, Tippen landet im neuen Stand. */
+::view-transition{pointer-events:none}
+/* eigene Keyframes statt der Vorgaben des Browsers: die bringen eine zweite Animation „plus-lighter“ mit, die mix-blend-mode:normal überstimmen würde */
+@keyframes vtOut{from{opacity:1}to{opacity:0}} @keyframes vtIn{from{opacity:0}to{opacity:1}}
+::view-transition-group(root){animation-duration:3.6s}
+::view-transition-old(root){animation:vtOut 3.6s cubic-bezier(.4,0,.2,1) both;mix-blend-mode:normal}
+::view-transition-new(root){animation:vtIn 3.6s cubic-bezier(.4,0,.2,1) both;mix-blend-mode:normal}

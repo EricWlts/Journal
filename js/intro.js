@@ -97,7 +97,7 @@ const Intro = (() => {
       return f.length < 3 || b.length < 3 ? '' : 'rgb(' + [0, 1, 2].map((i) => Math.round(f[i] * al + b[i] * (1 - al))).join(',') + ')';
     };
     const probe = document.createElement('i'); probe.style.cssText = 'position:absolute;visibility:hidden;background:var(--card)'; document.body.appendChild(probe);
-    const card = getComputedStyle(probe).backgroundColor; probe.style.background = 'var(--paper)'; const paper = getComputedStyle(probe).backgroundColor; probe.remove();
+    const card = getComputedStyle(probe).backgroundColor; probe.style.background = 'var(--ground)'; const paper = getComputedStyle(probe).backgroundColor; // licht-9: Ziel ist die Fläche probe.remove();
     setStyle(R, '--icard', mix(card, paper) || 'var(--card)');
     const home = document.getElementById('home'), list = document.getElementById('list');
     const yl = document.querySelector(mac ? '#sidecal .yline' : '#yLineW .yline'), ry = rect(yl);
