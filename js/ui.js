@@ -129,9 +129,8 @@ $('eBody').addEventListener('paste', (e) => { // nur reiner Text
   e.preventDefault(); const txt = (e.clipboardData || window.clipboardData).getData('text/plain'); document.execCommand('insertText', false, txt);
 });
 $('eBody').addEventListener('drop', (e) => { const txt = e.dataTransfer && e.dataTransfer.getData('text/plain'); e.preventDefault(); if (txt) document.execCommand('insertText', false, txt); });
-$('eBody').addEventListener('click', (e) => { const b = $('eBody'); if (!isDesktop() && b.dataset.g && b.classList.contains('mt') && b.firstChild && e.clientY <= b.firstChild.getBoundingClientRect().bottom + 6) acceptGreet(); }); // Antippen der blassen Anrede übernimmt sie
 $('eBody').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && !e.isComposing) { e.preventDefault(); document.execCommand('insertLineBreak'); return; } // Umschalt+Enter: neue Zeile im selben Absatz (ohne Absatzabstand)
-  if (e.key === 'Tab' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey && acceptGreet()) { e.preventDefault(); return; } if ((e.metaKey || e.ctrlKey) && /^[biu]$/i.test(e.key)) e.preventDefault(); }); // keine Formatierung – nur Text
+  if ((e.metaKey || e.ctrlKey) && /^[biu]$/i.test(e.key)) e.preventDefault(); }); // keine Formatierung – nur Text
 $('eBody').addEventListener('beforeinput', (e) => { if (/^format/.test(e.inputType)) e.preventDefault(); });
 $('eBody').addEventListener('blur', () => { const b = $('eBody'); if (b.firstChild && b.firstChild.nodeType === 3) setBody(bodyText(b)); }); // ordnen, sobald nicht mehr geschrieben wird (Initiale braucht eine erste Zeile)
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveCur(true); else { renderHome(); Sync.soon(200); } });
@@ -140,7 +139,7 @@ window.addEventListener('pagehide', () => saveCur(true));
 /* iOS schiebt beim Fokussieren manchmal den ganzen App-Rahmen – zurücksetzen */
 $('app').addEventListener('scroll', () => { const a = $('app'); if (a.scrollLeft || a.scrollTop) { a.scrollLeft = 0; a.scrollTop = 0; } });
 window.addEventListener('scroll', () => { if (window.scrollX) window.scrollTo(0, window.scrollY); });
-for (const v of ['home', 'calendar', 'entry', 'settings']) $(v).addEventListener('scroll', (e) => { if (e.target.scrollLeft) e.target.scrollLeft = 0; });
+for (const v of VIEWS) $(v).addEventListener('scroll', (e) => { if (e.target.scrollLeft) e.target.scrollLeft = 0; });
 
 /* Schreib-Modus: Knopf zeigt Haken statt Pfeil; Knopf bleibt über der Tastatur */
 for (const ev of ['pointerdown', 'mousedown']) for (const id of ['entryBtn', 'doneBtn']) $(id).addEventListener(ev, (e) => e.preventDefault()); // Fokus nicht vorzeitig verlieren
@@ -153,10 +152,10 @@ if (window.visualViewport) {
   visualViewport.addEventListener('resize', kb); visualViewport.addEventListener('scroll', kb);
 }
 
-window.addEventListener('resize', () => { resetTrack($('weektrack')); resetTrack($('caltrack')); resetTrack($('sctrack')); });
+window.addEventListener('resize', () => { resetTrack($('weektrack')); resetTrack($('sctrack')); });
 
 /* runder Knopf weicht beim Runterscrollen aus und kommt beim Hochscrollen zurück */
-for (const v of ['home', 'calendar', 'entry', 'settings']) {
+for (const v of VIEWS) {
   const view = $(v), btn = view.querySelector('.floatbtn'); let last = 0;
   if (!btn) continue; // Startseite hat keinen runden Knopf mehr (Plus sitzt im Kopf)
   view.addEventListener('scroll', () => {
@@ -441,11 +440,6 @@ function linkTitle(next, p) {
     layout(true); if (c) home.scrollTop = s + c; run(0); refresh();
   };
   S.foldMonth = () => { if (!isDesktop() && !S.yr && S.mOpen && (S.hp == null ? 1 : S.hp) < 0.999 && !(anim && to === 1)) { if (!anim) { S.mR = restR(); S.mP0 = S.hp || 0; } run(1); } }; // Suche: Monat weich zur Woche einklappen
-  S.monthOpenNow = (c) => { // Jahr aus der Woche: Monatsgeometrie ohne Bewegung herstellen (Liste hält per --pt); c = Ausgleich
-    if (S.mOpen) return; const H = hch(); S.mOpen = true; S.mR = 0; S.mP0 = 0; S.hp = 0; S.hpA = null; S.mRef = Math.max(S.d0 || 0, home.scrollTop);
-    layout(true); home.style.setProperty('--pt', -H + 'px'); void home.offsetHeight;
-    refresh(); // --p sofort auf „Monat“ schreiben – sonst blieb er auf 1 (Woche): der Monat zoomte nur als Wochenzeile ins Jahr und nach dem Schließen fehlte er ganz (leere dunkle bzw. helle Fläche)
-  };
   function takeover() { // Finger mitten in der Bewegung: dort weitermachen, wo sie gerade steht (Stelle sofort schreiben, sonst springt sie ein Bild lang zurück)
     if (!anim) return; stopP(); S.mRef = home.scrollTop - (S.hp || 0) * hch(); refresh();
   }
@@ -590,7 +584,6 @@ function scrollListTo(id, gentle) { // Wischen/Pfeile: Eintrag wandert nach oben
     clearTimeout(snapT); snapT = setTimeout(settle, 160);
   }, { passive: false });
   L.addEventListener('scroll', () => { if (!isDesktop()) return; if (performance.now() > (S.autoScrollUntil || 0)) userTop = true; updateTitle(); }, { passive: true });
-  S.calExpand = () => apply(full(), true);
   S.calIsOpen = () => h == null || h >= full() - 0.5;
   S.calOpen = () => { // auf die volle Höhe der (neuen) Ansicht ausfahren – an der sichtbaren Stelle weiter, auch mitten in einer anderen Bewegung
     morph(() => { cal.style.height = ''; h = full(); });

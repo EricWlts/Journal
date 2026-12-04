@@ -1,123 +1,122 @@
 # CODEMAP
 
-Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zeilen – vor Änderungen per grep -n prüfen). Zeilen per grep -n ermittelt, Stichproben mit sed geprüft. Skript-Reihenfolge: `<script src>` in index.html (Zeilen 194–205): core, home, calendar, side, entry, save, nav, ui, gestures, io, sync, start.
+Stand: 2026-12-04 (v139). Bewusst ohne Zeilennummern – sie waren nach jeder Änderung falsch. Stellen mit `grep -n "name" js/*.js styles.css index.html` suchen. Skript-Reihenfolge: `<script src>` in index.html: core, home, calendar, side, entry, save, nav, ui, gestures, io, sync, start, intro.
 
 ## Dateien
-- `index.html` (207): HTML-Gerüst, Ansichten (Start, Kalender, Eintrag, Einstellungen), Kopf-Skript `lightStage` (Zeilen 8–19), Skript-Einbindung
-- `styles.css` (1298): alle Stile, Nacht-Palette, iPhone- und Mac-Layout, Animationen, Verlässlichkeit (Abschnitt G), Störfälle (H)
+- `index.html`: HTML-Gerüst, Ansichten (Start, Eintrag, Einstellungen), Kopf-Skript `lightStage`, Skript-Einbindung
+- `styles.css`: alle Stile, Nacht-Palette, iPhone- und Mac-Layout, Animationen, Verlässlichkeit (Abschnitt G), Störfälle (H)
 - `fonts/fonts.css` (plus `fonts/*.woff2`): Schriften (Instrument Serif, Newsreader), lokal eingebunden
 - `icons/`: App-Symbole (Filmkorn `grain.png` seit feinschliff-7 entfernt)
-- `js/core.js` (183): Helfer, Fehlerbehandlung (`errClean`, `logErr`), Tagesgrenze, `toast`, IndexedDB (DB), Zustand S, Suche-Leuchten, Zählwerk, Titel und Auszug (`cardExcerpt`)
-- `js/home.js` (380): Startseite: Liste, Woche, Monat, Jahreslinie (`updateYearLine`, `yMonthShow`, `yMonthLink`)
-- `js/calendar.js` (279): Kalender und Jahresansicht
-- `js/side.js` (277): Mac-Seitenleiste (Woche, Monat, Jahr)
-- `js/entry.js` (110): Blatt, Anrede, Tagesimpuls, Haptik
-- `js/save.js` (393): Blatt-Hilfen, Speichern, Papierkorb, Entwurf-Rettung (`restoreDraft`), Eintrag öffnen und wechseln
-- `js/nav.js` (350): Navigation (Stack), Karte wird Blatt, Aktionen, Löschen mit Rückgängig, Licht
-- `js/ui.js` (513): Mac-Scrollleiste, Fokus und Schreibmarke (`caretEnd`), Tastatur, Pull-to-refresh, Sticky-Titel, Monat/Woche-Umklappen (`monthSnap`), Drücken-Effekt (`press`)
-- `js/gestures.js` (420): Touch-Physik, Gedrückt halten, Seitenmodus, Trackpad und Tastatur
-- `js/io.js` (260): ZIP lesen und schreiben (`crc32`, `makeZip`), Day-One-Import, Sicherung, Markdown-Export, Fehlerprotokoll, Info
-- `js/sync.js` (236): Abgleich mit GitHub (Sync, Zustandsanzeige `syncHint`, `applyRemote`)
-- `js/start.js` (33): Start (läuft zuletzt)
+- `js/core.js`: Helfer, Fehlerbehandlung (`errClean`, `logErr`), Tagesgrenze, `toast`, IndexedDB (DB), Zustand S, Suche-Leuchten, Zählwerk, Titel und Auszug (`cardExcerpt`)
+- `js/home.js`: Startseite: Liste, Woche, Monat, Jahreslinie (`updateYearLine`, `yMonthShow`, `yMonthLink`)
+- `js/calendar.js`: Jahresansicht (iPhone-Kopf und Mac-Seitenleiste), „An diesem Tag“
+- `js/side.js`: Mac-Seitenleiste (Woche, Monat, Jahr)
+- `js/entry.js`: Blatt, Anrede, Tagesimpuls, Haptik
+- `js/save.js`: Blatt-Hilfen, Speichern, Papierkorb, Entwurf-Rettung (`restoreDraft`), Eintrag öffnen und wechseln
+- `js/nav.js`: Navigation (Stack), Karte wird Blatt, Aktionen, Löschen mit Rückgängig, Licht
+- `js/ui.js`: Mac-Scrollleiste, Fokus und Schreibmarke (`caretEnd`), Tastatur, Pull-to-refresh, Sticky-Titel, Monat/Woche-Umklappen (`monthSnap`), Drücken-Effekt (`press`)
+- `js/gestures.js`: Touch-Physik, Gedrückt halten, Seitenmodus, Trackpad und Tastatur
+- `js/io.js`: ZIP lesen und schreiben (`crc32`, `makeZip`), Day-One-Import, Sicherung, Markdown-Export, Fehlerprotokoll, Info
+- `js/sync.js`: Abgleich mit GitHub (Sync, Zustandsanzeige `syncHint`, `applyRemote`)
+- `js/start.js`: Start (läuft zuletzt)
 - `js/intro.js`: Eröffnung „Schön, dass du da bist.“ (einmal am Tag, läuft nach start.js)
-- `sw.js` (42): Service Worker, Cache-Version `journal-v124` (Zeile 2), Dateiliste `SHELL` (Zeile 3)
+- `sw.js`: Service Worker, Cache-Version `journal-v124`, Dateiliste `SHELL`
 - `impulse.json`: Tagesimpulse (im SW-Cache)
 - `tests/`: Playwright-Tests `run.mjs`, `t-*.mjs` (u. a. t-alltag, t-stoerfall, t-export, t-umbruch, t-woche, t-jahr, t-kopf, t-kontrast, t-anim), `shots.mjs` mit Bildern in `tests/shots/`, `perf.mjs` mit `PERF.md`, `ANIMATIONEN.md`, Hilfen `helpers.mjs`, `mock-github.mjs`, `server.mjs`
 
 ## index.html
-- Kopf-Skript 8–19: `lightStage` 9–18 (Licht vor dem ersten Bild, Stufen nach Uhrzeit), `window.lightStage` 10
-- `hapL` 32 (haptischer Schalter), `app` 34 (Rahmen)
-- Startseite `#home` 37–73: Einstellungs-Knopf mit `#syncDot` 42, `dq` 43 (Suchfeld), `stickyTitle`/`homeTitle`/`homeTitleNext` 48, `yLineW`/`yrMini` 49, `weekwrap` 51 (mit `.wkext`), `weektrack` 51, `yearlay` 51, `wkMini` 51, `todayLine`/`thisWeekBtn` 53, `sidecal` 54 (Mac-Seitenleiste), `scview`/`sctrack` 55, `scpill` 58 (Zeitraum-Kapsel), `yseg` 63, `otdY` 67 (An diesem Tag), `list` 68, `fabwrap` 70, `homePlus` 72
-- Kalender `#calendar` 76–95: `calpill` 87 (Heute-Kapsel), `calarea`/`caltrack`/`calLegend` 90, `otd` 91
-- Eintrag `#sf` 98 (Fläche der Karte→Blatt-Bewegung), `#entry` 99, `entryInner` 100, `eWd`/`eDn`/`eDt`/`eDtm` 102, `savedTxt` 102 (Gesichert-Hinweis), `saveDot` 102 (Speicherpunkt), `trashBtn` 103, `doneBtn` 104, `eImp` 106 (Tagesimpuls), `eBody` 111, `ePhotos` 112, `eTrouble` 113 (Speicher-voll-Hinweis), `eMem`/`eMemT`/`eMemX`/`eMemW` 115 (Heute vor einem Jahr), `entryBtn` 116
-- Einstellungen `#settings` 121–178: `fileDayOne` 127, `syncWarn` 144 (Abgleich-Warnung), `syncRepo` 145, `trashList` 171 (Papierkorb), `about` 176, Fehlerprotokoll 179–181 (`errCount` 180, Knöpfe `errcopy` und `errclear`)
-- Global 188–193: `toast` 188, `ctxmenu` 189, `confirm` 190, `cTitle` 191, `cText` 192
-- Skripte 194–205
+- Kopf-Skript: `lightStage` (Licht vor dem ersten Bild, Stufen nach Uhrzeit), `window.lightStage`
+- `hapL` (haptischer Schalter), `app` (Rahmen)
+- Startseite `#home`: Einstellungs-Knopf mit `#syncDot`, `dq` (Suchfeld), `stickyTitle`/`homeTitle`/`homeTitleNext`, `yLineW`/`yrMini`, `weekwrap` (mit `.wkext`), `weektrack`, `yearlay`, `wkMini`, `todayLine`/`thisWeekBtn`, `sidecal` (Mac-Seitenleiste), `scview`/`sctrack`, `scpill` (Zeitraum-Kapsel), `yseg`, `otdY` (An diesem Tag), `list`, `fabwrap`, `homePlus`
+- Eintrag `#sf` (Fläche der Karte→Blatt-Bewegung), `#entry`, `entryInner`, `eWd`/`eDn`/`eDt`/`eDtm`, `savedTxt` (Gesichert-Hinweis), `saveDot` (Speicherpunkt), `trashBtn`, `doneBtn`, `eImp` (Tagesimpuls), `eBody`, `ePhotos`, `eTrouble` (Speicher-voll-Hinweis), `eMem`/`eMemT`/`eMemX`/`eMemW` (Heute vor einem Jahr), `entryBtn`
+- Einstellungen `#settings`: `fileDayOne`, `syncWarn` (Abgleich-Warnung), `syncRepo`, `trashList` (Papierkorb), `about`, Fehlerprotokoll (`errCount`, Knöpfe `errcopy` und `errclear`)
+- Global: `toast`, `ctxmenu`, `confirm`, `cTitle`, `cText`
+- Skripte
 
 ## styles.css
-- 1–45 Grundlagen: `:root` 2 (Farben, Schriften, Kurven, Bewegungszeiten), Typografie 46
-- 51 Regler-Symbol · 58–91 Startseite (`#home`, Kopf, Titel) · 92–131 iPhone-Startseite (Monat im dunklen Kopf, `.wkext`, `.weekwrap::after`, `.mfade` 117)
-- 134–236 Jahr (`.ylay`, `.yz` mit Punkt `i` + Ziffer `b` (+ Ring `s` um heute), `.yl`, `.yseg`); `@keyframes softin` 237
-- 269–278 Suche leuchtet (`glowin` 271); 279–287 Vorschläge (`chipin` 288)
-- 298–314 Mac-Scrollleiste; 315–321 Monat-Pille beim Ziehen; 322–337 Hinweise beim Darüberfahren
-- 338–359 Seitenleiste (Mac); 360–403 Zeitraum-Kapsel (`.scpill`); 404–416 Auswahl-Ring; 417–428 Ring auf iPhone und Mac; 429–443 Trackpad-Wischen
-- 444–465 Zukunft („in 2 Wochen“); 466–531 Karten (Einträge; 484 mehrere Einträge am Tag; 501 Löschen wischen)
-- 532–589 Seiten (Kalender, Einstellungen); `@keyframes inl`/`inr` 559–560
-- 590–652 Blatt (`#entry`, `.entry`); 653–657 Zählwerk; 658–665 Speicherpunkt (`inkpop` 666)
-- 668–672 Licht; 673–675 Nacht; 676–692 Licht Phase 4 (Kopf-Variablen, Bewegungsgrößen 678); 693–702 Kopf-Verlauf; 703–705 Filmkorn; 706–722 Verlauf Mac und Kalenderseite
-- 723–748 Einstellungen (`ptrspin` 747); 749–757 Mac-Hintergrund; 758–780 Nacht verfeinert
-- 781–926 Mac ab 960 px (`softrise` 809); 927–935 großer Bildschirm; 936–946 sehr breite Bildschirme
-- 947–1007 iPhone-Feinschliff (Teil 2)
-- 1008–1016 Grundlagen: Typografie, Schreibmarke, Textmarkierung; 1017–1019 Schreibfeld
-- 1020–1039 Blatt „Schlicht“ (Anrede 1026, leeres Blatt 1030)
-- 1040–1074 Tagesimpuls; 1075–1087 Karte „Heute vor einem Jahr”
-- 1088–1098 Federschalter „Beim Schreiben”
-- 1099–1183 Karte wird Blatt (iPhone)
-- 1184–1235 iPhone Gedrückt halten (Vorschau und Menü)
-- 1236–1242 Einstellungen als Regler-Animation; 1243–1251 prefers-reduced-motion
-- 1252–1261 Speichern-Fehler und Papierkorb; 1262–1266 Mindesthöhe leeres Blatt
-- 1267–1270 Abnahme (Mac, iPhone auf breiten Fenstern)
-- 1271–1282 G · Verlässlichkeit (Abgleich-Zeichen, „Gesichert“, Hinweis mit Knopf); 1283–1285 Drücken gibt nach
-- 1286–1298 H · Störfälle (ruhiger Satz, Textknopf)
+- Grundlagen: `:root` (Farben, Schriften, Kurven, Bewegungszeiten), Typografie
+- Regler-Symbol · Startseite (`#home`, Kopf, Titel) · iPhone-Startseite (Monat im dunklen Kopf, `.wkext`, `.weekwrap::after`, `.mfade`)
+- Jahr (`.ylay`, `.yz` mit Punkt `i` + Ziffer `b` (+ Ring `s` um heute), `.yl`, `.yseg`); `@keyframes softin`
+- Suche leuchtet (`glowin`); Vorschläge (`chipin`)
+- Mac-Scrollleiste; Monat-Pille beim Ziehen; Hinweise beim Darüberfahren
+- Seitenleiste (Mac); Zeitraum-Kapsel (`.scpill`); Auswahl-Ring; Ring auf iPhone und Mac; Trackpad-Wischen
+- Zukunft („in 2 Wochen“); Karten (Einträge; mehrere Einträge am Tag; Löschen wischen)
+- Seiten (Kalender, Einstellungen); `@keyframes inl`/`inr`
+- Blatt (`#entry`, `.entry`); Zählwerk; Speicherpunkt (`inkpop`)
+- Licht; Nacht; Licht Phase 4 (Kopf-Variablen, Bewegungsgrößen); Kopf-Verlauf; Filmkorn; Verlauf Mac und Kalenderseite
+- Einstellungen (`ptrspin`); Mac-Hintergrund; Nacht verfeinert
+- Mac ab 960 px (`softrise`); großer Bildschirm; sehr breite Bildschirme
+- iPhone-Feinschliff (Teil 2)
+- Grundlagen: Typografie, Schreibmarke, Textmarkierung; Schreibfeld
+- Blatt „Schlicht“ (Anrede, leeres Blatt)
+- Tagesimpuls; Karte „Heute vor einem Jahr”
+- Federschalter „Beim Schreiben”
+- Karte wird Blatt (iPhone)
+- iPhone Gedrückt halten (Vorschau und Menü)
+- Einstellungen als Regler-Animation; prefers-reduced-motion
+- Speichern-Fehler und Papierkorb; Mindesthöhe leeres Blatt
+- Abnahme (Mac, iPhone auf breiten Fenstern)
+- G · Verlässlichkeit (Abgleich-Zeichen, „Gesichert“, Hinweis mit Knopf); Drücken gibt nach
+- H · Störfälle (ruhiger Satz, Textknopf)
 
 ## js/<datei>.js
-- `core.js` (183): Helfer 4–14 (`$` 4, `keyOf` 6, `esc` 14) · `errClean` 16, `logErr` 25 · Tagesgrenze 4 Uhr: `DAY_SHIFT` 39, `dayKeyOf` 40, `today` 41 · `isDesktop` 42, `typing` 43 · `troubleHTML` 45 · `toast(msg, {act, fn, ms})` 49 · DB 56–81 (`open` 58, `tx` 70, `all` 77, `put` 79, `putMany` 80, `del` 81) · Zustand `S` 85, `reindex` 98, `hasEntry` 103, `setStat` 104 · Suche leuchten `LIT_SEL` 111, `litStagger` 113, `initLit` 121 · Zählwerk `setCount` 126, `countRange` 144 · `dayState` 149, `titleOf` 155, `excerptOf` 160, `cardExcerpt` 171
-- `home.js` (380): Titel/Chips 4–20 (`titleHTML` 4, `chipWords` 6, `chipsHTML` 17) · Liste `renderHome` 21–64 · Woche 65–162 (`weekStart` 65, `weekPanelHTML` 66, `renderWeek` 75, `setPill` 88, `flipTrack` 94, `pulseToday` 110, `weekToToday` 121, `calToday` 140, `softIn` 147, `slideTrack` 152, `shiftWeek` 159) · Monat 163–282 (`hmNext` 169, `hmPill` 180, `monthPanelHTML` 186, `updateYearLine` 199 (rechnet mit `DAY_SHIFT`), `YM` 204, `ymApply` 206, `ymGhost` 211, `yMonthShow` 222, `yMonthLink` 227, `renderHomeMonth` 236, `hmSelect` 253, `hmPick` 261, `weekMove` 266, `hmFollow` 267, `hmMove` 283) · `rowHTML` 312, `markCurrentRow` 320, `monthGridHTML` 325
-- `calendar.js` (338): `periodOf` 4 · Jahr 5–302 (`yearGeo` 7, `yearCache` 17, `yearLayerHTML` 18, `yearLayerBuild` 22 (Tage in Siebenerblöcken `.ywb` je Monatsgruppe `.ymg`), `yearSig` 45, `yearIdle` 49, `yearPrep` 53 · Monate ⇄ Übersicht: `yearLayOn` 79, `yearFlyPlan` 83, `yearFlyAnims` 105, `yearSet` 110, `yearLayout` 111, `yearFlyWatch` 127, `yearFlyEnd` 128, `yearWarm` 135, `yearRest` 146, `ySegSync` 147 · `yrPhoneLayer` 149, `zInit` 156, `yrEnter` 159, `yrLeave` 173, `yrIdle` 186, `yrToggle` 187, `yrPill` 194 · Jahr blättern (R): `yearWaveUnits` 203, `yearBlockOrder` 204, `yearWave` 210, `yearWaveStop` 227, `yearGhostDone` 228, iPhone-Nachbarjahre `yrNbFind` 233, `yrNbBuild` 234, `yrNbIdle` 239, `yrNbDrop` 248, `yrMonthFlush` 249, `yrMove` 250, `yrToday` 267 · `hmStats` 279, `yearHTML` 288) · `zoomVars` 63 · `renderCalendar` 303 · `dayLabel` 321, `renderOnThisDay` 323
-- `side.js` (386): `renderSide` 16 · `animTitle` 39, `wipe` 75 (S: Hülle `.wm` mit fester Maske + gegenläufiger Inhalt `.wc`, nur transform), `unmask` 94, `placeStat` 98 · `updateSideSel` 92, `shiftSide` 97 · `sideMove` 104, `sideYearMove` 153 (Jahr blättern: Nachbarfeld übernehmen, altes Feld = Geist) · `sideToday` 171, `stepPeriod` 187, `flipTo` 192, `markToday` 211 · `setSideMode` 223 · Monat ⇄ Jahr: `sideZoomApply` 248, `yearFillNb` 249 (Nachbarjahre einzeln im Leerlauf), `sideZoomEnd` 255, `sideZoom` 261, `morphSwap` 281 · `selectCalDay` 293, `shiftCal` 298
-- `entry.js` (110): `renderEntry` 5 · Blatt (`fullOf` 28, `setBody` 29, `markMt` 35, `bodyText` 36, `tidyBody` 47) · Beim Schreiben (`WS` 57, `toggleW` 59, `loadImp` 61, `AID` 62, `paintImp` 73, `fitImp` 86, `fitImpSmall` 91, `impNext` 99) · Anrede `greetWord` 65, `acceptGreet` 66 · `yearAgo` 107 · `haptic` 109
-- `save.js` (225): `writeAids` 3, `draftFor` 23, `saveMark` 56, `onEdit` 64, `syncTrash` 80, `saveCur` 85, `saveEntry` 88 · Entwurf-Rettung: `keepDraft` 32, `dropDraft` 33, `restoreDraft` 34, `showFull` 45 · Papierkorb: `splitEntries` 124, `trashEntry` 125, `trashEmpty` 134, `restoreEntry` 142, `purgeTrash` 150, `renderTrash` 156 · `renderHomeSoon` 163, `openEntry` 164, `openEntryById` 165, `openDay` 166, `newEntry` 172, `navNeighbour` 179, `adjacentOf` 174, `adjacent` 181 · Eintrag wechseln am Mac (B3, ab 186): `deskNext` 196, `dirOf`, `partsOf` 205, Zählwerk `dnSet` 210 / `dnTidy` 216 / `dnPrep` 217, `dtmSet` 251, Fläche `PL` 256 / `plateEnd` 257 / `rowPrep` 265, Ring `dayPrep` 290, `deskPick` 311, Text `swParts` 317 / `swOut` 324 / `swIn` 329 / `swSwap` 335 / `swDrop` 347, `deskFade` 348, `switchEntry` 378
-- `nav.js` (350): Stack `VIEWS` 4, `applyStack` 6, `go` 28, `back` 35 · Aktionen (Schalter) ab 195 (`settings` 195, `confirmdel` 225, `exportmd` 246, `errcopy` 247) · Karte→Blatt `SF` 62, `sfCl` 65, `sfRep` 73, `sfGeo` 80, `sfEnd` 97, `sfReset` 103, `sfSettle` 110, `sfOpen` 111, `sfClose` 130, `sfReopen` 159, `sfDragStart` 169, `sfDragEnd` 181 · `deskSearch` 255, `dqRun` 264 · Löschen `ROW_OPEN` 268, `setRow` 269, `closeRow` 274, `askDelete` 275, `closeConfirm` 282, `deleteEntry` 283, `undoDelete` 307 (Hinweis „Rückgängig“, 5 s) · Licht `applyLight` 317, `setTheme` 326, `markFx` 337, `hideCtx` 341
-- `ui.js` (513): Mac-Scrollleiste `rail` 5–91 (`place` 27, `years` 32, `show` 45, `onScroll` 56, `move` 83) · `focusEnd` 93, `caretEnd` 94 · `toTop` 144–157 · `yearSwipe` 158–175 · `searchSwipeClose` 176–182 · `pullToRefresh` 184–207 · `fitStuck` 209, `listMonthAt` 220, `setTitleNow` 230, `linkTitle` 235 · Sticky-Titel `stickyTitle` 243–299 (`S.ptLive` während der Kompositor-Bewegung) · `monthSnap` 329 (S: `flyStart` 367 = Monat aus/ein als vorgerechnete WAAPI je Verbraucher von --p, `S.hp` Getter, `S.ptLive`; `closeLayout` 360, `run` 399, `takeover` 420, `scrollTween` 429) · `topRowOfList` 376, `sideJump` 382, `scrollListTo` 388 · `listSync` 403–477 · `pressClear` 478, `press` 479–512 (`pressDeeper` 509 für Gedrückt halten)
-- `gestures.js` (420): Touch-IIFE `touch` 6–162 (`frame` 18, `end` 91, `set` 181, `input` 189) · Plus-Feder 164 · `pageMode` 177–201 · `holdPeek` 205–311 (`build` 238, `show` 251, `peek` 258, `close` 275, `pick` 285) · `caret` 312–323 · `typewriter` 326–357 (`caretBottom` 328, `glide` 341) · `desk` (Trackpad/Tastatur) 360–420
-- `io.js` (260): `readZip` 4, `localParts` 45, `convertDayOne` 53, `blobToB64` 115, `exportBackup` 116 · `crc32` 132 (Tabelle `CRC_T` 131), `deflateRaw` 133, `makeZip` 135 · `exportMarkdown` 152 · Fehlerprotokoll `readErrLog` 188, `renderErrLog` 189, `copyErrLog` 194 · `askBackupConfirm` 202, `renderAbout` 254
-- `sync.js` (236): `pool` 4, `b64ToBytes` 5, `cleanEntry` 6, `deviceName` 7, `sniffType` 8 · `sinceText` 14, `syncHint` 19 (setzt `#syncDot` und `#syncWarn`), `flashSecured` 32 (`#savedTxt` „Gesichert“) · `Sync` 36–201 (`load` 38, `saveMeta` 42, `on` 43, `status` 44, `branch` 45, `markDeleted` 46, `all` 47, `find` 48, `prune` 49, `soon` 53, `api` 54, `kindOf` 63, `health` 65, `errorText` 81, `connect` 88, `head` 100, `ensureRepo` 104, `run` 109, `cycle` 121, `pull` 135, `push` 158, `fetchPhoto` 192) · `applyRemote` 202
-- `start.js` (33): IIFE `start` 4–31 (Sync, Tagesgrenze-Prüfung alle 60 s, Service Worker)
-- `sw.js` (42): `VERSION` 2, `SHELL` 3, `install` 5, `activate` 9, `fetch` 13
+- `core.js`: Helfer (`$`, `keyOf`, `esc`) · `errClean`, `logErr` · Tagesgrenze 4 Uhr: `DAY_SHIFT`, `dayKeyOf`, `today` · `isDesktop`, `typing` · `troubleHTML` · `toast(msg, {act, fn, ms})` · DB (`open`, `tx`, `all`, `put`, `putMany`, `del`) · Zustand `S`, `reindex`, `hasEntry`, `setStat` · Suche leuchten `LIT_SEL`, `litStagger`, `initLit` · Zählwerk `setCount`, `countRange` · `dayState`, `titleOf`, `excerptOf`, `cardExcerpt`
+- `home.js`: Titel/Chips (`titleHTML`, `chipWords`, `chipsHTML`) · Liste `renderHome` · Woche (`weekStart`, `weekPanelHTML`, `renderWeek`, `setPill`, `flipTrack`, `pulseToday`, `weekToToday`, `softIn`, `slideTrack`, `shiftWeek`) · Monat (`hmNext`, `hmPill`, `monthPanelHTML`, `updateYearLine` (rechnet mit `DAY_SHIFT`), `YM`, `ymApply`, `ymGhost`, `yMonthShow`, `yMonthLink`, `renderHomeMonth`, `hmSelect`, `hmPick`, `weekMove`, `hmFollow`, `hmMove`) · `rowHTML`, `markCurrentRow`, `monthGridHTML`
+- `calendar.js`: Jahr (`yearGeo`, `yearCache`, `yearLayerHTML`, `yearLayerBuild` (Tage in Siebenerblöcken `.ywb` je Monatsgruppe `.ymg`), `yearSig`, `yearIdle`, `yearPrep` · Monate ⇄ Übersicht: `yearLayOn`, `yearFlyPlan`, `yearFlyAnims`, `yearSet`, `yearLayout`, `yearFlyWatch`, `yearFlyEnd`, `yearWarm`, `yearRest`, `ySegSync` · `yrPhoneLayer`, `zInit`, `yrEnter`, `yrLeave`, `yrIdle`, `yrToggle`, `yrPill` · Jahr blättern (R): `yearWaveUnits`, `yearBlockOrder`, `yearWave`, `yearWaveStop`, `yearGhostDone`, iPhone-Nachbarjahre `yrNbFind`, `yrNbBuild`, `yrNbIdle`, `yrNbDrop`, `yrMonthFlush`, `yrMove`, `yrToday` · `hmStats`) · `zoomVars`, `renderOnThisDay`
+- `side.js`: `renderSide` · `animTitle`, `wipe` (S: Hülle `.wm` mit fester Maske + gegenläufiger Inhalt `.wc`, nur transform), `unmask`, `placeStat` · `updateSideSel`, `shiftSide` · `sideMove`, `sideYearMove` (Jahr blättern: Nachbarfeld übernehmen, altes Feld = Geist) · `sideToday`, `stepPeriod`, `flipTo`, `markToday` · `setSideMode` · Monat ⇄ Jahr: `sideZoomApply`, `yearFillNb` (Nachbarjahre einzeln im Leerlauf), `sideZoomEnd`, `sideZoom`, `morphSwap`, `shiftCal`
+- `entry.js`: `renderEntry` · Blatt (`fullOf`, `setBody`, `markMt`, `bodyText`, `tidyBody`) · Beim Schreiben (`WS`, `toggleW`, `loadImp`, `AID`, `paintImp`, `fitImp`, `fitImpSmall`, `impNext`) · Anrede `greetWord`, `acceptGreet` · `yearAgo` · `haptic`
+- `save.js`: `writeAids`, `draftFor`, `saveMark`, `onEdit`, `syncTrash`, `saveCur`, `saveEntry` · Entwurf-Rettung: `keepDraft`, `dropDraft`, `restoreDraft`, `showFull` · Papierkorb: `splitEntries`, `trashEntry`, `trashEmpty`, `restoreEntry`, `purgeTrash`, `renderTrash` · `renderHomeSoon`, `openEntry`, `openEntryById`, `openDay`, `newEntry`, `navNeighbour`, `adjacentOf`, `adjacent` · Eintrag wechseln am Mac (B3): `deskNext`, `dirOf`, `partsOf`, Zählwerk `dnSet` / `dnTidy` / `dnPrep`, `dtmSet`, Fläche `PL` / `plateEnd` / `rowPrep`, Ring `dayPrep`, `deskPick`, Text `swParts` / `swOut` / `swIn` / `swSwap` / `swDrop`, `deskFade`, `switchEntry`
+- `nav.js`: Stack `VIEWS`, `applyStack`, `go`, `back` · Aktionen (Schalter) ab (`settings`, `confirmdel`, `exportmd`, `errcopy`) · Karte→Blatt `SF`, `sfCl`, `sfRep`, `sfGeo`, `sfEnd`, `sfReset`, `sfSettle`, `sfOpen`, `sfClose`, `sfReopen`, `sfDragStart`, `sfDragEnd` · `deskSearch`, `dqRun` · Löschen `ROW_OPEN`, `setRow`, `closeRow`, `askDelete`, `closeConfirm`, `deleteEntry`, `undoDelete` (Hinweis „Rückgängig“, 5 s) · Licht `applyLight`, `setTheme`, `markFx`, `hideCtx`
+- `ui.js`: Mac-Scrollleiste `rail` (`place`, `years`, `show`, `onScroll`, `move`) · `focusEnd`, `caretEnd` · `toTop` · `yearSwipe` · `searchSwipeClose` · `pullToRefresh` · `fitStuck`, `listMonthAt`, `setTitleNow`, `linkTitle` · Sticky-Titel `stickyTitle` (`S.ptLive` während der Kompositor-Bewegung) · `monthSnap` (S: `flyStart` = Monat aus/ein als vorgerechnete WAAPI je Verbraucher von --p, `S.hp` Getter, `S.ptLive`; `closeLayout`, `run`, `takeover`, `scrollTween`) · `topRowOfList`, `sideJump`, `scrollListTo` · `listSync` · `pressClear`, `press` (`pressDeeper` für Gedrückt halten)
+- `gestures.js`: Touch-IIFE `touch` (`frame`, `end`, `set`, `input`) · Plus-Feder · `pageMode` · `holdPeek` (`build`, `show`, `peek`, `close`, `pick`) · `caret` · `typewriter` (`caretBottom`, `glide`) · `desk` (Trackpad/Tastatur) 360–420
+- `io.js`: `readZip`, `localParts`, `convertDayOne`, `blobToB64`, `exportBackup` · `crc32` (Tabelle `CRC_T`), `deflateRaw`, `makeZip` · `exportMarkdown` · Fehlerprotokoll `readErrLog`, `renderErrLog`, `copyErrLog` · `askBackupConfirm`, `renderAbout`
+- `sync.js`: `pool`, `b64ToBytes`, `cleanEntry`, `deviceName`, `sniffType` · `sinceText`, `syncHint` (setzt `#syncDot` und `#syncWarn`), `flashSecured` (`#savedTxt` „Gesichert“) · `Sync` (`load`, `saveMeta`, `on`, `status`, `branch`, `markDeleted`, `all`, `find`, `prune`, `soon`, `api`, `kindOf`, `health`, `errorText`, `connect`, `head`, `ensureRepo`, `run`, `cycle`, `pull`, `push`, `fetchPhoto`) · `applyRemote`
+- `start.js`: IIFE `start` (Sync, Tagesgrenze-Prüfung alle 60 s, Service Worker)
+- `sw.js`: `VERSION`, `SHELL`, `install`, `activate`, `fetch`
 
 ## Schlüsselfunktionen
-- `saveCur` – save.js:85 – speichert geänderten Eintrag in IndexedDB, löscht leere Blätter und stößt den Sync an
-- `saveEntry` – save.js:88 – schreibt einen Eintrag mit Signatur-Abgleich, gemeinsam für Speichern und Verlassen
-- `openEntry` – save.js:164 – setzt S.cur, merkt die Signatur und rendert das Blatt
-- `newEntry` – save.js:172 – öffnet ein neues leeres Blatt für heute (mehrere pro Tag erlaubt)
-- `trashEntry` / `restoreEntry` / `purgeTrash` – save.js:125 / 142 / 150 – Papierkorb: in den Papierkorb, zurückholen, nach 30 Tagen endgültig entfernen
-- `deleteEntry` – nav.js:283 – Löschanimation, DB.del, Sync.markDeleted, auf dem iPhone zurück zur Liste; `undoDelete` nav.js:307 nimmt die Löschung zurück
-- `askDelete` – nav.js:275 – öffnet die Löschbestätigung für eine ID
-- `setBody` – entry.js:29 – schreibt den Text ins Feld, jede Zeile als eigener div
-- `bodyText` – entry.js:36 – liest den Text aus dem Feld, unabhängig von div, br oder \n
-- `cardExcerpt` – core.js:171 – Textauszug für die Karte in der Liste
-- `rowHTML` – home.js:312 – baut die HTML-Karte eines Eintrags (gleicher Tag: nur Uhrzeit)
-- `applyRemote` – sync.js:202 – übernimmt Einträge aus dem Abgleich und entfernt gelöschte
-- `Sync` (Objekt) – sync.js:36 – Konfiguration, Status und Meta im localStorage, Abgleich mit GitHub
-- `Sync.markDeleted` – sync.js:46 – merkt Löschungen für den nächsten Abgleich vor
-- `Sync.prune` – sync.js:49 – vergisst vorgemerkte Löschungen, deren Datei remote fehlt
-- `Sync.health` – sync.js:65 – liefert den Abgleich-Zustand für Anzeige und Hinweise; `syncHint` sync.js:19 schreibt ihn in die Oberfläche
-- `Sync.push` – sync.js:158 – lädt lokale Änderungen per GitHub-API hoch
-- `Sync.pull` – sync.js:135 – holt Remote-Stand (Tree, rekursiv) und ruft applyRemote auf
-- `DB.put` – core.js:79 – schreibt Datensatz in Store (readwrite-Transaktion)
-- `toast` – core.js:49 – Hinweis, optional mit Knopf (`act`, `fn`, `ms`)
-- `troubleHTML` – core.js:45 – Störfall-Text mit Knöpfen (wie die leeren Zustände)
-- `errClean` / `logErr` – core.js:16 / 25 – Fehler säubern (Schlüssel schwärzen) und ins Fehlerprotokoll schreiben
-- `dayKeyOf` / `today` – core.js:40 / 41 – Tageszuordnung mit Grenze 4 Uhr (`DAY_SHIFT`)
-- `restoreDraft` – save.js:34 – holt beim Start einen geretteten Entwurf zurück in einen Eintrag
-- `caretEnd` – ui.js:94 – setzt die Schreibmarke ans Textende (Mac)
-- `makeZip` / `crc32` – io.js:135 / 132 – ZIP-Datei ohne Bibliothek (für Export)
-- `exportMarkdown` – io.js:152 – Export aller Einträge als Markdown im ZIP
-- `copyErrLog` – io.js:194 – kopiert das Fehlerprotokoll
-- `applyLight` – nav.js:317 – setzt Tag, Nacht oder Automatik nach Tageszeit auf das Papier
-- `lightStage` – index.html:9 – wählt die Lichtstufe schon vor dem ersten Bild
-- `writeAids` – save.js:3 – setzt Tagesimpuls und Erinnerung „Heute vor einem Jahr“ auf das neue Blatt
-- `deskSearch` – nav.js:255 – Suchfeld wächst aus der Lupe, Kopf bleibt sichtbar (aktive Suche)
-- `renderSide` – side.js:16 – baut die Mac-Seitenleiste (Woche, Monat oder Jahr)
-- `yearLayout` – calendar.js:110 – Monate ⇄ Übersicht: spielt die vorgebauten WAAPI-Animationen (`yearFlyPlan`/`yearFlyAnims`) der sichtbaren Ebene ab, Umkehr per `reverse`, Ende in `yearFlyEnd`
-- `renderHomeMonth` – home.js:236 – Monat als Startseite (drei Felder vorher, jetzt, nachher)
-- `updateYearLine` – home.js:199 – setzt den kupfernen Jahresstand (`--yp`)
-- `yMonthShow` / `yMonthLink` – home.js:222 / 227 – Monatsabschnitt der Jahreslinie: Wechsel per Gleiten, Kopplung an die Scrollposition
-- `monthSnap` – ui.js:301 – klappt den Monat beim Scrollen 1:1 zur Woche ein
-- `sfOpen` – nav.js:111 – lässt die angetippte Karte zum Blatt wachsen (iPhone)
-- `sfClose` – nav.js:130 – bringt das Blatt zurück zur Karte oder schiebt es nach unten
-- `haptic` – entry.js:109 – kurzer Tipp-Impuls über das versteckte Switch-Element (iPhone)
-- `go` / `back` – nav.js:28 / nav.js:35 – Stack-Navigation zwischen Ansichten
+- `saveCur` – save.js – speichert geänderten Eintrag in IndexedDB, löscht leere Blätter und stößt den Sync an
+- `saveEntry` – save.js – schreibt einen Eintrag mit Signatur-Abgleich, gemeinsam für Speichern und Verlassen
+- `openEntry` – save.js – setzt S.cur, merkt die Signatur und rendert das Blatt
+- `newEntry` – save.js – öffnet ein neues leeres Blatt für heute (mehrere pro Tag erlaubt)
+- `trashEntry` / `restoreEntry` / `purgeTrash` – save.js – Papierkorb: in den Papierkorb, zurückholen, nach 30 Tagen endgültig entfernen
+- `deleteEntry` – nav.js – Löschanimation, DB.del, Sync.markDeleted, auf dem iPhone zurück zur Liste; `undoDelete` nav.js nimmt die Löschung zurück
+- `askDelete` – nav.js – öffnet die Löschbestätigung für eine ID
+- `setBody` – entry.js – schreibt den Text ins Feld, jede Zeile als eigener div
+- `bodyText` – entry.js – liest den Text aus dem Feld, unabhängig von div, br oder \n
+- `cardExcerpt` – core.js – Textauszug für die Karte in der Liste
+- `rowHTML` – home.js – baut die HTML-Karte eines Eintrags (gleicher Tag: nur Uhrzeit)
+- `applyRemote` – sync.js – übernimmt Einträge aus dem Abgleich und entfernt gelöschte
+- `Sync` (Objekt) – sync.js – Konfiguration, Status und Meta im localStorage, Abgleich mit GitHub
+- `Sync.markDeleted` – sync.js – merkt Löschungen für den nächsten Abgleich vor
+- `Sync.prune` – sync.js – vergisst vorgemerkte Löschungen, deren Datei remote fehlt
+- `Sync.health` – sync.js – liefert den Abgleich-Zustand für Anzeige und Hinweise; `syncHint` sync.js schreibt ihn in die Oberfläche
+- `Sync.push` – sync.js – lädt lokale Änderungen per GitHub-API hoch
+- `Sync.pull` – sync.js – holt Remote-Stand (Tree, rekursiv) und ruft applyRemote auf
+- `DB.put` – core.js – schreibt Datensatz in Store (readwrite-Transaktion)
+- `toast` – core.js – Hinweis, optional mit Knopf (`act`, `fn`, `ms`)
+- `troubleHTML` – core.js – Störfall-Text mit Knöpfen (wie die leeren Zustände)
+- `errClean` / `logErr` – core.js – Fehler säubern (Schlüssel schwärzen) und ins Fehlerprotokoll schreiben
+- `dayKeyOf` / `today` – core.js – Tageszuordnung mit Grenze 4 Uhr (`DAY_SHIFT`)
+- `restoreDraft` – save.js – holt beim Start einen geretteten Entwurf zurück in einen Eintrag
+- `caretEnd` – ui.js – setzt die Schreibmarke ans Textende (Mac)
+- `makeZip` / `crc32` – io.js – ZIP-Datei ohne Bibliothek (für Export)
+- `exportMarkdown` – io.js – Export aller Einträge als Markdown im ZIP
+- `copyErrLog` – io.js – kopiert das Fehlerprotokoll
+- `applyLight` – nav.js – setzt Tag, Nacht oder Automatik nach Tageszeit auf das Papier
+- `lightStage` – index.html – wählt die Lichtstufe schon vor dem ersten Bild
+- `writeAids` – save.js – setzt Tagesimpuls und Erinnerung „Heute vor einem Jahr“ auf das neue Blatt
+- `deskSearch` – nav.js – Suchfeld wächst aus der Lupe, Kopf bleibt sichtbar (aktive Suche)
+- `renderSide` – side.js – baut die Mac-Seitenleiste (Woche, Monat oder Jahr)
+- `yearLayout` – calendar.js – Monate ⇄ Übersicht: spielt die vorgebauten WAAPI-Animationen (`yearFlyPlan`/`yearFlyAnims`) der sichtbaren Ebene ab, Umkehr per `reverse`, Ende in `yearFlyEnd`
+- `renderHomeMonth` – home.js – Monat als Startseite (drei Felder vorher, jetzt, nachher)
+- `updateYearLine` – home.js – setzt den kupfernen Jahresstand (`--yp`)
+- `yMonthShow` / `yMonthLink` – home.js – Monatsabschnitt der Jahreslinie: Wechsel per Gleiten, Kopplung an die Scrollposition
+- `monthSnap` – ui.js – klappt den Monat beim Scrollen:1 zur Woche ein
+- `sfOpen` – nav.js – lässt die angetippte Karte zum Blatt wachsen (iPhone)
+- `sfClose` – nav.js – bringt das Blatt zurück zur Karte oder schiebt es nach unten
+- `haptic` – entry.js – kurzer Tipp-Impuls über das versteckte Switch-Element (iPhone)
+- `go` / `back` – nav.js – Stack-Navigation zwischen Ansichten
 
 ## G · Verlässlichkeit im Alltag (28.11.2026)
 - Abgleich sichtbar: `Sync.meta.err {kind,at}` + `meta.last`; `Sync.health()`/`kindOf` (sync.js), `syncHint()` setzt `#syncDot` (am Regler-Symbol, index.html:42) und `#syncWarn` (Einstellungen › Abgleich, index.html:144); Tipp auf den Regler scrollt dorthin (nav.js, Aktion `settings`). `flashSecured()` zeigt 2 s `#savedTxt` (index.html:102) „Gesichert“ nach erstem Upload des offenen Eintrags.
@@ -219,7 +218,7 @@ Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zei
 
 ### schreiben-6 (02.12.2026, v135)
 - gestures.js `typewriter`: neu `glide(to)` (240 ms, Ziel wird übernommen), `lineOf()` (Zeilenmitte ± ½ Zeilenhöhe), `keep()` hält die Schreibzeile ab 50 % auf halber Höhe – auch im Vollbild; `turn`/`.pageturn`/`caretBottom` ENTFERNT.
-- entry.js: `setBody('')` = `<div><br></div>` (ohne `.bl`), `tidyBody` setzt `.bl` nie mehr beim Tippen (nur Entfernen); save.js `writeAids` ohne `data-g` (kein Gruß auf dem Blatt; `greetWord`/`WS.greet` bleiben ungenutzt), `onEdit` → `liveRow(e)` bzw. `S.liveFlip`.
+- entry.js: `setBody('')` = `<div><br></div>` (ohne `.bl`), `tidyBody` setzt `.bl` nie mehr beim Tippen (nur Entfernen); save.js `writeAids` ohne `data-g` (kein Gruß auf dem Blatt; `greetWord`/`acceptGreet` seit v139 entfernt, `WS.greet` bleibt nur im gespeicherten Format), `onEdit` → `liveRow(e)` bzw. `S.liveFlip`.
 - home.js: `listFlipStart`/`listFlipRun` (Live-Zeile: Karten gleiten per FLIP, neue Karte blendet ein), `liveRow` (Kartentext schreibt mit); `#todaySheet` (Mac) ENTFERNT (HTML, home.js, intro.js).
 - ui.js: `canTypeHere`/`typeHere` + document-`keydown` (Buchstabe ohne Fokus → Blatt von heute); start.js fokussiert nach dem Start bzw. nach `introdone` (Ereignis aus intro.js `finish`).
 - save.js: Zählwerk über mehrere Tage `dnSeq`/`dnStrip`/`dnStripEnd`/`dnStripShown`, `DN_EZ`, `dnDur`; `deskPick` setzt `SW.rd`/`SW.re` (Ring gleitet im selben Takt).
@@ -243,3 +242,13 @@ Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zei
 - nav.js: `LIGHTS` = auto/tag/nacht (alte Werte → auto), `LS`, `applyLight(how)` ('hand' 2,4 s über `html.lt`, 'tick' jede Minute, sonst ohne Effekt), `lightCommit`, `lightBusy`, `nightFall` (View Transitions 3,6 s, wartet auf laufende Übergänge, Rückfall `html.ltn`, theme-color zur Mitte), `setTheme` aus den Inline-Werten (iPhone Kopf, Mac `--ground`, Vollbild `--a4bg`).
 - styles.css: Stufen-Blöcke entfernt; `@property` für `--ground/--card/--cardh/--cur/--inkL/--dimL/--gink/--groundink`; `html.lt`/`html.ltn` (Übergänge nur dann; `--lt` steuert alle Hintergrund-Übergänge); Fläche `--ground` an `.list`, `#home`, `.otdy`, Mac `.app`/`#home`/`.listfade`/`.lcover`, `.fadebot`, `.totop`, `.ry`, `#introBg .p`; am Ende „licht-9“ (Text auf der Fläche, Karten zurück auf `--inkL/--dimL`, Leiste, Chips, View-Transition-Regeln `vtOut`/`vtIn`); Mac-Kartenkante `--ghair`; Glühen Mac/Kalender bis 74 %; Nacht-Grundtöne neutraler (`--night`, `--mist`, `--dim`, `--nline`, Vollbild-Verlauf, `.yd.f`); `html.ldark` wie Nacht für die Eröffnung.
 - intro.js: Kartenfarbe über `--ground`. Tests: `t-licht` neu (Zeiten, Stetigkeit, Kontrast je Viertelstunde, Überblenden, Einstellungen), `t-kontrast`/`t-kopf` mit Ortszeiten statt Stufen.
+
+## aufräumen-10 (04.12.2026, v139)
+- **Service Worker repariert:** in `sw.js` stand seit v121 ein Zeilenkommentar mitten in der Anweisung für eigene Dateien – die Datei ließ sich nicht lesen, neue Fassungen wurden nie eingerichtet (der Stand von v120 blieb aktiv). `tests/t-version.mjs` meldet jetzt wirklich einen Service Worker an und prüft die abgelegte Hülle.
+- **Neue Version ohne Neuladen unter den Augen:** `start.js` lädt nach `controllerchange` erst neu, wenn die App im Hintergrund ist (vorher sofort, außer beim Tippen/in der Eröffnung).
+- **Entfernt (unerreichbar):** die eigene Ansicht `#calendar` samt `renderCalendar`, `calToday`, `shiftCal`, `selectCalDay`, `periodOf`, `yearHTML`, `dayLabel`, Aktionen `calmode`/`pickmonth`/`calshift`/`caltoday`, `S.cal`; Tagesvorschau in `renderOnThisDay` (jetzt nur noch `renderOnThisDay(id)`); `greetWord`/`acceptGreet`, `fadeWith`, `S.monthOpenNow`, `S.calExpand`, `S.caretPlace`; in gestures.js die Spur-Zweige für `#caltrack` (die Spur ist nur noch die Wochenzeile). `VIEWS` (nav.js) ist die eine Liste der Ansichten: home, entry, settings.
+- **styles.css:** rund 100 Regeln ohne Gegenstück in HTML/JS entfernt (alte Kalender-Ansicht, Jahresraster `.ygrid/.yrow/.yd`, Papierblatt `.tsheet` im Mac-Kalender, `.schome`, `.scfoot`, `.savedtxt`, `.qempty`, `.legend`, `#entry.switching`, `.sidecal.snapping` …).
+- **Abgleich:** `Sync.head` fragt den Commit nur noch bei neuem Stand ab (`headSeen`) – eine statt zwei Anfragen je Runde.
+- **Ordner:** `entwurf/` (Vorlagen des erledigten PLAN vom 27.11.) und `PLAN.md` gelöscht; sie stehen in der Git-Geschichte (letzter Stand `4ee3b37`).
+- **Tests:** `SHARD=1/2 node tests/run.mjs` und `SHARD=2/2 …` teilen die Läufe auf zwei Fenster; Option `light: 'tag'` für Tests mit festen Farben (zwei Tests waren nach Einbruch der Dunkelheit rot, weil seit licht-9 „Automatisch“ die echte Uhrzeit nimmt).
+

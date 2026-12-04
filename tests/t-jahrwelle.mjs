@@ -111,7 +111,7 @@ export default (test, h) => {
     ok(g.pressed === 'false,true' && near(g.dotC, g.onC, 1), '(c) Punkt nach dem Umschalten nicht unter „Übersicht“: ' + JSON.stringify([g.pressed, g.dotC, g.onC]));
     ok(near(g.segC, g.mid, 1) && near(g.cnt, g.w2, 0.5), '(b/d) nach dem Umschalten: ' + JSON.stringify([g.segC, g.mid, g.cnt, g.w2]));
     await page.evaluate(() => [...document.querySelectorAll('.yseg [data-l="months"]')].find((b) => b.getBoundingClientRect().width > 0).click()); await page.waitForTimeout(1400);
-  }, ['iPhone', 'Mac'], null, { motion: true });
+  }, ['iPhone', 'Mac'], null, { motion: true, light: 'tag' }); // feste Tagfarben – mit „Automatisch“ war der Test nach Einbruch der Dunkelheit rot
 
   test('Jahr öffnen bei reduzierter Bewegung: sofort, ohne Reste', async ({ page }) => {
     await seed(page, many()); await page.waitForTimeout(1000);

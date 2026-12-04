@@ -22,7 +22,7 @@ export default (test, h) => {
     await page.evaluate(() => document.documentElement.classList.add('night')); await page.waitForTimeout(500);
     const nb = (await meas(page)).bg; ok(/rgba\(244, 239, 229, 0\.\d+\)/.test(nb) && nb !== 'rgba(244, 239, 229, 0.55)', 'Nachtton ' + nb);
     ok(!errors.length, 'Konsolenfehler: ' + errors.join(' | '));
-  });
+  }, ['iPhone', 'Mac'], null, { light: 'tag' }); // feste Tagfarben – mit „Automatisch“ war der Test nach Einbruch der Dunkelheit rot
 
   test('Jahreslinie: Monatswechsel gleitet an die neue Stelle', async ({ page, device }) => {
     await seed(page, many()); await page.waitForTimeout(500);

@@ -25,7 +25,7 @@ export async function shutdown() { if (browser) await browser.close(); }
 
 // Frischer Kontext + Seite; opts: sync (bool) -> Abgleich mit Mock aktiv
 export async function open(device, url, opts = {}) {
-  const ctx = await browser.newContext({ ...DEVICES[device], ...(opts.dsf ? { deviceScaleFactor: opts.dsf } : {}), locale: 'de-DE', timezoneId: 'Europe/Berlin', reducedMotion: opts.motion ? 'no-preference' : 'reduce', serviceWorkers: 'block' });
+  const ctx = await browser.newContext({ ...DEVICES[device], ...(opts.dsf ? { deviceScaleFactor: opts.dsf } : {}), locale: 'de-DE', timezoneId: 'Europe/Berlin', reducedMotion: opts.motion ? 'no-preference' : 'reduce', serviceWorkers: opts.sw ? 'allow' : 'block' }); // opts.sw: Service Worker zulassen (nur t-version)
   if (opts.fixedTime) await ctx.clock.setFixedTime(opts.fixedTime); // feste Uhr (Timer laufen weiter)
   if (opts.light) await ctx.addInitScript((l) => { try { localStorage.setItem('journal.light', l); } catch (e) {} }, opts.light);
   const mock = createMock(); const external = [];

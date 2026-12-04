@@ -3,6 +3,9 @@ Alle: `node tests/run.mjs` – einzelne: `node tests/run.mjs suche` (Filter auf 
 Jeder Test läuft auf iPhone (390×844, Touch) und Mac (1280×800) in frischem Kontext (leere IndexedDB).
 Fremdanfragen sind abgefangen; GitHub-Abgleich läuft gegen `mock-github.mjs` (Git-Data-API im Speicher).
 Bekannt rote Tests: in run.mjs als viertes Argument von `test(...)` einen Grund eintragen.
+Schneller auf zwei Kernen: in zwei Fenstern `SHARD=1/2 node tests/run.mjs` und `SHARD=2/2 node tests/run.mjs` (jeder zweite Lauf; der ganze Satz braucht sonst rund 12 Minuten).
+Feste Farben prüfen: fünftes Argument `{ light: 'tag' }` (oder `'nacht'`) – ohne das gilt „Automatisch“, also die echte Uhrzeit, und ein Farbtest wird nach Einbruch der Dunkelheit rot.
+`t-version.mjs` meldet als einziger Test wirklich einen Service Worker an (`open(..., { sw: true })`); alle anderen laufen ohne.
 
 ## Safari-nähere Läufe (WebKit)
 - `BROWSER=webkit node tests/run.mjs` startet Playwright-WebKit statt Chrome (Standard bleibt Chrome). Ohne installiertes WebKit: Meldung „WebKit ist nicht installiert“, Exit-Code 2.

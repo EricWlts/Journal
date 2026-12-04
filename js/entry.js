@@ -74,8 +74,6 @@ function loadImp() { if (IMP || loadImp.p) return; loadImp.p = fetch('impulse.js
 const AID = { e: null, i: -1 }; // das neue Blatt, für das der Impuls gilt; i < 0 = Impuls des Tages
 const doyOf = (k) => { const d = parseKey(k); return Math.round((d - new Date(d.getFullYear(), 0, 1)) / 864e5) + 1; };
 const typo = (t) => String(t || '').replace(/"([^"]*)"/g, '„$1“').replace(/ - /g, ' – ').replace(/\.\.\./g, '…');
-function greetWord() { return 'Schön, dass du da bist.'; } // premium-8 (I6): Begrüßung der App statt „Guten Abend.“ – sie gehört nicht zum Eintrag, dein eigener erster Satz ersetzt sie
-function acceptGreet() { return false; } // die Begrüßung wird nie zum Titel (vorher: Tab/Antippen übernahm „Guten Abend.“)
 const impIdx = () => AID.i >= 0 ? AID.i : (doyOf(S.cur.date) - 1) % IMP.length;
 /* Tagesimpuls als Motto über dem Blatt (wie in einem Buch): natürliche Höhe, keine feste Zeilenzahl.
    Beim Losschreiben bleibt er genau an seinem Platz und tritt nur farblich zurück – nichts rückt, nichts schrumpft. */

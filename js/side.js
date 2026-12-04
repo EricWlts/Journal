@@ -209,7 +209,7 @@ function sideMove(dir, next, ms, after) {
   if (!off) { // Woche/Monat/Jahr: Kopfzeilen und Monatsnamen bleiben stehen, nur die Tage wechseln – als Welle in Laufrichtung
     const dx = parseFloat(old.style.getPropertyValue('--dx')) || 0, dop = old.style.getPropertyValue('--do') ? parseFloat(old.style.getPropertyValue('--do')) : 1;
     clone.classList.remove('dragging'); clone.style.removeProperty('--dx'); clone.style.removeProperty('--do');
-    clone.querySelectorAll('.wd, .wdhead, .ylab, .yhead, .yl, .ymk').forEach((x) => { x.style.visibility = 'hidden'; });
+    clone.querySelectorAll('.wd, .wdhead, .yl, .ymk').forEach((x) => { x.style.visibility = 'hidden'; });
     const year = target.mode === 'year';
     const cells = (p) => {
       if (year) { const pr = p.getBoundingClientRect(), out = []; p.querySelectorAll('.yz').forEach((c) => { const r = c.getBoundingClientRect(); out.push({ dot: c, col: Math.max(0, Math.min(6, (r.left - pr.left) / pr.width * 6.4)), row: Math.max(0, Math.min(2, (r.top - pr.top) / pr.height * 2)) }); }); return out; }
@@ -303,7 +303,7 @@ function markToday() { // „Heute“: erst wenn die Welle den heutigen Tag abge
   if (!dot) return;
   Promise.all(dot.getAnimations().map((a) => a.finished.catch(() => {}))).then(() => {
     if (!dot.isConnected) return;
-    const ring = document.createElement('span'); ring.className = 'todaypulse'; if (dot.matches('.yd, .yz i')) { ring.style.position = 'absolute'; dot.style.position = 'relative'; }
+    const ring = document.createElement('span'); ring.className = 'todaypulse'; if (dot.matches('.yz i')) { ring.style.position = 'absolute'; dot.style.position = 'relative'; }
     dot.appendChild(ring);
     ring.animate([{ transform: 'scale(1)', opacity: 0.6 }, { transform: 'scale(2)', opacity: 0 }], { duration: 820, delay: 120, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)', fill: 'both' }).onfinish = () => ring.remove();
   });
@@ -365,7 +365,7 @@ function sideZoom(mode, y, m) {
   zInit([surfY, surfM], () => { yearPrep(surfY, S.side.m); zoomVars(surfM, S.side.m, g, ov); surfM.classList.add('zmo'); sideZoomApply(zz); }); // Ausgangslage ohne Übergang
   zz.toYear = toYear; sideZoomApply(zz); zz.t = setTimeout(sideZoomEnd, 1100); S.sz = zz;
 }
-/* Wechsel Monat ⇄ Jahr (Kalender-Ansicht): alter Inhalt zoomt weg und blendet aus, neuer zoomt aus der Gegenrichtung herein */
+/* Wechsel Woche ⇄ Monat ⇄ Jahr (Mac-Seitenleiste): alter Inhalt zoomt weg und blendet aus, neuer zoomt aus der Gegenrichtung herein */
 function morphSwap(track, zoomOut, render) {
   const vp = track.parentElement, old = track.children[1];
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches || !old || !vp.animate;
@@ -378,9 +378,3 @@ function morphSwap(track, zoomOut, render) {
   const np = track.children[1];
   if (np) np.animate([{ opacity: 0, transform: 'scale(' + (zoomOut ? 1.06 : 0.94) + ')' }, { opacity: 1, transform: 'scale(1)' }], { duration: 550, delay: 60, easing: ease, fill: 'backwards' });
 }
-function selectCalDay(k) {
-  S.cal.sel = k;
-  document.querySelectorAll('#caltrack .cell').forEach((c) => c.classList.toggle('is-sel', c.dataset.key === k));
-  renderOnThisDay(); const o = $('otd'); o.classList.remove('swap'); void o.offsetWidth; o.classList.add('swap');
-}
-function shiftCal(dir, ms) { const hadSel = !!S.cal.sel; S.cal.sel = null; if (hadSel) { const o = $('otd'); o.classList.remove('swap'); void o.offsetWidth; o.classList.add('swap'); } fadeWith([$('calStats'), $('calTitle')], 0); slideTrack($('caltrack'), dir, () => { const p = periodOf(dir); S.cal.y = p.y; S.cal.m = p.m; renderCalendar(); softIn($('calStats'), $('calTitle')); }, ms); }

@@ -1,5 +1,5 @@
 // Journal – Service Worker: macht die App offline nutzbar.
-const VERSION = 'journal-v138';
+const VERSION = 'journal-v139';
 // Stile und Skripte tragen die Versionsnummer im Namen (index.html: styles.css?v=NN, js/*.js?v=NN) – so passen Seite, Stile und Skripte immer zusammen,
 // auch wenn GitHub Pages einzelne Dateien noch bis zu 10 Minuten zwischenspeichert (vorher konnte eine alte Seite mit neuen Stilen zusammenkommen).
 const V = VERSION.split('-v').pop(), VQ = (f) => /^(styles\.css|js\/.+\.js)$/.test(f) ? f + '?v=' + V : f;
@@ -38,7 +38,8 @@ self.addEventListener('fetch', (e) => {
   if (url.origin === location.origin) {
     e.respondWith(caches.open(VERSION).then(async (c) => {
       const hit = await c.match(req);
-      const net = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => { // no-cache: immer beim Server nachfragen (ETag), nie eine 10 Minuten alte Seite if (res && res.ok) c.put(req, res.clone()); return res; }).catch(() => hit);
+      // no-cache: immer beim Server nachfragen (ETag), nie eine 10 Minuten alte Datei aus dem HTTP-Zwischenspeicher
+      const net = fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then((res) => { if (res && res.ok) c.put(req, res.clone()); return res; }).catch(() => hit);
       return hit || net;
     }));
   }

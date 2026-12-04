@@ -8,7 +8,6 @@ function writeAids() {
   if (want && !IMP) loadImp();
   box.hidden = !(want && IMP); box.classList.toggle('wr', !empty); // beim Schreiben tritt der Impuls nur zurück (Farbe), die Lage bleibt
   if (!box.hidden && box.dataset.for !== e.created + '|' + impIdx()) paintImp();
-  delete $('eBody').dataset.g; // schreiben-6: kein Gruß mehr auf dem Blatt – der Impuls ist die Überschrift, „Schön, dass du da bist.“ gehört der Eröffnung
   $('eBody').dataset.ph = 'Was möchtest du festhalten?';
 }
 const writeAidsSoon = writeAids;

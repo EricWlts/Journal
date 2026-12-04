@@ -94,7 +94,12 @@ const Sync = {
     this.status('Verbinde …'); await this.run(true); renderAbout();
   },
   async head() {
-    try { const ref = await this.api('/git/ref/heads/' + this.branch()); const c = await this.api('/git/commits/' + ref.object.sha); return { commit: ref.object.sha, tree: c.tree.sha }; }
+    try {
+      const sha = (await this.api('/git/ref/heads/' + this.branch())).object.sha;
+      // Der Baum eines Commits ändert sich nie: nur bei neuem Stand nachfragen (sonst zwei Anfragen je Abgleich, alle 30 s)
+      if (!this.headSeen || this.headSeen.commit !== sha) this.headSeen = { commit: sha, tree: (await this.api('/git/commits/' + sha)).tree.sha };
+      return { ...this.headSeen };
+    }
     catch (e) { if (e.status === 409 || e.status === 404) return null; throw e; }
   },
   async ensureRepo() {
@@ -222,7 +227,6 @@ async function applyRemote(updated, removed) {
   }
   reindex(); if (S.navList) S.navList = S.navList.filter((x) => !x.deleted && S.entries.includes(x));
   S.homeDirty = true; renderHome();
-  if (S.stack.includes('calendar')) renderCalendar();
   if (!cur) return;
   if (curGone) { // der offene Eintrag wurde anderswo gelöscht
     if (isDesktop()) { S.cur = null; openEntry(nb || draftFor(keyOf(today()))); }

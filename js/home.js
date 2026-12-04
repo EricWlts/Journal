@@ -122,7 +122,7 @@ function flipTrack(tr, steps, dir, frame, land) {
     if (i >= ks.length) { trackBusy = false; land(); return; }
     const gap = [110, 80, 62][i] || 50, speed = Math.min(1, (110 - gap) / 60);
     frame(ks[i]);
-    const p = tr.children[1], targets = p.querySelector('.yd') ? [p] : [...p.querySelectorAll('.dot')];
+    const p = tr.children[1], targets = [...p.querySelectorAll('.dot')];
     const kf = [{ opacity: 0.25, transform: 'translate3d(' + (dir * 9) + 'px,0,0)', filter: 'blur(' + (0.4 + 1.6 * speed).toFixed(2) + 'px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }];
     targets.forEach((el) => el.animate(kf, { duration: Math.round(gap * 1.6), easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }));
     i++; setTimeout(next, gap);
@@ -131,10 +131,10 @@ function flipTrack(tr, steps, dir, frame, land) {
 function pulseToday(tr) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const panel = tr.children[1]; if (!panel) return;
-  const dot = panel.querySelector('[data-key="' + keyOf(today()) + '"] .dot') || panel.querySelector('.yd.t, .yd.n'); if (!dot) return;
+  const dot = panel.querySelector('[data-key="' + keyOf(today()) + '"] .dot'); if (!dot) return;
   Promise.all(dot.getAnimations().map((a) => a.finished.catch(() => {}))).then(() => { // erst wenn die Welle den Tag abgesetzt hat
     if (!dot.isConnected) return;
-    const ring = document.createElement('span'); ring.className = 'todaypulse'; if (dot.matches('.yd, .yz i')) { ring.style.position = 'absolute'; dot.style.position = 'relative'; }
+    const ring = document.createElement('span'); ring.className = 'todaypulse'; if (dot.matches('.yz i')) { ring.style.position = 'absolute'; dot.style.position = 'relative'; }
     dot.appendChild(ring);
     ring.animate([{ transform: 'scale(1)', opacity: 0.6 }, { transform: 'scale(2)', opacity: 0 }], { duration: 820, delay: 120, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)', fill: 'both' }).onfinish = () => ring.remove();
   });
@@ -158,15 +158,7 @@ function weekToToday() { // iPhone: Heute – eingeklappt durch die Wochen, aufg
   flipTrack(tr, Math.abs(n), dir, (k) => { S.hm = at(dir * k); renderHomeMonth(); },
     () => { S.hm = at(n - dir); renderHomeMonth(); hmMove(dir, done, false); });
 }
-function calToday() {
-  const t = today(), { mode, y, m } = S.cal; if (trackBusy) return;
-  const diff = mode === 'month' ? (t.getFullYear() - y) * 12 + t.getMonth() - m : t.getFullYear() - y; if (!diff) return;
-  const dir = Math.sign(diff), y0 = y, m0 = m; S.cal.sel = null; S.toTodayCal = true; setPill($('calTodayBtn'), false);
-  flipTrack($('caltrack'), Math.abs(diff), dir, (k) => { if (mode === 'month') { const v = y0 * 12 + m0 + dir * k; S.cal.y = Math.floor(v / 12); S.cal.m = v % 12; } else S.cal.y = y0 + dir * k; renderCalendar(); },
-    () => slideTrack($('caltrack'), dir, () => { S.cal.y = t.getFullYear(); S.cal.m = mode === 'month' ? t.getMonth() : S.cal.m; S.toTodayCal = false; renderCalendar(); pulseToday($('caltrack')); }, 400));
-}
 function softIn(...els) { for (const el of els) { if (el.classList.contains('is-empty')) { el.style.transition = ''; el.style.opacity = ''; continue; } el.style.transition = ''; el.style.opacity = ''; el.classList.remove('soft-in'); void el.offsetWidth; el.classList.add('soft-in'); } }
-function fadeWith(els, f) { for (const el of els) { el.style.transition = 'none'; el.style.opacity = String(el.classList.contains('is-empty') ? 0 : f); } }
 const trackX = (tr, extra) => Math.round(-tr.parentElement.clientWidth + (extra || 0)); // ganze Pixel = scharfe Schrift
 function resetTrack(tr) { tr.style.transition = 'none'; tr.style.transform = 'translate3d(' + trackX(tr) + 'px,0,0)'; }
 let trackBusy = false;
@@ -395,7 +387,7 @@ function monthGridHTML(y, m, compact) {
   for (let i = 0; i < lead; i++) h += '<span class="cell"></span>';
   for (let d = 1; d <= n; d++) {
     const dt = new Date(y, m, d); const st = dayState(dt); const k = keyOf(dt);
-    const sel = compact && isDesktop() ? (k === selKey && S.stack[S.stack.length - 1] === 'entry' ? ' is-sel' : '') : (!isDesktop() && !S.cal.sel && k === keyOf(today()) ? ' is-sel' : '');
+    const sel = compact && isDesktop() ? (k === selKey && S.stack[S.stack.length - 1] === 'entry' ? ' is-sel' : '') : (!isDesktop() && k === keyOf(today()) ? ' is-sel' : '');
     h += '<button class="cell ' + st + sel + (k === keyOf(today()) ? ' is-now' : '') + '" data-act="day" data-key="' + k + '"' +
       ' aria-label="' + d + '. ' + MONTHS[m] + (st === 'is-entry' ? ', geschrieben' : '') + '"><span class="dot">' + d + '</span></button>';
   }

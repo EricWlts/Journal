@@ -129,8 +129,10 @@ try { if (!sessionStorage.getItem('journal.introS') && (!navigator.webdriver || 
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="preload" href="fonts/newsreader-latin-opsz-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="styles.css?v=138">
+<link rel="stylesheet" href="styles.css?v=139">
 </head>
 <body>
 <label class="hap" id="hapL" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
@@ -178,28 +180,6 @@ try { if (!sessionStorage.getItem('journal.introS') && (!navigator.webdriver || 
     <div class="list" id="list"></div>
     <div class="listfade" aria-hidden="true"></div><div class="lcover" aria-hidden="true"></div>
     <div class="fadebot" aria-hidden="true"></div>
-  </section>
-
-  <!-- Kalender -->
-  <section class="view is-off" id="calendar" aria-label="Kalender">
-    <header class="hero dark calhero">
-      <div class="pnav">
-        <div class="tabs" role="tablist">
-          <button class="tab" role="tab" data-act="back" aria-selected="false">Woche</button>
-          <button class="tab" role="tab" id="tabMonth" data-act="calmode" data-mode="month">Monat</button>
-          <button class="tab" role="tab" id="tabYear" data-act="calmode" data-mode="year">Jahr</button>
-        </div>
-      </div>
-      <h1 class="title" id="calTitle"></h1>
-      <div class="stats" id="calStats"><span class="count" id="calCount"></span><span class="lbl" id="calLbl">Tage</span><span class="away" id="calAway"></span></div>
-      <div class="scpill calpill" role="group" aria-label="Zeitraum"><button class="scp-a" data-act="calshift" data-dir="-1" aria-label="Zurück"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button><button class="scp-h" id="calTodayBtn" data-act="caltoday" aria-label="Zurück zu heute" tabindex="-1"><span>Heute</span></button><button class="scp-a" data-act="calshift" data-dir="1" aria-label="Weiter"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button></div>
-    </header>
-    <div class="page light calbody">
-      <div class="calarea" id="calarea"><div class="calviewport"><div class="caltrack" id="caltrack"></div></div><div class="legend" id="calLegend"></div></div>
-      <div id="otd"></div>
-    </div>
-    <div class="fadebot" aria-hidden="true"></div>
-    <button class="floatbtn" data-act="back" aria-label="Zurück"><svg class="i-back" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5.5M11 6l-6 6 6 6"/></svg></button>
   </section>
 
   <!-- Schreiben -->
@@ -277,18 +257,18 @@ try { if (!sessionStorage.getItem('journal.introS') && (!navigator.webdriver || 
   <div class="cpanel" role="alertdialog" aria-modal="true" aria-labelledby="cTitle" aria-describedby="cText"><h2 id="cTitle">In den Papierkorb?</h2><p id="cText"></p>
     <button class="btn danger" data-act="confirmdel">In den Papierkorb</button><button class="btn ghost" data-act="canceldel">Abbrechen</button></div></div>
 
-<script src="js/core.js?v=138"></script>
-<script src="js/home.js?v=138"></script>
-<script src="js/calendar.js?v=138"></script>
-<script src="js/side.js?v=138"></script>
-<script src="js/entry.js?v=138"></script>
-<script src="js/save.js?v=138"></script>
-<script src="js/nav.js?v=138"></script>
-<script src="js/ui.js?v=138"></script>
-<script src="js/gestures.js?v=138"></script>
-<script src="js/io.js?v=138"></script>
-<script src="js/sync.js?v=138"></script>
-<script src="js/start.js?v=138"></script>
-<script src="js/intro.js?v=138"></script>
+<script src="js/core.js?v=139"></script>
+<script src="js/home.js?v=139"></script>
+<script src="js/calendar.js?v=139"></script>
+<script src="js/side.js?v=139"></script>
+<script src="js/entry.js?v=139"></script>
+<script src="js/save.js?v=139"></script>
+<script src="js/nav.js?v=139"></script>
+<script src="js/ui.js?v=139"></script>
+<script src="js/gestures.js?v=139"></script>
+<script src="js/io.js?v=139"></script>
+<script src="js/sync.js?v=139"></script>
+<script src="js/start.js?v=139"></script>
+<script src="js/intro.js?v=139"></script>
 </body>
 </html>

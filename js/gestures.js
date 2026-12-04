@@ -27,14 +27,10 @@
       const p = Math.max(0, Math.min(1, x / W));
       underEl.style.transform = 'translate3d(' + (-28 + 28 * p) + '%,0,0)';
       underEl.style.setProperty('--dm', String(0.12 * (1 - p)));
-    } else if (mode === 'track' && track.id === 'weektrack') { // wie am Mac: nur die Tage folgen gedämpft dem Finger
+    } else if (mode === 'track') { // Wochenzeile, wie am Mac: nur die Tage folgen gedämpft dem Finger
       const p = track.children[1]; p.classList.add('dragging');
       const x = dx * 0.38; // gedämpft ×0,38
       p.style.setProperty('--dx', x.toFixed(1) + 'px'); p.style.setProperty('--do', Math.max(0.25, 1 - Math.abs(dx) / 420).toFixed(3));
-    } else if (mode === 'track') {
-      track.style.transform = 'translate3d(' + trackX(track, dx) + 'px,0,0)';
-      const f = Math.max(0, 1 - Math.abs(dx) / (W * 0.45));
-      fadeWith(track.id === 'caltrack' ? [$('calStats'), $('calTitle')] : [$('weekStat')], f);
     } else if (mode === 'pull' && SF.drag) {
       sfDragFrame(topEl, underEl, dy);
     } else if (mode === 'pull') {
@@ -60,7 +56,6 @@
     rowEl = r && !$('confirm').classList.contains('show') ? r : null;
     if (S.openRow && S.openRow !== rowEl) closeRow();
     if (!isDesktop() && sx < 32 && S.stack.length > minStack() && top !== 'entry') cand = 'edge'; // Eintrag: zurück nach unten, nicht zur Seite
-    else if (top === 'calendar' && e.target.closest('#calarea')) { cand = 'track'; track = $('caltrack'); }
     else if (top === 'home' && e.target.closest('#weekwrap') && !S.yr) { cand = 'track'; track = $('weektrack'); }
     else if (top === 'entry' && !typing() && !SF.running && !SF.closing) cand = 'entry';
     else if (top === 'settings') cand = 'pull';
@@ -137,15 +132,11 @@
     } else if (m === 'track') {
       const w = track.parentElement.clientWidth;
       if (Math.abs(projX) > w * 0.4 && Math.sign(projX) === Math.sign(dx) || Math.abs(dx) > w * 0.5) {
-        const dir = dx < 0 ? 1 : -1; const ms = restMs(w - Math.abs(dx), vx);
-        if (track.id === 'caltrack') shiftCal(dir, ms); else weekMove(dir);
-      } else if (track.id === 'weektrack') { // zurückgleiten
+        weekMove(dx < 0 ? 1 : -1);
+      } else { // zurückgleiten
         const p = track.children[1], x = p.style.getPropertyValue('--dx') || '0px', o = parseFloat(p.style.getPropertyValue('--do')) || 1;
         p.classList.remove('dragging'); p.style.removeProperty('--dx'); p.style.removeProperty('--do');
         p.querySelectorAll('.wday .dot, .mday .dot').forEach((d) => d.animate([{ transform: 'translate3d(' + x + ',0,0)', opacity: o }, { transform: 'none', opacity: 1 }], { duration: 550, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }));
-      } else {
-        track.style.transition = 'transform .28s var(--sheet)'; track.style.transform = 'translate3d(' + trackX(track) + 'px,0,0)';
-        for (const el of (track.id === 'caltrack' ? [$('calStats'), $('calTitle')] : [$('weekStat')])) { el.style.transition = 'opacity .28s var(--ease)'; el.style.opacity = ''; }
       }
     } else if (m === 'entry') {
       const el = $('entryInner'); const dir = dx < 0 ? 1 : -1;
@@ -374,7 +365,7 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
       if (p && p.classList.contains('dragging')) { // losgelassen, ohne zu blättern: die Tage gleiten zurück
         const dx = p.style.getPropertyValue('--dx') || '0px', dop = p.style.getPropertyValue('--do') || '1';
         p.classList.remove('dragging'); p.style.removeProperty('--dx'); p.style.removeProperty('--do');
-        p.querySelectorAll('.wday .dot, .mgrid .dot, .yd, .yz').forEach((d) => d.animate([{ transform: 'translate3d(' + dx + ',0,0)', opacity: dop }, { transform: 'none', opacity: 1 }], { duration: 550, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }));
+        p.querySelectorAll('.wday .dot, .mgrid .dot, .yz').forEach((d) => d.animate([{ transform: 'translate3d(' + dx + ',0,0)', opacity: dop }, { transform: 'none', opacity: 1 }], { duration: 550, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' }));
       }
       tr.style.transition = 'transform .28s var(--sheet)'; tr.style.transform = 'translate3d(' + trackX(tr) + 'px,0,0)'; g.acc = 0; return;
     }
@@ -389,7 +380,7 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
     e.preventDefault();
     if (!g) {
       const top = S.stack[S.stack.length - 1];
-      const area = isDesktop() && e.target.closest && e.target.closest('#sidecal') ? 'side' : top === 'calendar' ? 'cal' : top === 'entry' ? 'entry' : 'other';
+      const area = isDesktop() && e.target.closest && e.target.closest('#sidecal') ? 'side' : top === 'entry' ? 'entry' : 'other';
       g = { acc: 0, fired: false, area };
     }
     if (g.fired || trackBusy) return;
@@ -401,7 +392,6 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
       if (tr.children[1]) { const p = tr.children[1]; p.classList.add('dragging'); p.style.setProperty('--dx', x.toFixed(1) + 'px'); p.style.setProperty('--do', (1 - 0.6 * Math.min(1, a / (w * 0.25))).toFixed(3)); }
       if (a > w * 0.25) { g.fired = true; shiftSide(dir, Math.round(Math.max(200, 380 * (1 - Math.abs(x) / w)))); }
     }
-    else if (g.area === 'cal') { if (Math.abs(g.acc) > 90) { g.fired = true; shiftCal(dir); } }
     else if (g.area === 'entry') {
       if (g.has == null || g.dir !== dir) { g.dir = dir; g.has = !!adjacentOf(dir); }
       const has = g.has, el = $('entryInner'), a = Math.abs(g.acc);
@@ -419,7 +409,6 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
     if (e.key === 'Escape' && S.dsearch && !typing()) { deskSearch(false); return; }
     if (typing()) { if (e.key === 'Escape') { document.activeElement.blur(); saveCur(); } return; }
     if (e.key === 'Escape') back();
-    else if (top === 'calendar' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) shiftCal(e.key === 'ArrowLeft' ? -1 : 1);
     else if (top === 'entry' && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) switchEntry(e.key === 'ArrowLeft' ? -1 : 1);
   });
 })();
@@ -475,5 +464,4 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
   if (window.ResizeObserver) { const ro = new ResizeObserver(soon); ro.observe(host); ro.observe(b); ro.observe($('eImp')); } // Impuls wechselt, Fotos laden: Zeilen rücken – die Marke rückt mit
   for (const ev of ['transitionend', 'animationend']) host.addEventListener(ev, (e) => { if (e.target !== c && document.activeElement === b) soon(); });
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(soon);
-  S.caretPlace = soon;
 })();

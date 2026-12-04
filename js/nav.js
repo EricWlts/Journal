@@ -1,7 +1,7 @@
 // Navigation (Stack), Karte wird Blatt, Aktionen, Löschen, Licht und Farbe
 'use strict';
 /* ---------- navigation ---------- */
-const VIEWS = ['home', 'calendar', 'entry', 'settings'];
+const VIEWS = ['home', 'entry', 'settings'];
 function minStack() { return isDesktop() ? 2 : 1; }
 function applyStack() {
   const top = S.stack[S.stack.length - 1], was = applyStack.top; applyStack.top = top;
@@ -52,7 +52,7 @@ function back() {
   const leaving = S.stack.pop(), leftDate = leaving === 'entry' && S.cur ? S.cur.date : null;
   if (leaving === 'entry') { if (document.activeElement) document.activeElement.blur(); saveCur(true); }
   applyStack();
-  if (leaving === 'entry' || S.homeDirty) { renderHome(); if (S.stack.includes('calendar')) renderCalendar(); }
+  if (leaving === 'entry' || S.homeDirty) { renderHome(); }
   if (leftDate && !isDesktop()) setTimeout(() => hmFollow(leftDate), 380);
 
 }
@@ -330,9 +330,7 @@ document.addEventListener('click', (ev) => {
   if (a === 'search') { deskSearch(!S.dsearch); }
   else if (a === 'qchip') { $('dq').value = b.dataset.w; S.qKeep = false; dqRun(); $('dq').blur(); }
   else if (a === 'settings') { if (back.busy && S.stack[S.stack.length - 1] === 'settings') { clearTimeout(back.lt); back.busy = false; $('settings').classList.remove('leaving'); } /* Regel 2: mitten im Schließen wieder auf */ else if (S.stack[S.stack.length - 1] === 'settings') back(); else { const r = b.getBoundingClientRect(), v = $('settings'); v.style.setProperty('--ox', Math.round(r.left + r.width / 2) + 'px'); v.style.setProperty('--oy', Math.round(r.top + r.height / 2) + 'px'); renderAbout(); renderTrash(); go('settings'); if (Sync.health()) setTimeout(() => { const w = $('syncWarn'), st = $('settings'); if (w && !w.hidden) { const sc = w.closest('.sect') || w; st.scrollTop = Math.max(0, st.scrollTop + sc.getBoundingClientRect().top - st.getBoundingClientRect().top - 24); } }, 0); } } // zweiter Klick schließt; mit Hinweis zum Abschnitt Abgleich scrollen
-  else if (a === 'calendar') yrToggle(); // iPhone: Jahresübersicht im Kopf (die eigene Kalender-Ansicht ist am iPhone nicht mehr erreichbar)
-  else if (a === 'calmode') { if (S.cal.mode !== b.dataset.mode) { const zo = b.dataset.mode === 'year'; S.cal.sel = null; morphSwap($('caltrack'), zo, () => { S.cal.mode = b.dataset.mode; renderCalendar(); }); softIn($('calTitle'), $('calStats')); } }
-  else if (a === 'pickmonth') { morphSwap($('caltrack'), false, () => { S.cal.mode = 'month'; S.cal.m = +b.dataset.m; S.cal.y = +b.dataset.y; renderCalendar(); }); softIn($('calTitle'), $('calStats')); }
+  else if (a === 'calendar') yrToggle(); // iPhone: Kalendersymbol = Jahresübersicht im Kopf
   else if (a === 'sidemode') setSideMode(b.dataset.mode);
   else if (a === 'ylayout') yearLayout(b.dataset.l);
   else if (a === 'yrtoday') yrToday();
@@ -342,13 +340,11 @@ document.addEventListener('click', (ev) => {
   else if (a === 'sidetoday') { S.shiftQ = null; whenFree(sideToday); } // Heute hebt gemerkte Pfeil-Klicks auf und läuft, sobald die Bahn frei ist (vorher ging der Klick mitten im Blättern verloren, die Kapsel blieb zu)
   else if (a === 'thisweek') { S.shiftQ = null; whenFree(weekToToday); }
   else if (a === 'weekshift') { if (trackBusy) queueShift(shiftWeek, +b.dataset.dir); else shiftWeek(+b.dataset.dir); }
-  else if (a === 'calshift') shiftCal(+b.dataset.dir);
-  else if (a === 'caltoday') calToday();
   else if (a === 'day' && b.closest('#weektrack')) hmPick(b.dataset.key); // Startseite iPhone: erst wählen, zweites Tippen öffnet
-  else if (a === 'day') { // im Monatskalender (iPhone): erst Vorschau, zweites Tippen öffnet
+  else if (a === 'day') { // Mac-Kalender: Tag öffnen
     const k = b.dataset.key;
     // Mac: Ring antwortet sofort im Klick – deskFade (deskPick) setzt ihn bzw. lässt ihn in derselben Reihe gleiten
-    if (b.closest('#caltrack') && S.cal.sel !== k) selectCalDay(k); else deskFade(() => openDay(k), (S.byDate.get(k) || [{}])[0].id || 'draft' + k);
+    deskFade(() => openDay(k), (S.byDate.get(k) || [{}])[0].id || 'draft' + k);
   }
   else if (a === 'setlight') { S.light = b.dataset.light; try { localStorage.setItem('journal.light', S.light); } catch (e) {} applyLight('hand'); }
   else if (a === 'setloc') toggleLocation();
@@ -357,7 +353,7 @@ document.addEventListener('click', (ev) => {
   else if (a === 'trashcur') { if (S.cur && S.cur.id) askDelete(S.cur.id); else syncTrash(); } // auch leere gespeicherte Einträge lassen sich löschen
   else if (a === 'ctxopen') { const id = S.ctxId; hideCtx(); if (id) { S.navList = null; openEntryById(id); } }
   else if (a === 'ctxdel') { const id = S.ctxId; hideCtx(); if (id) askDelete(id); }
-  else if (a === 'untrash') { const e = S.trash.find((x) => x.id === b.dataset.id); if (e) restoreEntry(e).then(() => { renderTrash(); renderHome(); if (S.stack.includes('calendar')) renderCalendar(); if (typeof renderAbout === 'function') renderAbout(); toast('Wiederhergestellt'); }); }
+  else if (a === 'untrash') { const e = S.trash.find((x) => x.id === b.dataset.id); if (e) restoreEntry(e).then(() => { renderTrash(); renderHome(); if (typeof renderAbout === 'function') renderAbout(); toast('Wiederhergestellt'); }); }
   else if (a === 'confirmdel') { const id = S.pendingDel; closeConfirm(); if (id) deleteEntry(id); }
   else if (a === 'canceldel') { closeConfirm(); closeRow(); }
   else if (a === 'open' && S.openRow) { // offene Zeile: Tipp auf „Löschen“ fragt nach, sonst schließt sie sich
@@ -448,7 +444,7 @@ async function deleteEntry(id) {
   if (S.cur === e && !isDesktop() && S.stack[S.stack.length - 1] === 'entry') { // iPhone: erst zurück dorthin, wo man war (Liste bleibt an ihrer Stelle), dann faltet sich die Karte dort zusammen
     if (document.activeElement) document.activeElement.blur();
     clearTimeout(saveTimer); e._savedSig = sigOf(e); S.cur = null; closedSheet = true; sfReset();
-    S.stack.pop(); applyStack(); if (S.homeDirty) renderHome(); if (e && e.date) setTimeout(() => hmFollow(e.date), 380); if (S.stack.includes('calendar')) renderCalendar();
+    S.stack.pop(); applyStack(); if (S.homeDirty) renderHome(); if (e && e.date) setTimeout(() => hmFollow(e.date), 380);
     await new Promise((r) => setTimeout(r, 570));
   }
   const rows = [...document.querySelectorAll('.row[data-id="' + CSS.escape(id) + '"]')];
@@ -461,13 +457,13 @@ async function deleteEntry(id) {
     else { S.cur = null; if (!closedSheet && S.stack[S.stack.length - 1] === 'entry') back(); }
   }
   if (S.navList) S.navList = S.navList.filter((x) => x !== e);
-  renderHome(); if (S.stack.includes('calendar')) renderCalendar();
+  renderHome();
   toast('Gelöscht · ', { act: 'Rückgängig', ms: 5000, fn: () => undoDelete(e) });
 }
 async function undoDelete(e) { // 5 s nach dem Löschen: zurück an seinen Platz, Karte faltet sich wieder auf
   if (!S.trash.includes(e)) return;
   await restoreEntry(e); haptic();
-  renderHome(); if (S.stack.includes('calendar')) renderCalendar();
+  renderHome();
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const t3 = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--t3')) * 1000) || 550;
   for (const r of document.querySelectorAll('.row[data-id="' + CSS.escape(e.id) + '"]')) r.animate([{ opacity: 0, transform: 'translate3d(0,-8px,0) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: t3, easing: 'cubic-bezier(0.32, 0.72, 0, 1)' });

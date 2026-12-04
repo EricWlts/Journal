@@ -112,14 +112,17 @@ for (const f of readdirSync(new URL('.', import.meta.url)).filter((f) => /^t-.*\
 
 const srv = await startServer(); await launch(); // bei fehlendem Browser: Meldung + Exit 2
 let pass = 0, fail = 0, known = 0, total = 0, skipped = 0; const t0 = Date.now();
+// SHARD=1/2 bzw. SHARD=2/2: die Läufe auf zwei Fenster verteilen (jeder n-te Lauf) – halbiert die Wartezeit auf Rechnern mit zwei Kernen
+const [shard, shards] = (process.env.SHARD || '1/1').split('/').map(Number); let run = 0;
 for (const t of tests) {
   if (filter && !t.name.toLowerCase().includes(filter)) continue;
   if (core && !t.opts.core) continue;
   for (const device of t.devices) {
+    if (run++ % shards !== shard - 1) continue;
     total++; const s = Date.now(); let err;
     const needsCdp = t.opts.cdp === true || (Array.isArray(t.opts.cdp) && t.opts.cdp.includes(device));
     if (needsCdp && !H.hasCDP) { skipped++; console.log(`- ${device} · ${t.name} übersprungen (CDP)`); continue; }
-    const env = await open(device, srv.url, { sync: t.name === 'Abgleich' || !!t.opts.sync, motion: !!t.opts.motion });
+    const env = await open(device, srv.url, { sync: t.name === 'Abgleich' || !!t.opts.sync, motion: !!t.opts.motion, light: t.opts.light }); // light: 'tag' | 'nacht' für Tests, die feste Farben prüfen (sonst gilt Automatisch = echte Uhrzeit)
     try { await t.fn({ ...env, device }); } catch (e) { err = e.message.split('\n')[0]; }
     await env.ctx.close();
     const ms = Date.now() - s;

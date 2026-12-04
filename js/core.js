@@ -87,7 +87,6 @@ const S = {
   entries: [],            // {id, date:'YYYY-MM-DD', created: ISO, title, text, photos:[ids], source}
   byDate: new Map(),
   stack: ['home'],
-  cal: { mode: 'month', y: 0, m: 0 },
   side: { mode: 'week', y: 0, m: 0, w: 0 }, // Kalender in der Seitenleiste (Mac)
   cur: null,              // entry being edited (object, may be unsaved draft)
   homeDirty: true,

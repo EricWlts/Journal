@@ -1,7 +1,5 @@
-// Kalender und Jahresansicht
+// Jahresansicht (iPhone-Kopf und Mac-Seitenleiste) und „An diesem Tag“
 'use strict';
-/* ---------- rendering: calendar ---------- */
-function periodOf(o) { let { y, m } = S.cal; if (S.cal.mode === 'month') { m += o; while (m < 0) { m += 12; y--; } while (m > 11) { m -= 12; y++; } } else y += o; return { y, m }; }
 /* ---------- Jahr (PLAN 4b) ---------- */
 S.yl = localStorage.getItem('journal.yl') === 'overview' ? 'overview' : 'months'; // Jahr: Monate | Übersicht
 function yearGeo(kind, LW) { // Lage aller Tage in der Jahresebene; Koordinaten wie das Feld der Monatsansicht (Ebene und Monatsfeld sind deckungsgleich)
@@ -251,7 +249,7 @@ function yrEnter() {
   if (!S.yr) yrPhoneLayer(); // Ebene ist im Leerlauf schon vorbereitet (yrIdle); hier nur nachziehen, wenn sich etwas geändert hat
   const lay = $('yearlay'); yearGroup(lay);
   S.yr = true; cntRoll(1, hmStats);
-  renderOnThisDay('otdY', true);
+  renderOnThisDay('otdY');
   wk.classList.add('yrt', 'yr'); home.classList.add('yr', 'ylock', 'ywk'); // .ywk: Woche geht als Welle hinaus (styles.css B5)
   /* Die Monate starten erst nach 175 ms: ihre Übergänge entstehen im übernächsten Bild (der Tipp rechnet nur Woche, Vorhang, Titel), die Verzögerung
      verkürzt sich um die verstrichene Zeit (--yd0) – Zeitplan ab dem Tipp bleibt gleich, das erste Bild wird leichter. Frisch gebaute Spalten stehen dann schon im Stil. */
@@ -379,53 +377,11 @@ function hmStats() { // Titel-Text und Zählwerk des Kopfes (Monat, im Jahr: das
   $('weekStat').classList.toggle('is-empty', norm && !elapsed); setAway($('weekAway'), awayText(yr ? 'year' : 'month', yr ? hm.y - t.getFullYear() : (hm.y * 12 + hm.m) - (t.getFullYear() * 12 + t.getMonth())));
   hmPill(); yrPill();
 }
-function yearHTML(y, act) {
-  let h = '<div class="ygrid"><div class="yhead"><span class="ylab"></span><span class="ydots"><span style="grid-column:1">1</span><span style="grid-column:9">8</span><span style="grid-column:17">15</span><span style="grid-column:25">22</span><span style="grid-column:33">29</span></span></div>';
-  for (let mm = 0; mm < 12; mm++) {
-    h += '<button class="yrow" data-act="' + (act || 'pickmonth') + '" data-m="' + mm + '" data-y="' + y + '" aria-label="' + MONTHS[mm] + ' ' + y + '"><span class="ylab">' + MSHORT[mm] + '</span><span class="ydots">';
-    const n = daysIn(y, mm);
-    for (let d = 1; d <= 31; d++) {
-      if (d > 1 && (d - 1) % 7 === 0) h += '<span></span>'; // Lücke zwischen den Wochenblöcken
-      if (d > n) { h += '<span></span>'; continue; }
-      const dd = new Date(y, mm, d), stt = dayState(dd);
-      h += '<span class="yd ' + ({ 'is-entry': 'e', 'is-missed': 'm', 'is-today': 't', 'is-future': 'f' })[stt] + (stt === 'is-entry' && keyOf(dd) === keyOf(today()) ? ' n' : '') + '"></span>';
-    }
-    h += '</span></button>';
-  }
-  return h + '</div>';
-}
-function renderCalendar() {
-  const { mode, y, m } = S.cal; const t = today();
-  $('tabMonth').setAttribute('aria-selected', mode === 'month'); $('tabYear').setAttribute('aria-selected', mode === 'year');
-  const first = mode === 'month' ? new Date(y, m, 1) : new Date(y, 0, 1);
-  const last = mode === 'month' ? new Date(y, m, daysIn(y, m)) : new Date(y, 11, 31);
-  $('calTitle').innerHTML = mode === 'month' ? titleHTML(MONTHS[m], y) : titleHTML('Das Jahr', y);
-  const end = last < t ? last : t; const elapsed = first > t ? 0 : Math.round((end - first) / 864e5) + 1;
-  setCount($('calCount'), elapsed ? countRange(first, end) : 0, elapsed);
-  $('calStats').classList.toggle('is-empty', !elapsed);
-  const calOff = mode === 'month' ? (y * 12 + m) - (t.getFullYear() * 12 + t.getMonth()) : y - t.getFullYear();
-  setAway($('calAway'), awayText(mode, calOff)); setPill($('calTodayBtn'), calOff !== 0 && !S.toTodayCal, calOff > 0);
-  $('caltrack').innerHTML = [-1, 0, 1].map((o) => { const p = periodOf(o); return '<div class="calpanel">' + (mode === 'month' ? monthGridHTML(p.y, p.m, false) : yearHTML(p.y)) + '</div>'; }).join('');
-  resetTrack($('caltrack'));
-  if (S.cal.sel) document.querySelectorAll('#caltrack .cell').forEach((c) => c.classList.toggle('is-sel', c.dataset.key === S.cal.sel));
-  $('calLegend').innerHTML = '<span><i style="background:var(--ink)"></i>Geschrieben</span><span><i style="width:4px;height:4px;margin:0 3px;background:var(--ink)"></i>Heute</span>' +
-    (mode === 'year' ? '<span><i style="background:var(--empty)"></i>Leer</span>' : '');
-  renderOnThisDay();
-}
-function dayLabel(k) { const d = parseKey(k); return WDLONG[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()]; }
-const GO = '<span class="go">Öffnen<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>';
-function renderOnThisDay(id, plain) { // id/plain: iPhone-Startseite zeigt es unter der Jahresübersicht (immer „An diesem Tag“, keine Tagesvorschau)
-  const k = !plain && S.cal.mode === 'month' ? S.cal.sel : null;
-  if (k) { // Vorschau des angetippten Tages: noch einmal tippen öffnet ihn
-    const list = S.byDate.get(k) || [], e = list[0], past = parseKey(k) <= today();
-    $('otd').innerHTML = '<button class="otd is-prev" data-act="day" data-key="' + k + '"><span class="kicker"><span>' + dayLabel(k) + (list.length > 1 ? ' · ' + list.length + ' Einträge' : '') + '</span>' + GO + '</span>' +
-      (e ? '<span class="ti">' + esc(titleOf(e)) + '</span><span class="ex">' + esc(excerptOf(e)) + '</span>'
-         : '<span class="ti muted">' + (past ? 'Noch nichts geschrieben' : 'Noch nicht da') + '</span><span class="ex">Tippe noch einmal, um ' + (past ? 'für diesen Tag zu schreiben.' : 'schon etwas vorzumerken.') + '</span>') + '</button>';
-    return;
-  }
+/* „An diesem Tag“: der jüngste Eintrag desselben Datums aus früheren Jahren (iPhone: unter der Jahresübersicht) */
+function renderOnThisDay(id) {
   const t = today(); const md = keyOf(t).slice(5);
   const past = S.entries.filter((e) => e.date.slice(5) === md && e.date < keyOf(t));
-  const box = $(id || 'otd');
+  const box = $(id);
   if (!past.length) { box.innerHTML = '<div class="otd"><span class="kicker">An diesem Tag</span><span class="none">Hier erscheint, was du an diesem Tag in früheren Jahren geschrieben hast.</span></div>'; return; }
   const e = past[0];
   box.innerHTML = '<button class="otd" data-act="open" data-id="' + esc(e.id) + '"><span class="kicker">An diesem Tag · ' + e.date.slice(0, 4) + '</span><span class="ti">' + esc(titleOf(e)) + '</span><span class="ex">' + esc(excerptOf(e)) + '</span></button>';

@@ -9,7 +9,7 @@
     if (localStorage.getItem('journal.light') === 'hell') localStorage.setItem('journal.light', 'tag'); } catch (e) {}
   reindex(); await restoreDraft().catch(() => {});
   setTimeout(() => { for (const e of S.entries.slice()) if (e.id && !hasContent(e) && e !== S.cur && !isSaving(e)) trashEmpty(e).catch(logErr); }, 4000); // alte, leere Einträge (z. B. vom anderen Gerät) still aufräumen
-  const t = today(); S.cal.y = S.side.y = t.getFullYear(); S.cal.m = S.side.m = t.getMonth();
+  const t = today(); S.side.y = t.getFullYear(); S.side.m = t.getMonth();
   renderHome();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { renderWeek(); renderSide(); });
   Sync.load(); syncHint(); purgeTrash().catch(() => {}); Sync.soon(400);
@@ -32,12 +32,13 @@
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').catch(() => {});
-    navigator.serviceWorker.addEventListener('controllerchange', () => { // neue Version verfügbar
-      if (!hadController) return;
-      if (typing()) { toast('Neue Version – wird beim nächsten Öffnen geladen'); return; }
-      if (document.documentElement.classList.contains('intro-on')) { // nie mitten in die Eröffnung neu laden: still, sobald die App im Hintergrund ist
-        document.addEventListener('visibilitychange', () => { if (document.hidden) { saveCur(); location.reload(); } }); return; }
-      saveCur(); location.reload();
+    // Neue Version liegt bereit: nie unter den Augen neu laden (Eröffnung, Lesen, Schreiben) – erst, wenn die App im Hintergrund ist.
+    // Beim nächsten Öffnen kommt sie ohnehin; das hier ist für ein Fenster, das tagelang offen bleibt.
+    let swapWaits = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hadController || swapWaits) return; swapWaits = true;
+      const swap = () => { if (document.hidden) saveCur().finally(() => location.reload()); }; // erst sichern, dann neu laden
+      document.addEventListener('visibilitychange', swap); swap();
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {}); });
   }
