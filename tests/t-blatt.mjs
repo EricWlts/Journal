@@ -101,4 +101,10 @@ export default (test, h) => {
     await page.waitForTimeout(3400);
     rs = await page.evaluate(rest); ok(!rs.sqo && !rs.sqc && !rs.on && !rs.anims && !rs.inl.length, 'Reste (Rückfall): ' + JSON.stringify(rs));
   }, ['iPhone'], null, { motion: true });
+
+  // v140: Die Startseite wächst beim Schließen von der Oberkante zurück. Mit der Mitte als Bezugspunkt sprang sie im ersten Bild um ~25 px.
+  test('Blatt schließen: Startseite hat die Oberkante als Bezugspunkt (kein Sprung im ersten Bild)', async ({ page }) => {
+    const o = await page.evaluate(() => getComputedStyle(document.getElementById('home')).transformOrigin);
+    h.ok(/^195px 0px/.test(o), 'transform-origin von #home: ' + o);
+  }, ['iPhone']);
 };

@@ -36,6 +36,6 @@ Neue Versionen holt sich die App selbst: Sie liegen beim nächsten Öffnen berei
 ## Für alle, die am Code arbeiten
 
 - Kein Framework, kein Build-Schritt: `index.html`, `styles.css`, Skripte unter `js/`, Service Worker `sw.js`.
-- Wo was steht: `CODEMAP.md`. Entscheidungen und Regeln: `CLAUDE.md`.
+- Wo was steht: `CODEMAP.md`. Regeln, die gelten: `CLAUDE.md`. Wie es dazu kam, Runde für Runde: `VERLAUF.md`.
 - Tests: `node tests/run.mjs` (alle), `node tests/run.mjs --core` (Kernabläufe in einer halben Minute). Mehr dazu in `tests/README.md`.
 - Vor jeder Veröffentlichung die Versionsnummer in `sw.js` (`VERSION`) und in `index.html` (`?v=NN`) gemeinsam hochzählen.

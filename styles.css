@@ -273,6 +273,9 @@ html.night .yline .ym{background:rgba(244,239,229,.38)}
   #entry .entry{padding-top:8px}
   #entry .enav{top:var(--vvtop, 0px)}
   .view.is-under.under-sheet{transform:translate3d(0,10px,0) scale(.94);border-radius:14px;transform-origin:50% 0;--dm:.28}
+  /* Die Startseite wird am iPhone immer von der Oberkante aus verkleinert. Der Bezugspunkt muss auch gelten, während sie zurückwächst (Klasse .under-sheet ist dann schon weg):
+     sonst sprang sie im ersten Bild des Schließens um ~25 px nach unten (Mitte statt Oberkante als Bezugspunkt). */
+  #home{transform-origin:50% 0}
   #home > .herorest{padding-bottom:28px}
   #home > .list{position:relative;z-index:1;margin-top:-20px;border-radius:16px 16px 0 0}
   .stickytitle .title .y{padding-right:.12em} /* kursive Ziffern: der Überhang der 7 gehört zur Box, auch rechts nie beschnitten */

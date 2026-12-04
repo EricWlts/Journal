@@ -251,4 +251,4 @@ Stand: 2026-12-04 (v139). Bewusst ohne Zeilennummern – sie waren nach jeder Ä
 - **Abgleich:** `Sync.head` fragt den Commit nur noch bei neuem Stand ab (`headSeen`) – eine statt zwei Anfragen je Runde.
 - **Ordner:** `entwurf/` (Vorlagen des erledigten PLAN vom 27.11.) und `PLAN.md` gelöscht; sie stehen in der Git-Geschichte (letzter Stand `4ee3b37`).
 - **Tests:** `SHARD=1/2 node tests/run.mjs` und `SHARD=2/2 …` teilen die Läufe auf zwei Fenster; Option `light: 'tag'` für Tests mit festen Farben (zwei Tests waren nach Einbruch der Dunkelheit rot, weil seit licht-9 „Automatisch“ die echte Uhrzeit nimmt).
-
+- **v140:** `#home{transform-origin:50% 0}` im iPhone-Block von styles.css (Blatt schließen ohne Sprung, `tests/t-blatt.mjs`); `CLAUDE.md` gekürzt auf die geltenden Regeln, der bisherige Text steht in `VERLAUF.md`.
