@@ -19,19 +19,34 @@ export default (test, h) => {
     ok(!bad.length, 'Schreibzeile springt beim ersten Buchstaben: ' + JSON.stringify(bad));
   });
 
-  test('Schreiben: Schreibmaschine – ab der Mitte bleibt die Zeile auf halber Höhe, Randspalte steht fest', async ({ page }) => {
-    await page.keyboard.press('Control+n'); await page.waitForTimeout(900); await page.locator('#eBody').click();
-    const d0 = await page.evaluate(() => document.querySelector('.entry .edate').getBoundingClientRect().top);
+  // feinschliff-7: die Unterkante der Schreibzeile bleibt bei 70 % der sichtbaren Blatthöhe (vorher 50 %), Papier gleitet 380 ms
+  const lineBottoms = async (page, n) => {
     const t = 'Heute war ein ruhiger Tag, und ich habe lange darüber nachgedacht, was mich gerade beschäftigt. ';
     const ys = [];
-    for (let i = 0; i < 14; i++) { await page.keyboard.type(t, { delay: 2 }); await page.keyboard.press('Enter'); await page.waitForTimeout(320);
-      ys.push(await page.evaluate(() => { const v = document.getElementById('entry').getBoundingClientRect(), c = document.querySelector('.ecaret').getBoundingClientRect(); return { y: (c.top + c.height / 2 - v.top) / v.height, st: document.getElementById('entry').scrollTop }; })); }
-    const r = await page.evaluate(() => ({ d: document.querySelector('.entry .edate').getBoundingClientRect().top, lh: parseFloat(getComputedStyle(document.getElementById('eBody')).lineHeight), h: document.getElementById('entry').clientHeight, pt: document.querySelectorAll('.pageturn').length }));
-    const after = ys.filter((x) => x.st > 0);
+    for (let i = 0; i < n; i++) { await page.keyboard.type(t, { delay: 2 }); await page.keyboard.press('Enter'); await page.waitForTimeout(470);
+      ys.push(await page.evaluate(() => { const e = document.getElementById('entry'), v = e.getBoundingClientRect(), c = document.querySelector('.ecaret').getBoundingClientRect(), lh = parseFloat(getComputedStyle(document.getElementById('eBody')).lineHeight);
+        return { b: Math.round((c.top + c.height / 2 + lh / 2 - v.top) * 10) / 10, h: e.clientHeight, vb: v.bottom, cb: c.top + c.height / 2 + lh / 2, st: e.scrollTop }; })); }
+    return ys;
+  };
+  test('Schreiben: Schreibmaschine – ab 70 % bleibt die Unterkante der Zeile bei 70 % der Höhe, Randspalte steht fest', async ({ page }) => {
+    await page.keyboard.press('Control+n'); await page.waitForTimeout(900); await page.locator('#eBody').click();
+    const d0 = await page.evaluate(() => document.querySelector('.entry .edate').getBoundingClientRect().top);
+    const ys = await lineBottoms(page, 16);
+    const r = await page.evaluate(() => ({ d: document.querySelector('.entry .edate').getBoundingClientRect().top, pt: document.querySelectorAll('.pageturn').length }));
+    const after = ys.filter((x) => x.st > 0), before = ys.filter((x) => x.st === 0);
     ok(after.length >= 3, 'Papier hat sich nie gehoben: ' + JSON.stringify(ys));
-    ok(after.every((x) => Math.abs(x.y - 0.5) * r.h < r.lh * 0.9), 'Schreibzeile nicht auf halber Höhe: ' + JSON.stringify(after));
+    ok(before.every((x) => x.b <= x.h * 0.7 + 2), 'Papier ruhte, obwohl die Zeile unter 70 % stand: ' + JSON.stringify(before));
+    ok(after.every((x) => Math.abs(x.b - x.h * 0.7) <= 2), 'Unterkante der Schreibzeile nicht bei 70 % ± 2 px: ' + JSON.stringify(after.map((x) => [x.b, x.h * 0.7])));
     ok(Math.abs(r.d - d0) < 0.5, 'Randspalte bewegt sich: ' + d0 + ' → ' + r.d);
     ok(!r.pt, 'Umblätter-Kopie da');
+  }, ['Mac'], null, { motion: true });
+
+  test('Schreiben: bei 600 px Fensterhöhe liegt die Schreibzeile vollständig über der unteren Maske (90 px)', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 600 }); await page.waitForTimeout(300);
+    await page.keyboard.press('Control+n'); await page.waitForTimeout(900); await page.locator('#eBody').click();
+    const ys = await lineBottoms(page, 10);
+    ok(ys.filter((x) => x.st > 0).length >= 2, 'Papier hat sich bei 600 px nie gehoben');
+    ok(ys.every((x) => x.cb <= x.vb - 90), 'Schreibzeile reicht in die untere Maske: ' + JSON.stringify(ys.map((x) => [Math.round(x.cb), x.vb])));
   }, ['Mac'], null, { motion: true });
 
   test('Schreiben: direkt lostippen – Schreibmarke steht nach dem Start im Blatt, Taste aus der Liste landet im Blatt', async ({ page }) => {

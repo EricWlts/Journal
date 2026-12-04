@@ -154,4 +154,66 @@ export default (test, h) => {
     }
     ok(n >= 4, 'zu wenige gekappte Zustände: ' + n); ok(!errors.length, 'Konsolenfehler: ' + errors.join(' | '));
   }, ['iPhone'], null, M);
+  // feinschliff-7 (04.12.2026): Kalender ohne Korn, glatt mit Tiefe; Pfeile frei, „Heute“ links daneben
+  test('Kopf: kein Filmkorn mehr – keine Regel und keine Anfrage für grain.png', async ({ page }) => {
+    await page.waitForTimeout(500);
+    const r = await page.evaluate(() => { let rules = 0; const walk = (L) => { for (const x of L) { if (/grain\.png/.test(x.cssText)) rules++; if (x.cssRules) walk(x.cssRules); } };
+      for (const sh of document.styleSheets) { try { walk(sh.cssRules); } catch (e) {} }
+      return { rules, req: performance.getEntriesByType('resource').filter((e) => /grain/.test(e.name)).length }; });
+    ok(!r.rules && !r.req, 'grain.png noch da: ' + JSON.stringify(r));
+  });
+
+  test('Kopf: Tiefe ist über die Stück-Grenzen stetig – beim Scrollen und beim Monat-Ausfahren (iPhone)', async ({ page, errors }) => {
+    await h.seed(page, days(60, 2, [new Date().getFullYear(), new Date().getMonth(), new Date().getDate()])); await page.waitForTimeout(400); await hideRail(page);
+    await page.addStyleTag({ content: '#home .title,#home .titlenext,.yline,.mwd .wdk,.mwd span,.topbar{visibility:hidden!important}' }); // nur die Flächen vergleichen
+    const seams = async (tag) => {
+      const b = await page.evaluate(() => ['#home > .hero', '#stickyTitle', '#yLineW', '#mwd', '#weekwrap'].map((s) => document.querySelector(s).getBoundingClientRect()).map((r) => [r.top, r.bottom]));
+      const ys = []; for (let i = 0; i < b.length - 1; i++) { const y = b[i][1]; if (Math.abs(y - b[i + 1][0]) < .6 && y > 3 && y < 300) ys.push(y); }
+      let n = 0;
+      for (const y of ys) { const px = await grab(page, { x: 0, y: Math.floor(y) - 3, width: 390, height: 7 }); for (const x of [2, 60, 120, 380]) { const a = px.lum(x, y - 1.4), c = px.lum(x, y + 1.4); n++; ok(Math.abs(a - c) <= 1.5, `${tag}: Naht bei y ${y.toFixed(1)}, x ${x}: ${a.toFixed(1)} → ${c.toFixed(1)}`); } }
+      return n;
+    };
+    let n = await seams('Ruhe');
+    for (const y of [40, 90, 160]) { await scrollTo(page, y); n += await seams('Scroll ' + y); }
+    await scrollTo(page, 0); await page.waitForTimeout(200);
+    await page.evaluate(() => S.monthToggle()); for (const t of [120, 260]) { await page.waitForTimeout(t === 120 ? 120 : 140); n += await seams('Monat ausfahren ' + t); }
+    await page.waitForTimeout(700); n += await seams('Monat offen');
+    ok(n >= 40, 'zu wenige Messungen: ' + n); ok(!errors.length, 'Konsolenfehler: ' + errors.join(' | '));
+  }, ['iPhone'], null, M);
+
+  const arrows = (page) => page.evaluate(() => [...document.querySelectorAll('#sidecal .scpill .scp-a')].map((b) => { const r = b.getBoundingClientRect(); return [r.left, r.top, r.width, r.height]; }));
+  test('Kalender (Mac): Pfeile frei, ohne Kasten; stehen vor und nach „Heute“ an derselben Stelle; „Heute“ links daneben mit Kupferpunkt', async ({ page }) => {
+    await page.waitForTimeout(600);
+    const st = await page.evaluate(() => { const p = document.querySelector('#sidecal .scpill'), c = getComputedStyle(p), a = getComputedStyle(p.querySelector('.scp-a')), b = getComputedStyle(p, '::before');
+      return { bg: c.backgroundColor, sh: c.boxShadow, ov: c.overflow, cp: c.clipPath, abg: a.backgroundColor, ash: a.boxShadow, before: b.content, on: document.getElementById('scTodayBtn').classList.contains('on') }; });
+    ok(st.bg === 'rgba(0, 0, 0, 0)' && st.sh === 'none' && st.ov === 'visible' && st.cp === 'none' && st.abg === 'rgba(0, 0, 0, 0)' && st.ash === 'none' && (st.before === 'none' || st.before === 'normal') && !st.on, 'Kasten noch da: ' + JSON.stringify(st));
+    const a0 = await arrows(page);
+    await page.locator('[data-act=sideshift][data-dir="-1"]').click(); await page.waitForTimeout(80);
+    const a1 = await arrows(page); await page.waitForTimeout(900);
+    const a2 = await arrows(page);
+    const h = await page.evaluate(() => { const t = document.getElementById('scTodayBtn'), r = t.getBoundingClientRect(), s = t.querySelector('span').getBoundingClientRect(), d = getComputedStyle(t, '::after'), c = getComputedStyle(t), l = document.querySelector('#sidecal .scp-a').getBoundingClientRect();
+      return { on: t.classList.contains('on'), op: +c.opacity, ff: c.fontFamily, fs: c.fontSize, it: c.fontStyle, gap: Math.round((l.left - s.right) * 10) / 10, dot: d.backgroundColor, dw: d.width, dl: parseFloat(d.left) + parseFloat(d.marginLeft) + r.left + 1.75 - (s.left + s.width / 2), aria: t.getAttribute('aria-label'), tab: t.tabIndex }; });
+    const same = (A, B) => A.every((r, i) => r.every((v, j) => Math.abs(v - B[i][j]) <= .5));
+    ok(same(a0, a1) && same(a0, a2), 'Pfeile bewegen sich: ' + JSON.stringify([a0, a1, a2]));
+    ok(h.on && h.op === 1 && /Instrument Serif/.test(h.ff) && h.fs === '17px' && h.it === 'italic' && Math.abs(h.gap - 12) <= 1 && h.dot === 'rgb(194, 122, 82)' && h.dw === '3.5px' && Math.abs(h.dl) <= 1 && h.aria === 'Zurück zu heute' && h.tab === 0, 'Heute: ' + JSON.stringify(h));
+    await page.locator('#scTodayBtn').click(); await page.waitForTimeout(80);
+    ok(same(a0, await arrows(page)), 'Pfeile bewegen sich beim Klick auf Heute');
+    await page.waitForTimeout(1500);
+    ok(same(a0, await arrows(page)) && !(await page.evaluate(() => document.getElementById('scTodayBtn').classList.contains('on'))), 'nach Heute: Pfeile verschoben oder Heute bleibt');
+  }, ['Mac'], null, M);
+
+  test('Kalender (Mac, 960 px): „Heute“ überdeckt die Zählung nie (vergangen, Zukunft, Monat, Jahr)', async ({ page }) => {
+    await page.setViewportSize({ width: 960, height: 800 }); await page.waitForTimeout(500);
+    await h.seed(page, days(20, 1, [new Date().getFullYear(), new Date().getMonth(), new Date().getDate()])); await page.waitForTimeout(300);
+    const check = async (tag) => { await page.waitForTimeout(950);
+      const r = await page.evaluate(() => { const t = document.getElementById('scTodayBtn').querySelector('span').getBoundingClientRect(), on = document.getElementById('scTodayBtn').classList.contains('on');
+        const parts = [...document.querySelectorAll('#scStat > *')].map((e) => e.getBoundingClientRect()).filter((q) => q.width > 0);
+        const ys = document.querySelector('#sidecal .yseg'), yr = ys && ys.offsetParent ? ys.getBoundingClientRect() : null;
+        return { on, hit: parts.some((q) => q.right > t.left - 2 && q.left < t.right), yhit: !!(yr && yr.width && yr.right > t.left - 2 && yr.left < t.right && yr.bottom > t.top && yr.top < t.bottom), t: [t.left, t.right], parts: parts.map((q) => [q.left, q.right]) }; });
+      ok(r.on, tag + ': Heute nicht sichtbar'); ok(!r.hit && !r.yhit, tag + ': Heute überdeckt die Zählung: ' + JSON.stringify(r)); };
+    await page.locator('[data-act=sideshift][data-dir="-1"]').click(); await check('Woche zurück');
+    for (let i = 0; i < 3; i++) { await page.locator('[data-act=sideshift][data-dir="1"]').click(); await page.waitForTimeout(700); } await check('Woche in 2 Wochen');
+    await page.locator('#scMonth').click(); await page.waitForTimeout(900); await page.locator('[data-act=sideshift][data-dir="-1"]').click(); await check('Monat zurück');
+    await page.locator('#scYear').click(); await page.waitForTimeout(1200); await page.locator('[data-act=sideshift][data-dir="-1"]').click(); await check('Jahr zurück');
+  }, ['Mac'], null, M);
 };

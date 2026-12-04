@@ -64,7 +64,7 @@ export default (test, h) => {
     ok(r.today, '„Heute schreiben …“ kommt nicht zurück');
   });
 
-  test('Feinschliff: Schreibmaschine auch im Vollbild – Schreibzeile bleibt ab der Mitte auf halber Höhe, kein Umblättern', async ({ page }) => {
+  test('Feinschliff: Schreibmaschine auch im Vollbild – Unterkante der Schreibzeile bleibt bei 70 % (feinschliff-7), kein Umblättern', async ({ page }) => {
     await page.keyboard.press('Control+n'); await page.waitForTimeout(900); await page.locator('#eBody').click();
     await page.keyboard.type('Ein stiller Abend', { delay: 20 }); await page.keyboard.press('Enter');
     const t = 'Heute war ein ruhiger Tag, und ich habe lange darüber nachgedacht, wie wenig ich eigentlich über das weiß, was mich gerade beschäftigt. ';
@@ -74,7 +74,7 @@ export default (test, h) => {
       return { a4: document.getElementById('app').classList.contains('a4'), left: document.querySelectorAll('.pageturn').length, st: v.scrollTop, mid: (c.top + c.height / 2 - vr.top) / vr.height, lh, h: vr.height }; });
     ok(r.a4, 'nicht im Vollbild');
     ok(!r.left, 'Umblätter-Kopie da');
-    ok(r.st > 0 && Math.abs(r.mid - 0.5) * r.h < r.lh, 'Schreibzeile nicht auf halber Höhe: ' + JSON.stringify(r));
+    ok(r.st > 0 && Math.abs(r.mid * r.h + r.lh / 2 - 0.7 * r.h) <= 2, 'Unterkante der Schreibzeile nicht bei 70 %: ' + JSON.stringify(r));
   }, ['Mac'], null, { motion: true });
 
   test('Feinschliff: Tastatur-Fokusrahmen sichtbar (warm, nicht kupfer – Kupfer nur an drei Stellen), Maus ohne', async ({ page, device }) => {

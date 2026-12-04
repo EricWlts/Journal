@@ -40,7 +40,7 @@ Zeilen gelten für styles.css (css) bzw. js/ (js); gleichartige Zeilen sind zusa
 | css:316-321 | [data-tip]::after (Hinweise) | Hover | t3/t4, Verzögerung .9 s | opacity, transform, filter blur(2px) | stehen: winziges Element, nur Mac-Hover; Dauer angeglichen |
 | css:75-77 | .todayline::before/::after | Wortwechsel | t3 | width | stehen: 1 px Haarlinie |
 | css:350 | .segi | Reiter | t3 | transform, width | stehen: 1 px Linie |
-| css:362-370 | .scp-h (Heute-Kapsel Mac) | Zeitraum wechseln | t3 | max-width 0→90, padding, opacity, blur(3px) auf Text | stehen: 34×90 px, rechtsbündig, nichts daneben verschiebt sich |
+| css:Ende (feinschliff-7) | .scp-h („Heute“ links neben den freien Pfeilen, Mac) | Zeitraum wechseln | Auftritt opacity t2 + translate 8px → 0 t3 --sheet, Abgang nur opacity t1 | opacity, translate | ok (feinschliff-7: kein Kasten, keine Öffnen-Mechanik mehr, die Pfeile stehen fest) |
 | css:379-381, 845 | .scview, .scfoot, .sidecal.snapping (Kalender ein-/ausfahren) | Trackpad, Monat/Woche | t3 | height, margin | stehen: Höhe folgt direkt dem Finger (kein Zeit-Übergang), nur Einrasten animiert; eigene Seitenleiste. js/ui.js listSync |
 | css:388-417 | .sidecal .dot, :active | Tippen | t1/t3 | transform, box-shadow(klein) | ok |
 | css:451-456, 485 | .row, Zeilen-Hover | Tippen | t2 | background-color | ok |
@@ -198,3 +198,8 @@ Hinweis Prototyp: Den „kurzen Verlauf über der Zählzeile (::before)“ gibt 
 - **Nichts springt:** fester Absatzabstand (.6em), `.bl` nur beim Öffnen; erste Zeile in der Textschrift; Impuls tritt beim Schreiben nur per Deckkraft zurück (.42, 0,82 s); Randspalte haftet (sticky).
 - **Live-Zeile (Mac):** neue Karte blendet ein (0,55 s `--sheet`, opacity + 6 px), die übrigen gleiten per FLIP (transform, 0,55 s `--sheet`); beim Leertippen rücken sie nach.
 - **Zählwerk über mehrere Tage (Mac, Eintrag wechseln):** ab 2 Tagen Abstand rollt ein Streifen mit allen Zahlen dazwischen (höchstens 9, sonst gleichmäßig ausgewählt) als EIN Element per transform, Dauer 0,74 s + 0,11 s je weiterer Zahl (höchstens 1,25 s), Kurve `cubic-bezier(.42,0,.12,1)`; der Ring im Kalender gleitet im selben Takt. Ein Tag Abstand: Rolle je Ziffer wie B3. Mitten im Rollen erneut klicken: von der gerade sichtbaren Zahl aus. Prüfung `t-wechsel`, Stromsparmodus `strom.mjs` „Eintrag wechseln“ flüssig.
+
+## feinschliff-7 · Schreibzeile, Kalender glatt, freie Pfeile, Blattkante (04.12.2026, v136)
+- **Schreibmaschine (Mac, normal und Vollbild):** die Unterkante der Schreibzeile bleibt bei **70 %** der sichtbaren Blatthöhe (vorher 50 %); das Papier gleitet **380 ms**, Ausgleiten `1−(1−x)³` (vorher 240 ms, `⁴`); ein laufendes Gleiten übernimmt das neue Ziel. Zurückholen (Schreibmarke < 70 px unter dem oberen Rand) führt ebenfalls auf 70 %. iPhone unverändert. Prüfung `t-schreiben` (70 % ± 2 px, 600 px Fensterhöhe), `t-feinschliff` (Vollbild).
+- **„Heute“ (Mac-Kalenderkarte, Kalender-Ansicht):** Pfeile frei (34 × 32 px, kein Kasten, keine Trennlinie), stehen immer an derselben Stelle. „Heute“ liegt außerhalb des Flusses links daneben: Auftritt `opacity` 0 → 1 in t2 `--ease` + `translate` 8px → 0 in t3 `--sheet`; Abgang nur `opacity` t1 (Lage springt danach unsichtbar zurück). Entfallen: Kapsel öffnet sich in der Mitte, linker Pfeil rückt um `--hw`, `clip-path`/Gegenlauf-`translate`. iPhone-Wochenpille: Bewegung unverändert, nur Schrift + Kupferpunkt (kein Ring, kein Pfeilzeichen). Prüfung `t-kopf`.
+- Kein Filmkorn mehr (keine Bewegung); Tiefe und Blattkante sind statisch.

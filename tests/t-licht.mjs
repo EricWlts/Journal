@@ -29,14 +29,6 @@ export default (test, h) => {
     }
   });
 
-  test('Licht: Korn 5,5 %, statisch, ohne Klicks', async ({ page, device }) => {
-    await stage(page, 'tag');
-    const r = await page.evaluate((dev) => { const q = (s) => document.querySelector(s), g = (el, p) => getComputedStyle(el, '::before');
-      const els = dev === 'iPhone' ? ['#home > .hero', '#stickyTitle', '#yLineW'] : ['#home > .hero', '#stickyTitle', '.hero.herorest'];
-      return { grain: els.map((s) => { const c = g(q(s)); return [s, c.opacity, c.pointerEvents, c.animationName, /icons\/grain\.png/.test(c.backgroundImage), c.position]; }) }; }, device);
-    for (const x of r.grain) ok(x[1] === '0.055' && x[2] === 'none' && x[3] === 'none' && x[4] && x[5] === 'absolute', 'Korn ' + JSON.stringify(x));
-  });
-
   test('Licht: Blatt hat überall einen einheitlichen Papierton (kein Verlauf, keine Vignette, kein Korn)', async ({ page, device }) => {
     await h.newEntryViaUI(page, device);
     for (const st of ['tag', 'daemmerung', 'abend', 'spaet']) {

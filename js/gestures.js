@@ -328,14 +328,14 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
    scrollTop per zeitbasiertem rAF ist hier die einzige begründete Ausnahme vom „nur transform/opacity“ (das Blatt muss wirklich scrollen). */
 (function typewriter() {
   const v = $('entry'); let anim = null, target = 0, from = 0, t0 = 0;
-  const out4 = (x) => 1 - Math.pow(1 - x, 4);
+  const out3 = (x) => 1 - Math.pow(1 - x, 3); // feinschliff-7: ruhiger (380 ms, kubisch)
   function glide(to) {
     to = Math.max(0, Math.min(v.scrollHeight - v.clientHeight, Math.round(to)));
     if (Math.abs(to - v.scrollTop) < 1 && !anim) return;
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) { v.scrollTop = to; return; }
     from = v.scrollTop; target = to; t0 = performance.now();
     if (anim) return;
-    const step = (t) => { const x = Math.min(1, (t - t0) / 240); v.scrollTop = from + (target - from) * out4(x);
+    const step = (t) => { const x = Math.min(1, (t - t0) / 380); v.scrollTop = from + (target - from) * out3(x);
       if (x >= 1) { anim = null; return; } anim = requestAnimationFrame(step); };
     anim = requestAnimationFrame(step);
   }
@@ -354,8 +354,8 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
   function keep() {
     if (!isDesktop() || S.stack[S.stack.length - 1] !== 'entry') return;
     const L = lineOf(); if (!L) return;
-    const vr = v.getBoundingClientRect(), want = v.scrollTop + (L.bottom - (vr.top + vr.height * 0.5)); // so weit, dass die Zeile genau auf halber Höhe steht
-    if (want > (anim ? target : v.scrollTop) + 1 || L.top < vr.top + 70) glide(want); // ab der Mitte mitgehen; aus dem Blick gescrollt: zurückholen
+    const vr = v.getBoundingClientRect(), want = v.scrollTop + (L.bottom - (vr.top + vr.height * 0.7)); // so weit, dass die Zeile genau bei 70 % der Höhe steht (feinschliff-7)
+    if (want > (anim ? target : v.scrollTop) + 1 || L.top < vr.top + 70) glide(want); // ab 70 % mitgehen; aus dem Blick gescrollt: zurückholen
   }
   $('eBody').addEventListener('input', () => requestAnimationFrame(keep));
   $('eBody').addEventListener('keyup', (e) => { if (/^Arrow(Up|Down)$|^Enter$/.test(e.key)) requestAnimationFrame(keep); });

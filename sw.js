@@ -1,9 +1,9 @@
 // Journal – Service Worker: macht die App offline nutzbar.
-const VERSION = 'journal-v135';
+const VERSION = 'journal-v136';
 // Stile und Skripte tragen die Versionsnummer im Namen (index.html: styles.css?v=NN, js/*.js?v=NN) – so passen Seite, Stile und Skripte immer zusammen,
 // auch wenn GitHub Pages einzelne Dateien noch bis zu 10 Minuten zwischenspeichert (vorher konnte eine alte Seite mit neuen Stilen zusammenkommen).
 const V = VERSION.split('-v').pop(), VQ = (f) => /^(styles\.css|js\/.+\.js)$/.test(f) ? f + '?v=' + V : f;
-const SHELL = ['./', 'index.html', 'styles.css', 'js/core.js', 'js/home.js', 'js/calendar.js', 'js/side.js', 'js/entry.js', 'js/save.js', 'js/nav.js', 'js/ui.js', 'js/gestures.js', 'js/io.js', 'js/sync.js', 'js/start.js', 'js/intro.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/grain.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/icon-maskable-512.png', 'impulse.json', 'fonts/fonts.css', 'fonts/instrument-serif-latin-400-italic.woff2', 'fonts/instrument-serif-latin-400-normal.woff2', 'fonts/newsreader-latin-opsz-italic.woff2', 'fonts/newsreader-latin-opsz-normal.woff2'];
+const SHELL = ['./', 'index.html', 'styles.css', 'js/core.js', 'js/home.js', 'js/calendar.js', 'js/side.js', 'js/entry.js', 'js/save.js', 'js/nav.js', 'js/ui.js', 'js/gestures.js', 'js/io.js', 'js/sync.js', 'js/start.js', 'js/intro.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png', 'icons/icon-maskable-512.png', 'impulse.json', 'fonts/fonts.css', 'fonts/instrument-serif-latin-400-italic.woff2', 'fonts/instrument-serif-latin-400-normal.woff2', 'fonts/newsreader-latin-opsz-italic.woff2', 'fonts/newsreader-latin-opsz-normal.woff2'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(SHELL.map((f) => new Request(VQ(f), { cache: 'reload' })))  /* reload: nie eine alte Fassung aus dem HTTP-Zwischenspeicher übernehmen */).then(() => self.skipWaiting()));

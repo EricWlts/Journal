@@ -393,12 +393,7 @@ html.night .scrub i{color:#8a7f71}
   transition:opacity var(--t2) var(--ease) .3s, box-shadow var(--t2) var(--ease) .2s, background-color var(--t1) var(--ease)}
 .scpill .scp-h.on{opacity:1;pointer-events:auto;box-shadow:inset -1px 0 rgba(244,239,229,.09);
   transition:opacity var(--t1) var(--ease), box-shadow var(--t2) var(--ease), background-color var(--t1) var(--ease)}
-/* Die Kapsel hat ihre Breite (--hw) immer; sie öffnet sich per clip-path (Pille) und der linke Pfeil gleitet per transform – kein Layout je Bild */
-.scpill{--hw:60px}
-.scpill:not(.wkpill){clip-path:inset(0 0 0 var(--hw) round 8px);transition:clip-path var(--t3) var(--sheet) var(--t1)}
-.scpill:not(.wkpill):has(.scp-h.on){clip-path:inset(0 0 0 0 round 8px);transition:clip-path var(--t3) var(--sheet)}
-.scpill:not(.wkpill) .scp-a[data-dir="-1"]{transform:translate3d(var(--hw),0,0);transition:color var(--t2) var(--ease), background-color var(--t1) var(--ease), transform var(--t3) var(--sheet) var(--t1)}
-.scpill:not(.wkpill):has(.scp-h.on) .scp-a[data-dir="-1"]{transform:none;transition:color var(--t2) var(--ease), background-color var(--t1) var(--ease), transform var(--t3) var(--sheet)}
+.scpill{--hw:60px} /* nur noch iPhone-Wochenpille */
 .scp-h span{display:block;opacity:0;filter:blur(3px);transform:translate3d(8px,0,0);
   transition:opacity var(--t2) var(--ease), filter var(--t2) var(--ease), transform var(--t3) var(--sheet)}
 .scp-h.dir-l span{transform:translate3d(-8px,0,0)} /* geht in die Richtung, in der heute liegt */
@@ -714,28 +709,38 @@ html[data-light="spaet"]{--head:#181512;--hg:rgba(204,126,82,0)}
 html.night{--head:#0d0b09;--hg:rgba(204,126,82,0)}
 /* Verlauf über die ganze Kopfhöhe (iPhone): jedes Stück des Kopfs zeichnet denselben Verlauf, verschoben um seinen Abstand --o zur Kopfoberkante (Stapel: Titel, Jahreslinie, Wochentage, Woche; Höhe --hgH).
    Unten am stärksten, nach oben auslaufend; unterhalb des Stapels (herorest, Monatsfläche) bleibt der volle Ton – so gibt es keine Kanten zwischen den Stücken, auch beim Scrollen und Einklappen, und es wird nichts gemessen. */
-.stickytitle,.ylinew,.mwd,.weekwrap,.wkext,.herorest{--hgH:calc(var(--tb, 80px) + 92px);--grad:linear-gradient(to bottom, rgba(0,0,0,0) calc(var(--o, 0px) * -1), var(--hg) calc(var(--hgH) - var(--o, 0px)))}
-.stickytitle{--o:0px;background-image:var(--grad)}
-.ylinew{--o:var(--tb, 80px);background-image:var(--grad)}
-.mwd{--o:calc(var(--tb, 80px) + 16px);background-image:var(--grad)}
-.weekwrap{--o:calc(var(--tb, 80px) + 44px);background:var(--grad) 0 0 / 100% 48px no-repeat, linear-gradient(var(--head), var(--head)) 0 0 / 100% 48px no-repeat}
-.weekwrap.yr{background:var(--grad) 0 0 / 100% 100% no-repeat, linear-gradient(var(--head), var(--head))}
-.wkext{--o:calc(var(--tb, 80px) + 92px);background-image:var(--grad)}
-.herorest{--o:calc(var(--tb, 80px) + 92px);background-image:var(--grad)}
-/* Filmkorn (statisch, 5,5 %) auf allen dunklen Kopf-Flächen; eigene Ebene hinter dem Inhalt */
+.stickytitle,.ylinew,.mwd,.weekwrap,.wkext,.herorest,#home > .hero:first-of-type{--hgH:calc(var(--tb, 80px) + 92px);--grad:linear-gradient(to bottom, rgba(0,0,0,0) calc(var(--o, 0px) * -1), var(--hg) calc(var(--hgH) - var(--o, 0px)));
+  /* feinschliff-7: „Glatt mit Tiefe“ statt Filmkorn – ein sehr leiser Lichtverlauf oben links. Dieselbe Technik wie --grad: jedes Stück zeichnet DENSELBEN Verlauf,
+     verschoben um seinen Abstand zur Oberkante des Kopfs (Kopfzeile --dpY + --o), feste Größe (keine Prozent der Stückhöhe) – keine Naht, kein Versatz beim Scrollen/Einklappen. */
+  --dpY:calc(var(--safe-t) + 52px);--dpH:calc((var(--dpY) + var(--hgH)) * .95);
+  --dep:radial-gradient(130% var(--dpH) at 16% calc((var(--dpY) + var(--o, 0px)) * -1), rgba(244,239,229,.065), rgba(244,239,229,0) 62%)}
+#home > .hero:first-of-type{--o:calc(var(--dpY) * -1);background-image:var(--dep)}
+.stickytitle{--o:0px;background-image:var(--grad),var(--dep)}
+.ylinew{--o:var(--tb, 80px);background-image:var(--grad),var(--dep)}
+.mwd{--o:calc(var(--tb, 80px) + 16px);background-image:var(--grad),var(--dep)}
+.weekwrap{--o:calc(var(--tb, 80px) + 44px);background:var(--grad) 0 0 / 100% 48px no-repeat, var(--dep) 0 0 / 100% 48px no-repeat, linear-gradient(var(--head), var(--head)) 0 0 / 100% 48px no-repeat}
+.weekwrap.yr{background:var(--grad) 0 0 / 100% 100% no-repeat, var(--dep) 0 0 / 100% 100% no-repeat, linear-gradient(var(--head), var(--head))}
+.wkext{--o:calc(var(--tb, 80px) + 92px);background-image:var(--grad),var(--dep)}
+.herorest{--o:calc(var(--tb, 80px) + 92px);background-image:var(--grad),var(--dep)}
 .hero{position:relative;isolation:isolate}
-:is(.hero,.stickytitle,.ylinew,.mwd,.weekwrap,.wkext)::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;opacity:.055;background:url(icons/grain.png) 0 0 / 128px 128px repeat}
-/* Mac und Kalenderseite: ein Stück pro Karte – Verlauf am Fuß (unten Farbe, bei 58 % Höhe verschwunden) */
-.calhero::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(to top, var(--hg), transparent 58%)}
-@media (min-width:960px){.herorest,.stickytitle{background-image:none}
+/* Mac und Kalenderseite: ein Stück pro Karte – Verlauf am Fuß (unten Farbe, bei 58 % Höhe verschwunden), darunter die Tiefe (feinschliff-7) */
+.calhero::after{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(to top, var(--hg), transparent 58%), radial-gradient(130% 95% at 16% 0%, rgba(244,239,229,.065), rgba(244,239,229,0) 62%)}
+@media (min-width:960px){.herorest,.stickytitle,#home > .hero:first-of-type{background-image:none}
   /* Mac: die dunkle Karte besteht aus .hero (48px) + .stickytitle (72px) + .herorest (wächst/schrumpft mit Ansicht und Einfahren). Der Verlauf hängt an der Unterkante von .herorest und reicht um die feste Höhe der beiden oberen Stücke (--above) darüber hinaus:
      eine einzige Fläche über die ganze Karte, unten am stärksten, oben ausgelaufen – folgt jeder Höhe ohne Messen. .herorest liegt dafür über dem Titel (z 7), der Verlauf ist dort noch fast durchsichtig. */
   .hero.herorest{--above:120px;z-index:7}
-  .hero.herorest::after{content:'';position:absolute;left:0;right:0;bottom:0;top:calc(var(--above) * -1);z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(to top, var(--hg), rgba(0,0,0,0))}}
+  .hero.herorest::after{content:'';position:absolute;left:0;right:0;bottom:0;top:calc(var(--above) * -1);z-index:-1;pointer-events:none;border-radius:inherit;background:linear-gradient(to top, var(--hg), rgba(0,0,0,0)), var(--depM)}
+  /* feinschliff-7: Tiefe als EINE Fläche über die ganze Karte – oben verankert, feste Höhe (folgt Einfahren/morph ohne zu springen); Innenkante je Stück wie die Nacht-Haarlinie */
+  .hero.herorest{--depM:radial-gradient(130% 500px at 16% 0, rgba(244,239,229,.065), rgba(244,239,229,0) 62%)}
+  #home > .hero:first-of-type{box-shadow:inset 0 1px 0 rgba(244,239,229,.085), inset 1px 0 0 rgba(244,239,229,.035), inset -1px 0 0 rgba(244,239,229,.035), inset 0 1px 0 rgba(244,239,229,.035)}
+  #home > .stickytitle{box-shadow:inset 1px 0 0 rgba(244,239,229,.035), inset -1px 0 0 rgba(244,239,229,.035)}
+  #home > .herorest{box-shadow:inset 1px 0 0 rgba(244,239,229,.035), inset -1px 0 0 rgba(244,239,229,.035), inset 0 -1px 0 rgba(244,239,229,.035)}
+  #home > .herorest.cmorph{box-shadow:inset 1px 0 0 rgba(244,239,229,.035), inset -1px 0 0 rgba(244,239,229,.035)}
+  .cmext > i{box-shadow:inset 1px 0 0 rgba(244,239,229,.035), inset -1px 0 0 rgba(244,239,229,.035), inset 0 -1px 0 rgba(244,239,229,.035)}}
 html.night .row.is-current,html.night :is(#list,.rep) .row.is-current{background:#322c26}
 html.night :is(.btn:not(.ghost),.done span,.floatbtn,.toast){background:var(--linen);color:var(--night)}
 html.night .yd.f{background:#4f4840}
-html.night .view:not(#home){box-shadow:0 0 0 1px rgba(244,239,229,.07), 0 30px 60px -44px rgba(0,0,0,.8)}
+html.night .view:not(#home){box-shadow:0 0 0 .5px rgba(244,239,229,.1), inset 0 1px 0 rgba(244,239,229,.05), 0 36px 80px -40px #000}
 
 .ephotos{display:grid;gap:8px;margin-top:28px}
 .ephotos img{width:100%;height:auto;display:block;border-radius:8px;background:var(--stone)}
@@ -780,7 +785,8 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
   html.night #home > .hero:first-of-type{box-shadow:inset 1px 0 0 var(--hair), inset -1px 0 0 var(--hair), inset 0 1px 0 var(--hair)}
   html.night #home > .stickytitle{box-shadow:inset 1px 0 0 var(--hair), inset -1px 0 0 var(--hair)}
   html.night #home > .herorest{box-shadow:inset 1px 0 0 var(--hair), inset -1px 0 0 var(--hair), inset 0 -1px 0 var(--hair)}
-  html.night .view:not(#home){box-shadow:0 0 0 1px var(--hair), 0 30px 60px -44px rgba(0,0,0,.8)}
+  html.night #home > .herorest.cmorph{box-shadow:inset 1px 0 0 var(--hair), inset -1px 0 0 var(--hair)} /* während morph trägt .cmext die Unterkante */
+  html.night .view:not(#home){box-shadow:0 0 0 .5px rgba(244,239,229,.1), inset 0 1px 0 rgba(244,239,229,.05), 0 36px 80px -40px #000} /* feinschliff-7 */
   html.night .app.a4 #entry.view{box-shadow:0 0 0 1px rgba(244,239,229,.09), 0 70px 160px -50px #000, 0 24px 50px -28px rgba(0,0,0,.8)}
 }
 .field{display:flex;flex-direction:column;gap:6px;margin-bottom:14px}
@@ -807,7 +813,7 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
   .app{background:var(--paper)}
   /* rechts: der Schreibbereich als schwebendes Blatt mit runden Ecken auf dem Papierton */
   .view:not(#home){top:18px;right:18px;bottom:18px;left:var(--side);border-radius:14px;background-color:var(--sheetbg); /* 18px Luft rundum und auf beiden Seiten der Seitenleiste */
-    box-shadow:0 0 0 1px rgba(42,38,34,.15), 0 30px 60px -44px rgba(10,8,6,.4)}
+    box-shadow:0 0 0 .5px rgba(42,38,34,.14), inset 0 1px 0 rgba(255,255,255,.55), 0 1px 2px rgba(42,38,34,.05), 0 10px 22px -10px rgba(42,38,34,.12), 0 36px 72px -42px rgba(10,8,6,.36)} /* feinschliff-7: feinere Kante */
   /* Einstellungen/Rückkehr (Mac): Abschnitte steigen per Übergang ein und aus – mitten drin umkehrbar, von der aktuellen Stelle */
   #settings .page > *{opacity:0;transform:translate3d(0,16px,0);transition:opacity var(--t2) var(--ease), transform var(--t3) var(--sheet)}
   #settings.is-top .page > *{opacity:1;transform:none}
@@ -980,7 +986,6 @@ html.night .ctxmenu{box-shadow:0 0 0 1px var(--hair), 0 24px 40px -20px rgba(0,0
   .scpill{height:36px;border-radius:9px}
   .scpill .scp-a{width:52px}
   .scpill .scp-h{font-size:18px}
-  .scpill{--hw:80px}
   /* Woche: wie am Mac folgen beim Wischen nur die Tage gedämpft dem Finger, Wochentage bleiben stehen */
   /* Heute-Kapsel iPhone: schlank, ohne Pfeile (dort wischt man), ein Pfeil zeigt zu heute; nur sichtbar, wenn man woanders ist */
   .scpill.wkpill{background:none;box-shadow:none;border-radius:0;overflow:visible}
@@ -1398,19 +1403,6 @@ html.night :is(#list,.rep) .row.todaycard{box-shadow:inset 0 0 0 1px var(--hair)
 
 /* S · Stromsparmodus (01.12.2026): Wischblende des Titels ohne mask-position – Hülle mit fester Maske gleitet, Inhalt gleitet gegenläufig (js/side.js wipe) */
 .wm,.wc{display:inline-block;vertical-align:baseline;white-space:nowrap}
-/* S · Heute-Kapsel ohne clip-path (Safari zeichnet clip-path-Übergänge auf dem Hauptfaden). Gleiches Bild, nur translate:
-   die Kapsel (Rahmen mit Rundung, overflow:hidden) gleitet um --hw nach rechts, ihr Inhalt samt Fläche (::before) gleitet gegenläufig –
-   sichtbar bleibt genau der Ausschnitt, den vorher inset(0 0 0 var(--hw) round 8px) zeigte. Zeiten wie vorher: schließen mit t1 Verzögerung, öffnen sofort. */
-.scpill:not(.wkpill){clip-path:none;position:relative;z-index:0;background:none;box-shadow:none;translate:var(--hw) 0;transition:translate var(--t3) var(--sheet) var(--t1)}
-.scpill:not(.wkpill)::before{content:'';position:absolute;inset:0;z-index:-1;border-radius:inherit;background:rgba(244,239,229,.045);box-shadow:inset 0 0 0 1px rgba(244,239,229,.1);pointer-events:none;translate:calc(-1 * var(--hw)) 0;transition:translate var(--t3) var(--sheet) var(--t1)}
-.scpill:not(.wkpill) > button{translate:calc(-1 * var(--hw)) 0;transition:color var(--t2) var(--ease), background-color var(--t1) var(--ease), transform var(--t1) var(--sheet), translate var(--t3) var(--sheet) var(--t1)}
-.scpill:not(.wkpill) > .scp-a[data-dir="-1"]{transition:color var(--t2) var(--ease), background-color var(--t1) var(--ease), transform var(--t3) var(--sheet) var(--t1), translate var(--t3) var(--sheet) var(--t1)}
-.scpill:not(.wkpill) > .scp-h{transition:opacity var(--t2) var(--ease) .3s, box-shadow var(--t2) var(--ease) .2s, background-color var(--t1) var(--ease), translate var(--t3) var(--sheet) var(--t1)}
-.scpill:not(.wkpill):has(.scp-h.on){clip-path:none;translate:0 0;transition:translate var(--t3) var(--sheet)}
-.scpill:not(.wkpill):has(.scp-h.on)::before{translate:0 0;transition:translate var(--t3) var(--sheet)}
-.scpill:not(.wkpill):has(.scp-h.on) > button{translate:0 0;transition:color var(--t2) var(--ease), background-color var(--t1) var(--ease), transform var(--t1) var(--sheet), translate var(--t3) var(--sheet)}
-.scpill:not(.wkpill):has(.scp-h.on) > .scp-a[data-dir="-1"]{transition:color var(--t2) var(--ease), background-color var(--t1) var(--ease), transform var(--t3) var(--sheet), translate var(--t3) var(--sheet)}
-.scpill:not(.wkpill):has(.scp-h.on) > .scp-h{transition:opacity var(--t1) var(--ease), box-shadow var(--t2) var(--ease), background-color var(--t1) var(--ease), translate var(--t3) var(--sheet)}
 /* iPhone (Wochenzeile): die Heute-Pille wächst von rechts – Pille gleitet von 100 % herein, Ring (::before) und Inhalt gleiten gegenläufig (Inhalt: Breite + 26px Innenabstand) */
 .scpill.wkpill .scp-h{clip-path:none;overflow:hidden;translate:100% 0;transition:translate var(--t3) var(--sheet) var(--t1), opacity var(--t2) var(--ease) .3s, background-color var(--t1) var(--ease)}
 .scpill.wkpill .scp-h.on{clip-path:none;translate:0 0;transition:translate var(--t3) var(--sheet), opacity var(--t1) var(--ease), background-color var(--t1) var(--ease)}
@@ -1437,7 +1429,6 @@ html.night :is(#list,.rep) .row.todaycard{box-shadow:inset 0 0 0 1px var(--hair)
 .wkgrow{display:none;position:absolute;left:0;right:0;z-index:-1;overflow:hidden;pointer-events:none}
 .weekwrap.wkg > .wkgrow{display:block}
 .wkgrow > i{position:absolute;inset:0;background:linear-gradient(var(--hg),var(--hg)),var(--head)}
-.wkgrow > i::before{content:'';position:absolute;inset:0;opacity:.055;background:url(icons/grain.png) 0 0 / 128px 128px repeat}
 #home.ygnt > .herorest,#home.ygnt > .list{transition:none !important}
 /* S · Mac: Kalenderkarte ändert ihre Höhe per transform (js/ui.js morph): Kartenboden .cmext gleitet aus einer Klammer, Papierstreifen .lcover deckt unten ab */
 .sidecal.snapping,.scview{transition:none}
@@ -1445,7 +1436,6 @@ html.night :is(#list,.rep) .row.todaycard{box-shadow:inset 0 0 0 1px var(--hair)
 @media (min-width:960px){
   .cmorph > .cmext{display:block;position:absolute;left:0;right:0;top:calc(100% - 14px);overflow:hidden;z-index:-2;pointer-events:none}
   .cmext > i{position:absolute;inset:0;border-radius:0 0 14px 14px;background:linear-gradient(var(--hg),var(--hg)),var(--head)}
-  .cmext > i::before{content:'';position:absolute;inset:0;border-radius:inherit;opacity:.055;background:url(icons/grain.png) 0 0 / 128px 128px repeat}
   html.night .cmext > i{box-shadow:inset 1px 0 0 var(--hair), inset -1px 0 0 var(--hair), inset 0 -1px 0 var(--hair)}
   #home.lcv > .lcover{display:block;position:absolute;left:0;width:var(--side);bottom:0;height:18px;background:var(--paper);z-index:3;pointer-events:none}
 }
@@ -1610,4 +1600,28 @@ html.night #introBg .a{display:none}
 }
 @media (max-width:959px) and (prefers-reduced-motion:reduce){
   #home :is(#weekwrap .mday > .dot,#mwd > .wdk,.ylay .ycol,.ylay .ywb,.ylay .yl,.otdy > .otd,.herofoot .yseg,.herofoot .yseg .ysi){transition-duration:.01s !important;transition-delay:0s !important}
+}
+
+/* feinschliff-7 · Pfeile frei, „Heute“ links daneben (Mac-Kalenderkarte .scpill, Kalender-Ansicht .calpill). Kein Kasten, keine Trennlinie, keine Öffnen-Mechanik:
+   die Pfeile stehen immer an derselben Stelle (Eric: beim Durchklicken nicht neu orientieren). „Heute“ steht außerhalb des Flusses links neben dem linken Pfeil
+   (12px Abstand), Instrument Serif kursiv 17px mit kupfernem Punkt darunter wie der Eintragspunkt. Auftritt opacity t2 + 8px → 0 in t3 --sheet, Abgang nur opacity t1. */
+.scpill:not(.wkpill){position:relative;align-items:stretch;background:none;box-shadow:none;border-radius:0;overflow:visible;clip-path:none;margin-right:-9px}
+.scpill:not(.wkpill) > .scp-a{width:34px;box-shadow:none;transform:none;background:none !important;transition:color var(--t2) var(--ease), transform var(--t1) var(--sheet)}
+.scpill:not(.wkpill) > .scp-h{position:absolute;right:100%;top:0;width:auto;height:100%;padding:0 12px 0 10px;overflow:visible;font-size:17px;background:none !important;box-shadow:none;
+  opacity:0;pointer-events:none;translate:8px 0;transition:opacity var(--t1) var(--ease), translate 0s linear var(--t1)}
+.scpill:not(.wkpill) > .scp-h.on{opacity:1;pointer-events:auto;translate:0 0;transition:opacity var(--t2) var(--ease), translate var(--t3) var(--sheet)}
+.scpill:not(.wkpill) > .scp-h span{opacity:1;filter:none;transform:none;transition:none}
+.scpill:not(.wkpill) > .scp-h::after{content:'';position:absolute;left:calc(50% - 1px);bottom:1px;width:3.5px;height:3.5px;margin-left:-1.75px;border-radius:50%;background:var(--cu);pointer-events:none}
+@media (hover:hover) and (pointer:fine){ .scpill:not(.wkpill) > .scp-a:hover{color:var(--linen)} }
+/* iPhone-Wochenpille (ohne Pfeile, ohne Kasten): nur Schrift und Punkt angeglichen – kein Ring, kein Pfeil-Zeichen mehr, kupferner Punkt unter „Heute“ */
+@media (max-width:959px){
+  .scpill.wkpill .scp-h::before{content:none}
+  .wkpill .scp-h svg{display:none}
+  .scpill.wkpill .scp-h{background:none !important}
+  .scpill.wkpill .scp-h::after{content:'';position:absolute;left:calc(50% - 2px);bottom:1px;width:3.5px;height:3.5px;margin-left:-1.75px;border-radius:50%;background:var(--cu);pointer-events:none}
+}
+/* feinschliff-7 · Blattkante auf einfachen Bildschirmen (1×): 0,5px würde verschwinden – dort 1px (das Vollbild .app.a4 behält seinen eigenen Schatten) */
+@media (min-width:960px) and (resolution < 2dppx){
+  .view:not(#home){box-shadow:0 0 0 1px rgba(42,38,34,.14), inset 0 1px 0 rgba(255,255,255,.55), 0 1px 2px rgba(42,38,34,.05), 0 10px 22px -10px rgba(42,38,34,.12), 0 36px 72px -42px rgba(10,8,6,.36)}
+  html.night .view:not(#home){box-shadow:0 0 0 1px rgba(244,239,229,.1), inset 0 1px 0 rgba(244,239,229,.05), 0 36px 80px -40px #000}
 }

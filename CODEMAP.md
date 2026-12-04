@@ -6,7 +6,7 @@ Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zei
 - `index.html` (207): HTML-Gerüst, Ansichten (Start, Kalender, Eintrag, Einstellungen), Kopf-Skript `lightStage` (Zeilen 8–19), Skript-Einbindung
 - `styles.css` (1298): alle Stile, Nacht-Palette, iPhone- und Mac-Layout, Animationen, Verlässlichkeit (Abschnitt G), Störfälle (H)
 - `fonts/fonts.css` (plus `fonts/*.woff2`): Schriften (Instrument Serif, Newsreader), lokal eingebunden
-- `icons/` (u. a. `grain.png`, Filmkorn-Kachel): App-Symbole, Filmkorn
+- `icons/`: App-Symbole (Filmkorn `grain.png` seit feinschliff-7 entfernt)
 - `js/core.js` (183): Helfer, Fehlerbehandlung (`errClean`, `logErr`), Tagesgrenze, `toast`, IndexedDB (DB), Zustand S, Suche-Leuchten, Zählwerk, Titel und Auszug (`cardExcerpt`)
 - `js/home.js` (380): Startseite: Liste, Woche, Monat, Jahreslinie (`updateYearLine`, `yMonthShow`, `yMonthLink`)
 - `js/calendar.js` (279): Kalender und Jahresansicht
@@ -225,3 +225,10 @@ Stand: 2026-11-28 (premium-5: Zeilennummern unten verschieben sich um einige Zei
 - save.js: Zählwerk über mehrere Tage `dnSeq`/`dnStrip`/`dnStripEnd`/`dnStripShown`, `DN_EZ`, `dnDur`; `deskPick` setzt `SW.rd`/`SW.re` (Ring gleitet im selben Takt).
 - styles.css: `.ebody > div + div{margin-top:.6em}` fest, erste Zeile in der Textschrift, Platzhalter in der Textschrift; `.iq` Instrument Serif kursiv 28/36px; Mac `.entry .edate` sticky (top 104/120px, `grid-row:1 / span 4`); `#entry::before` = haftender Papierverlauf oben (64px); `.dstrip`, `.dg.hid`.
 - Tests: neu `t-schreiben.mjs`; angepasst `t-brief`, `t-feinschliff` (Vollbild = Schreibmaschine), `t-kopf` (kein Heute-Kasten), `t-licht` (Verlauf im Papierton erlaubt), `t-wechsel` (Streifen), `t-jahr` (Ende nur der Jahresebene).
+
+## feinschliff-7 (04.12.2026, v136)
+- gestures.js `typewriter`: `keep()` hält die Unterkante der Schreibzeile bei 70 % (`vr.height * 0.7`), `glide()` 380 ms `out3`.
+- styles.css „Kopf-Verlauf“: neben `--grad` die Tiefe `--dep` (radial, oben links, `--dpY` = Höhe der iPhone-Kopfzeile, `--dpH` feste Höhe) – jedes Stück (`#home > .hero:first-of-type`, `.stickytitle`, `.ylinew`, `.mwd`, `.weekwrap`, `.wkext`, `.herorest`) zeichnet denselben Verlauf um seinen Abstand verschoben; Mac: `--depM` auf `.hero.herorest::after` (eine Fläche über die ganze Karte) + Innenkante je Stück (`.cmorph` ohne Unterkante, `.cmext > i` trägt sie); `.calhero::after` mit Tiefe. Filmkorn (`icons/grain.png`, `::before`-Regeln, SW-Eintrag) entfernt.
+- styles.css am Ende „feinschliff-7 · Pfeile frei“: `.scpill:not(.wkpill)` ohne Kasten, `.scp-h` absolut links daneben (`right:100%`, Punkt `::after`); iPhone `.wkpill` Punkt statt Ring/Pfeil. Alte Mechanik (Abschnitt „S · Heute-Kapsel ohne clip-path“, `clip-path`/`--hw` am Mac) entfernt. JS unverändert (`side.js` setzt weiter `.on`, `dir-l/dir-r`).
+- styles.css: Blattkante `.view:not(#home)` (Mac) fein, Nacht neu, 1×-Bildschirme 1px (`@media (resolution < 2dppx)` am Ende).
+- Tests: `t-schreiben` (70 %, 600 px), `t-feinschliff` (Vollbild 70 %), `t-kopf` (kein Korn, Tiefe stetig, Pfeile fest, „Heute“ bei 960 px), `t-licht` (Korn-Test entfernt).
