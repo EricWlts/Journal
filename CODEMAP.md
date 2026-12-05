@@ -1,6 +1,6 @@
 # CODEMAP
 
-Stand: 2026-12-05 (v143). Bewusst ohne Zeilennummern – sie waren nach jeder Änderung falsch. Stellen mit `grep -n "name" js/*.js styles.css index.html` suchen. Skript-Reihenfolge: `<script src>` in index.html: core, home, calendar, side, entry, save, nav, ui, gestures, io, sync, start, intro.
+Stand: 2026-12-05 (v144). Seit lesbar-14 ist JavaScript mit Prettier gesetzt (eine Anweisung je Zeile) – Funktionsnamen wie bisher per `grep -n`. Bewusst ohne Zeilennummern – sie waren nach jeder Änderung falsch. Stellen mit `grep -n "name" js/*.js styles.css index.html` suchen. Skript-Reihenfolge: `<script src>` in index.html: core, home, calendar, side, entry, save, nav, ui, gestures, io, sync, start, intro.
 
 ## Dateien
 - `index.html`: HTML-Gerüst, Ansichten (Start, Eintrag, Einstellungen), Kopf-Skript `lightStage`, Skript-Einbindung
@@ -270,3 +270,7 @@ Stand: 2026-12-05 (v143). Bewusst ohne Zeilennummern – sie waren nach jeder Ä
 - `start.js`: Service Worker auch auf 127.0.0.1, wenn `localStorage['journal.swtest'] === '1'` (nur `tests/t-update.mjs`).
 - Tests: `tests/t-update.mjs` (eigener Server mit umschaltbarem Ordner, Fassung N → N+1, v120 → heute); glitch.mjs Ablauf „Heute-Karte öffnen und schließen“ mit zweitem Zurück.
 - Bekannt, offen: überzählige `}` in styles.css vor „iPhone: Gedrückt halten (Vorschau + Menü)“ – der Block darunter gilt in keinem Browser.
+
+## lesbar-14 (05.12.2026, v144)
+- `.prettierrc.json`, `.prettierignore`, `.git-blame-ignore-revs`; Befehl in `tests/README.md` („Setzen“), Prüfung in `tests/t-version.mjs`.
+- `// prettier-ignore`: core.js (`MONTHS`, `MSHORT`, `WD`, `WDLONG`), intro.js (`E`), nav.js (`SQC`), calendar.js (`mv` in den Jahres-Keyframes).

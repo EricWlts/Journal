@@ -24,3 +24,11 @@ Feste Farben prüfen: fünftes Argument `{ light: 'tag' }` (oder `'nacht'`) – 
 - Eigenständig: 6 Ansichten (Woche, Monat, Blatt, Jahr, Einstellungen am iPhone; Mac-Hauptansicht) × hell/Nacht = 12 Bilder, feste Uhr (28.11.2026 15:00 Berlin), feste Testdaten, reduzierte Bewegung, Faktor 2, Schreibmarke/Rail/Hinweis ausgeblendet.
 - `node tests/shots.mjs --update` schreibt die Referenzen nach `tests/shots/<name>.png` neu; ohne `--update` wird pixelweise verglichen (Toleranz 8 je Kanal, Schwelle 0,2 % abweichende Pixel). Bei Abweichung entsteht `tests/shots/diff-<name>.png` (rot = anders), Exit 1.
 - WebKit hat eigene Referenzen unter `tests/shots/webkit/` – auf dem Mac erzeugen: `BROWSER=webkit node tests/shots.mjs --update`. Referenzen aus Chrome und WebKit nie mischen.
+
+## Setzen (lesbar-14)
+- JavaScript einheitlich setzen: `npx --yes prettier@3.8.1 --write "js/*.js" sw.js "tests/*.mjs"` (Einstellungen in `.prettierrc.json`, ausgenommen: `.prettierignore`). Kein `package.json`, kein Build-Schritt – die App bleibt ohne Abhängigkeiten.
+- Prüfen: `npx --yes prettier@3.8.1 --check "js/*.js" sw.js`; `tests/t-version.mjs` macht das mit (ohne Netz mit einem installierten Prettier 3.8.1, sonst übersprungen).
+- Tabellen, Kurven und Keyframe-Listen, die als Block besser lesbar sind: `// prettier-ignore` davor. Zeilenkommentare über die Anweisung, nicht dahinter (in `sw.js` nie hinter Code).
+- `styles.css` ist noch nicht gesetzt: eine überzählige `}` vor „iPhone: Gedrückt halten“ lässt Prettier abbrechen (und die Browser den Block danach verwerfen) – erst nach Erics Entscheidung (siehe VERLAUF, prüflauf-13).
+- `git blame` ohne die Formatierungs-Commits: `git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+

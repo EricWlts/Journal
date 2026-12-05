@@ -1,0 +1,5 @@
+# Reine Formatierungs-Commits (lesbar-14): git blame überspringt sie.
+# Einrichten: git config blame.ignoreRevsFile .git-blame-ignore-revs
+# Setzen B: JavaScript mit Prettier 3.8.1
+566a6e3f6cda9c1b76ea5266e22bc24fc50031dd
+# Setzen C (CSS) entfiel: styles.css hat eine überzählige }, Prettier verweigert die Datei.

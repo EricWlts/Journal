@@ -16,6 +16,7 @@ Diese Datei enthält nur, was heute gilt. Alles Weitere bei Bedarf nachschlagen,
 - Vor dem Push grün: `node tests/run.mjs` (rund 12 Minuten; schneller in zwei Fenstern mit `SHARD=1/2` und `SHARD=2/2`), dazu `node tests/shots.mjs` (Bildvergleiche) und bei Bewegungen `node tests/strom.mjs`. Schnellprobe: `node tests/run.mjs --core`. Mehr in `tests/README.md`.
 - Kein Framework, kein Build-Schritt: klassische Skripte mit geteilten Globalen, Reihenfolge wie im `<script src>`-Block. Umstieg auf React (Vaul, NumberFlow, cmdk, Sonner) ist besprochen, aber vertagt.
 - Eric möchte Premium-Feinschliff: kleine Abstände und Ausrichtungen sind ihm wichtig. Erst Prototypen, dann umsetzen. Nach jeder Änderung kurz zusammenfassen, was sich ändert.
+- JavaScript vor dem Commit setzen: `npx --yes prettier@3.8.1 --write "js/*.js" sw.js "tests/*.mjs"` (`t-version.mjs` prüft es; Tabellen mit `// prettier-ignore`, Kommentare über die Anweisung).
 - Neue Runde: einen Punkt in `VERLAUF.md` anhängen. Hierher nur, was als Regel für alle künftigen Änderungen gilt.
 
 ## Dateien
@@ -66,5 +67,5 @@ Mond, Mondzeile, Sonnenzeiten, Ort und Wetter (kein Standort-Dienst, keine Anfra
 - Eröffnung: Erics Rückmeldung zur Fassung „Jetzt, optimiert“ steht aus (Prototyp siehe Projekt-Dokumente).
 - Daten und Verlässlichkeit (mit Eric besprochen): Verschlüsselung vor dem Hochladen, automatische Sicherung, App-Sperre.
 - ⌘K-Befehlsmenü. (Fokusrahmen und VoiceOver-Beschriftungen seit zugang-12 geprüft, `tests/t-zugang.mjs`.)
-- Code lesbarer setzen: viele Funktionen stehen in einer einzigen, sehr langen Zeile.
+- `styles.css` setzen: geht erst, wenn die überzählige `}` vor „iPhone: Gedrückt halten“ entschieden ist (Block gilt heute in keinem Browser, siehe VERLAUF prüflauf-13).
 - Echtes Safari lässt sich in der Cloud-Umgebung nicht prüfen (WebKit lädt dort nicht); Eric testet auf iPhone und Mac.

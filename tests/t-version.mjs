@@ -1,6 +1,7 @@
 // Versionen passen zusammen: index.html lädt styles.css und js/*.js mit ?v=NN, und NN ist die Nummer aus sw.js (VERSION).
 // So kann nie eine alte Seite mit neuen Stilen/Skripten zusammenkommen (GitHub Pages hält Dateien bis zu 10 Minuten im Zwischenspeicher).
 import fs from 'node:fs';
+import { spawnSync } from 'node:child_process';
 export default (test, h) => {
   const { ok } = h;
   test(
@@ -55,6 +56,45 @@ export default (test, h) => {
       } finally {
         await env.ctx.close();
       }
+    },
+    ['Mac']
+  );
+
+  // lesbar-14: js/*.js und sw.js sind mit Prettier gesetzt (Befehl in tests/README.md, Abschnitt „Setzen“).
+  // Prettier in fester Version über npx; ohne Netz ein installiertes Prettier derselben Version; sonst übersprungen, nicht rot.
+  test(
+    'Version: js/*.js und sw.js im einheitlichen Satz (prettier --check)',
+    async () => {
+      const root = new URL('..', import.meta.url).pathname,
+        P = '3.8.1';
+      const files = [
+        'sw.js',
+        ...fs
+          .readdirSync(root + 'js')
+          .filter((f) => f.endsWith('.js'))
+          .map((f) => 'js/' + f)
+      ];
+      const run = (cmd, args) => spawnSync(cmd, args, { cwd: root, encoding: 'utf8', timeout: 60000 });
+      let cmd = null;
+      const viaNpx = run('npx', ['--yes', 'prettier@' + P, '--version']);
+      if (viaNpx.status === 0 && viaNpx.stdout.trim() === P) cmd = ['npx', ['--yes', 'prettier@' + P]];
+      else {
+        const local = run('prettier', ['--version']);
+        if (local.status === 0 && local.stdout.trim() === P) cmd = ['prettier', []];
+      }
+      if (!cmd) {
+        console.log('    (übersprungen: Prettier ' + P + ' nicht erreichbar)');
+        return;
+      }
+      const r = run(cmd[0], [...cmd[1], '--check', ...files]);
+      ok(
+        r.status === 0,
+        'nicht gesetzt: ' +
+          (r.stdout + r.stderr)
+            .split('\n')
+            .filter((l) => /warn/.test(l))
+            .join(' ')
+      );
     },
     ['Mac']
   );
