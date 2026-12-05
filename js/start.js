@@ -2,37 +2,109 @@
 'use strict';
 /* ---------- start ---------- */
 (async function start() {
-  try { await DB.open(); splitEntries(await DB.all('entries')); } catch (e) { logErr(e); toast('Speicher nicht verfügbar'); }
+  try {
+    await DB.open();
+    splitEntries(await DB.all('entries'));
+  } catch (e) {
+    logErr(e);
+    toast('Speicher nicht verfügbar');
+  }
   /* N · verwaiste Einstellungen aufräumen: Übergangsart, alte Sonnenzeiten, Schalter „Heute vor einem Jahr“, Wahl „Hell“ */
-  try { localStorage.removeItem('journal.fx'); localStorage.removeItem('journal.sunday');
-    const w = JSON.parse(localStorage.getItem('journal.write') || 'null'); if (w && 'mem' in w) { delete w.mem; localStorage.setItem('journal.write', JSON.stringify(w)); }
-    if (localStorage.getItem('journal.light') === 'hell') localStorage.setItem('journal.light', 'tag'); } catch (e) {}
-  reindex(); await restoreDraft().catch(() => {});
-  setTimeout(() => { for (const e of S.entries.slice()) if (e.id && !hasContent(e) && e !== S.cur && !isSaving(e)) trashEmpty(e).catch(logErr); }, 4000); // alte, leere Einträge (z. B. vom anderen Gerät) still aufräumen
-  const t = today(); S.side.y = t.getFullYear(); S.side.m = t.getMonth();
+  try {
+    localStorage.removeItem('journal.fx');
+    localStorage.removeItem('journal.sunday');
+    const w = JSON.parse(localStorage.getItem('journal.write') || 'null');
+    if (w && 'mem' in w) {
+      delete w.mem;
+      localStorage.setItem('journal.write', JSON.stringify(w));
+    }
+    if (localStorage.getItem('journal.light') === 'hell') localStorage.setItem('journal.light', 'tag');
+  } catch (e) {}
+  reindex();
+  await restoreDraft().catch(() => {});
+  setTimeout(() => {
+    for (const e of S.entries.slice())
+      if (e.id && !hasContent(e) && e !== S.cur && !isSaving(e)) trashEmpty(e).catch(logErr);
+  }, 4000); // alte, leere Einträge (z. B. vom anderen Gerät) still aufräumen
+  const t = today();
+  S.side.y = t.getFullYear();
+  S.side.m = t.getMonth();
   renderHome();
-  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { renderWeek(); renderSide(); });
-  Sync.load(); syncHint(); purgeTrash().catch(() => {}); Sync.soon(400);
-  setInterval(() => { if (!document.hidden) Sync.run(); }, 30000);
+  if (document.fonts && document.fonts.ready)
+    document.fonts.ready.then(() => {
+      renderWeek();
+      renderSide();
+    });
+  Sync.load();
+  syncHint();
+  purgeTrash().catch(() => {});
+  Sync.soon(400);
+  setInterval(() => {
+    if (!document.hidden) Sync.run();
+  }, 30000);
   /* Offline: einmal ein ruhiger Satz, dass nichts verloren geht; zurück online wird still abgeglichen (kurzer
      Hinweis nur, wenn vorher einer kam) */
   let offTold = false;
-  window.addEventListener('offline', () => { syncHint(); if (Sync.on() && !offTold) { offTold = true; toast('Offline – deine Einträge bleiben sicher hier und werden abgeglichen, sobald wieder eine Verbindung besteht.', { ms: 5200 }); } });
-  window.addEventListener('online', () => { Sync.soon(300); syncHint(); if (offTold) { offTold = false; toast('Wieder online – wird abgeglichen', { ms: 2400 }); } });
+  window.addEventListener('offline', () => {
+    syncHint();
+    if (Sync.on() && !offTold) {
+      offTold = true;
+      toast(
+        'Offline – deine Einträge bleiben sicher hier und werden abgeglichen, sobald wieder eine Verbindung besteht.',
+        { ms: 5200 }
+      );
+    }
+  });
+  window.addEventListener('online', () => {
+    Sync.soon(300);
+    syncHint();
+    if (offTold) {
+      offTold = false;
+      toast('Wieder online – wird abgeglichen', { ms: 2400 });
+    }
+  });
   // schon beim Öffnen offline
   if (!navigator.onLine && Sync.on()) setTimeout(() => window.dispatchEvent(new Event('offline')), 1200);
-  setInterval(syncHint, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) syncHint(); });
-  if (isDesktop()) { S.stack = ['home', 'entry']; openEntry((S.byDate.get(keyOf(t)) || [])[0] || draftFor(keyOf(t))); }
+  setInterval(syncHint, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) syncHint();
+  });
+  if (isDesktop()) {
+    S.stack = ['home', 'entry'];
+    openEntry((S.byDate.get(keyOf(t)) || [])[0] || draftFor(keyOf(t)));
+  }
   applyStack();
   // schreiben-6: nach dem Öffnen steht die Schreibmarke schon im Blatt von heute
-  if (isDesktop()) { const f = () => setTimeout(typeHere, 60); let iw = false; try { iw = Intro.on && !Intro.done; } catch (x) {} if (iw) document.addEventListener('introdone', f, { once: true }); else f(); }
-  const ready = () => setTimeout(() => { S.ready = true; }, 300); if (document.fonts && document.fonts.ready) document.fonts.ready.then(ready, ready); else ready(); // ab jetzt dürfen Höhen gleiten (S.calMorph)
+  if (isDesktop()) {
+    const f = () => setTimeout(typeHere, 60);
+    let iw = false;
+    try {
+      iw = Intro.on && !Intro.done;
+    } catch (x) {}
+    if (iw) document.addEventListener('introdone', f, { once: true });
+    else f();
+  }
+  const ready = () =>
+    setTimeout(() => {
+      S.ready = true;
+    }, 300);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ready, ready);
+  else ready(); // ab jetzt dürfen Höhen gleiten (S.calMorph)
   matchMedia('(min-width: 960px)').addEventListener('change', () => {
-    if (isDesktop() && S.stack[1] !== 'entry') { S.stack.splice(1, 0, 'entry'); if (!S.cur) openEntry(draftFor(keyOf(today()))); }
-    applyStack(); renderHome();
+    if (isDesktop() && S.stack[1] !== 'entry') {
+      S.stack.splice(1, 0, 'entry');
+      if (!S.cur) openEntry(draftFor(keyOf(today())));
+    }
+    applyStack();
+    renderHome();
   });
-  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-  let swTest = false; try { swTest = location.hostname === '127.0.0.1' && localStorage.getItem('journal.swtest') === '1'; } catch (e) {} // nur für tests/t-update.mjs (lokaler Testserver ohne https)
+  try {
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist();
+  } catch (e) {}
+  let swTest = false;
+  try {
+    swTest = location.hostname === '127.0.0.1' && localStorage.getItem('journal.swtest') === '1';
+  } catch (e) {} // nur für tests/t-update.mjs (lokaler Testserver ohne https)
   if ('serviceWorker' in navigator && (location.protocol === 'https:' || swTest)) {
     const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').catch(() => {});
@@ -40,13 +112,33 @@
     // Beim nächsten Öffnen kommt sie ohnehin; das hier ist für ein Fenster, das tagelang offen bleibt.
     let swapWaits = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (!hadController || swapWaits) return; swapWaits = true;
+      if (!hadController || swapWaits) return;
+      swapWaits = true;
       // erst sichern, dann neu laden
-      const swap = () => { if (document.hidden) saveCur().finally(() => location.reload()); };
-      document.addEventListener('visibilitychange', swap); swap();
+      const swap = () => {
+        if (document.hidden) saveCur().finally(() => location.reload());
+      };
+      document.addEventListener('visibilitychange', swap);
+      swap();
     });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {}); });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden)
+        navigator.serviceWorker
+          .getRegistration()
+          .then((r) => r && r.update())
+          .catch(() => {});
+    });
   }
-  let lastDay = keyOf(today()); setInterval(() => { const k = keyOf(today()); if (k !== lastDay) { lastDay = k; S.homeDirty = true; renderHome(); updateYearLine(); } }, 60000); // today() wechselt um 4 Uhr
-  updateYearLine(); setInterval(updateYearLine, 5 * 60 * 1000);
+  let lastDay = keyOf(today());
+  setInterval(() => {
+    const k = keyOf(today());
+    if (k !== lastDay) {
+      lastDay = k;
+      S.homeDirty = true;
+      renderHome();
+      updateYearLine();
+    }
+  }, 60000); // today() wechselt um 4 Uhr
+  updateYearLine();
+  setInterval(updateYearLine, 5 * 60 * 1000);
 })();
