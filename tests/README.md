@@ -13,6 +13,13 @@ Feste Farben prüfen: fünftes Argument `{ light: 'tag' }` (oder `'nacht'`) – 
 - Tests, die Chrome-DevTools-Protokoll brauchen (Touch-Wischen per `Input.dispatchTouchEvent`, Drosselung, Tracing), tragen `cdp: true` (oder `cdp: ['iPhone']`) in den Optionen und werden unter WebKit als „übersprungen (CDP)“ gezählt, nicht rot. `perf.mjs` ist nur für Chrome.
 - `node tests/run.mjs --core` führt nur Tests mit `core: true` aus (öffnen, neuer Eintrag, tippen + speichern, schließen, löschen, Suche, Nachtmodus/Einstellungen, Löschen + Rückgängig, alle Umbruch-Tests). Kombinierbar mit Namensfilter und `BROWSER=webkit`.
 
+- Stand 05.12.2026 (prüflauf-13): In der Cloud-Umgebung lässt sich WebKit nicht laden (`npx playwright install webkit` → „Failed to download WebKit“). Dort ist nichts in Safari geprüft; echte Safari-Läufe nur auf dem Mac.
+
+## Update-Weg des Service Workers (`tests/t-update.mjs`)
+- Eigener kleiner Server mit umschaltbarem Ordner: erst Fassung N, dann N+1 (andere `VERSION`, andere `?v=`). Geprüft: neuer Service Worker übernimmt, alter Zwischenspeicher weg, kein Neuladen solange sichtbar, Neuladen beim Wechsel in den Hintergrund (`document.hidden` wird vorgegeben), ungesicherter Entwurf bleibt, ohne Netz Start aus dem Zwischenspeicher.
+- Zweiter Test: von v120 (Stand aus der Git-Geschichte, `git archive`) auf die heutige Fassung – so wie Erics Geräte (v121–v138 war sw.js nicht lesbar). Fehlt der Stand im flachen Klon, wird er übersprungen (`git fetch --depth=80 origin main`).
+- Die App meldet ihren Service Worker sonst nur unter https an; `localStorage['journal.swtest'] = '1'` schaltet das für 127.0.0.1 frei (js/start.js).
+
 ## Bildvergleiche (`tests/shots.mjs`)
 - Eigenständig: 6 Ansichten (Woche, Monat, Blatt, Jahr, Einstellungen am iPhone; Mac-Hauptansicht) × hell/Nacht = 12 Bilder, feste Uhr (28.11.2026 15:00 Berlin), feste Testdaten, reduzierte Bewegung, Faktor 2, Schreibmarke/Rail/Hinweis ausgeblendet.
 - `node tests/shots.mjs --update` schreibt die Referenzen nach `tests/shots/<name>.png` neu; ohne `--update` wird pixelweise verglichen (Toleranz 8 je Kanal, Schwelle 0,2 % abweichende Pixel). Bei Abweichung entsteht `tests/shots/diff-<name>.png` (rot = anders), Exit 1.

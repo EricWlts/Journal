@@ -3,6 +3,13 @@
 /* ---------- navigation ---------- */
 const VIEWS = ['home', 'entry', 'settings'];
 function minStack() { return isDesktop() ? 2 : 1; }
+/* zugang-12: verdeckte Ansicht (.is-under, schon aria-hidden) ist für Tab aus – erst, wenn jemand die Tastatur benutzt (S.kbdUsed, erste Tab-Taste):
+   inert lässt den Browser die ganze Ansicht neu stilen (iPhone: ~100 ms im ersten Bild von Einstellungen auf/zu) – Finger und Maus zahlen das nicht.
+   Nicht .is-off: das schließende Blatt bleibt antippbar (Umkehr mitten im Schließen). */
+function viewInert() {
+  if (!S.kbdUsed) return; const top = S.stack[S.stack.length - 1];
+  for (const v of VIEWS) { const el = $(v), on = S.stack.includes(v) && v !== top && !(v === 'home' && isDesktop()); if (el.inert !== on) el.inert = on; }
+}
 function applyStack() {
   const top = S.stack[S.stack.length - 1], was = applyStack.top; applyStack.top = top;
   if (top !== 'entry' && SF.on && !SF.closing) sfReset();
@@ -14,8 +21,8 @@ function applyStack() {
     else if (i >= 0) el.classList.add('is-under');
     else el.classList.add('is-off');
     el.setAttribute('aria-hidden', v === top || (v === 'home' && isDesktop()) ? 'false' : 'true');
-    el.inert = i >= 0 && v !== top && !(v === 'home' && isDesktop()); // zugang-12: verdeckte Ansicht ist für Tab und VoiceOver aus (nicht .is-off: das schließende Blatt bleibt antippbar)
   }
+  viewInert();
   $('home').classList.toggle('set-open', top === 'settings');
   const under = S.stack[S.stack.length - 2]; // iPhone: unter dem Eintrag liegt die vorige Ansicht als zurückgetretenes Blatt
   for (const v of VIEWS) $(v).classList.toggle('under-sheet', !isDesktop() && top === 'entry' && v === under);

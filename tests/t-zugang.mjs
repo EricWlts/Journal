@@ -31,7 +31,8 @@ export default (test, h) => {
   const active = (page) => page.evaluate(() => { const a = document.activeElement; return a ? { tag: a.tagName, id: a.id, act: a.dataset.act || '', key: a.dataset.key || '', rid: a.dataset.id || '', cls: typeof a.className === 'string' ? a.className : '', label: a.getAttribute('aria-label') || '' } : null; });
   async function tabTo(page, fn, max = 45, arg) { for (let i = 0; i < max; i++) { await page.keyboard.press('Tab'); if (await page.evaluate(fn, arg)) return true; } return false; }
   const top = (page) => page.evaluate(() => S.stack[S.stack.length - 1]);
-  async function start(page) { await seed(page, SEED); await page.evaluate(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }); await settle(page, 400); }
+  // Tastatur in Gebrauch (erste Tab-Taste): erst dann werden verdeckte Ansichten inert (viewInert, nav.js)
+  async function start(page) { await seed(page, SEED); await page.keyboard.press('Tab'); await page.evaluate(() => { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }); await settle(page, 400); }
 
   test('Zugang: Namen und aria-hidden in allen Ansichten', async ({ page, device }) => {
     await start(page);
@@ -69,6 +70,16 @@ export default (test, h) => {
     // Lösch-Bestätigung
     await page.evaluate(() => askDelete('zalt')); await settle(page, 500); await audit(page, 'Bestätigung'); await page.evaluate(() => closeConfirm());
   }, ['iPhone', 'Mac'], null, { light: 'tag' });
+
+  test('Zugang: ohne Tastatur kein inert (Finger und Maus zahlen keinen Stil-Neuaufbau)', async ({ page }) => {
+    await seed(page, SEED);
+    await page.evaluate(() => go('settings')); await settle(page, 900);
+    ok(await page.evaluate(() => !$('home').inert && !$('entry').inert && $('home').getAttribute('aria-hidden') === 'true'), 'inert ohne Tastatur gesetzt');
+    await page.keyboard.press('Tab');
+    ok(await page.evaluate(() => $('home').inert), 'nach der ersten Tab-Taste nicht inert');
+    await page.evaluate(() => back()); await settle(page, 900);
+    ok(await page.evaluate(() => !$('home').inert), 'oben liegende Ansicht inert');
+  }, ['iPhone'], null, { light: 'tag' });
 
   test('Zugang: mit Tab und Pfeilen einen Eintrag öffnen und schließen', async ({ page, device }) => {
     await start(page);

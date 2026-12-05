@@ -299,3 +299,65 @@ Ursache vorher: im Klick `cloneNode` der ganzen Jahresebene als Geist, `renderSi
 | Jahr blättern (Übersicht) | Mac | vor | 861 / 1126 | 248 / 338 | 233 | 183 | 0 / 0 / 0 | 34 / 5 / 31,8 |
 
 Nachher: Nachbarjahr liegt fertig bereit (Mac: Nachbarfeld der Spur, iPhone: `.ynb` neben `#yearlay`), die alte Ebene ist selbst der Geist, Welle je Gruppe (Monate 12 `.ymg`, Übersicht 60 `.ywb`) mit gleicher Endzeit, Reihenfolge aus `yearGeo`. Was bleibt: die Hauptfaden-Bilder während der Welle kosten bei 6× ~50–100 ms (Titel-Wischblende per mask-position + Layerize der Jahresansicht, auch ohne Blättern ~2/3 davon) – die Welle selbst läuft im Kompositor (~33 ms längste Lücke). Nach der Welle baut ein Schritt das nächste Nachbarjahr (bei 6× ~200–450 ms, außerhalb der Bewegung).
+
+## prüflauf-13 (05.12.2026, v143) – nach dem Aufräumen (v139/v140), abgleich-11 und zugang-12
+
+`node tests/perf.mjs`, 4× gedrosselt, je 3 Wiederholungen, schlechtester Wert. Verglichen wurde nicht nur mit den Tabellen oben (andere Stände, viele Abläufe seit B1–B5 neu), sondern Ablauf für Ablauf mit v140 auf derselben Maschine (`git worktree`, `node tests/perf.mjs "<Ablauf>"` in beiden Ordnern).
+- Gefunden und behoben: zugang-12 setzte `inert` auf die verdeckte Startseite – Chrome stylt dann die ganze Ansicht neu. iPhone Einstellungen auf 68 → 165 ms, zu 45 → 187 ms im ersten Bild. Jetzt erst ab der ersten Tab-Taste (`viewInert`, nav.js): wieder 64 / 45 ms (v140: 68–108 / 45–65 ms). Test: `t-zugang.mjs` „ohne Tastatur kein inert“.
+- Sonst gegen v140 im Rauschen (±30 %, Wiederholung): Eintrag öffnen/schließen iPhone 228 / 183 ms (v140 227 / 186), Jahresübersicht Mac Tab Jahr 371–378 ms (v140 369–412), iPhone Jahr zu 418 ms (v140 441).
+- Gegenüber „NACHHER (P)“ vom 30.11. deutlich langsamer: iPhone Jahr zu (1. Bild ≈ 0,4–0,8 s statt 0,19 s) und Eintrag öffnen (Stil nach dem ersten Bild). Beides ist schon in v140 so – Ursache sind die abgenommenen Abläufe B5 (Welle) und B4 (Folge), nicht die Änderungen von heute; die Bewegung selbst läuft im Kompositor (strom.mjs 59/59).
+
+| Ablauf | Gerät | Richtung | Layout (L) / Stil (S) nach 1. Bild | längstes Bild ms | Bilder > 16,7 ms | Main-Aufgaben > 16 ms / längste ms | 1. Bild ms (Handler / Stil / Layout) | CPU Hauptfaden ms, Median (1. Bild / ganzer Ablauf) |
+|---|---|---|---|---|---|---|---|---|
+| Leerlauf (Vergleich, nichts passiert) | Mac | ruhig | 0 / 48 | 16,8 | 0 | 0 / 4,1 | 8,4 (0 / 0,1 / 0) | 3,5 / 65,5 |
+| Leerlauf (Vergleich, nichts passiert) | Mac | ruhig | 0 / 48 | 16,8 | 0 | 0 / 2,8 | 3,3 (0 / 0,6 / 0) | 2 / 55 |
+| Leerlauf (Vergleich, nichts passiert) | iPhone | ruhig | 0 / 0 | 16,8 | 0 | 0 / 8 | 12,2 (0,1 / 0 / 0) | 1 / 36,2 |
+| Leerlauf (Vergleich, nichts passiert) | iPhone | ruhig | 0 / 0 | 16,8 | 0 | 0 / 5 | 15,1 (0 / 0 / 0) | 0,2 / 30,9 |
+| Eintrag öffnen / schließen | iPhone | öffnen | 4 / 134 | 16,8 | 0 | 2 / 35,2 | 207,4 (171,2 / 58,7 / 62,2) | 33,6 / 718,1 |
+| Eintrag öffnen / schließen | iPhone | schließen | 3 / 40 | 16,8 | 0 | 2 / 21,3 | 77,7 (51,1 / 24,9 / 9,9) | 23 / 338,4 |
+| Eintrag öffnen / schließen | Mac | Klick in Liste | 22 / 75 | 33,4 | 3 | 3 / 35,3 | 50,2 (27,9 / 8,1 / 4,3) | 14,5 / 402,6 |
+| Eintrag öffnen / schließen | Mac | Klick zurück | 22 / 75 | 50 | 2 | 3 / 47,6 | 32,5 (16,1 / 7,3 / 4,1) | 12,4 / 475,6 |
+| Eintrag wechseln (Fläche, Ring, Zählwerk) | Mac | älter (Karte) | 4 / 66 | 16,8 | 0 | 2 / 17,9 | 30,6 (16 / 6,5 / 3,1) | 11,5 / 262,9 |
+| Eintrag wechseln (Fläche, Ring, Zählwerk) | Mac | neuer (Karte) | 4 / 67 | 16,8 | 0 | 0 / 13,1 | 27,8 (15,8 / 5,9 / 3,3) | 10,6 / 226,3 |
+| Monat ausfahren / einfahren | iPhone | ausfahren | 3 / 35 | 49,9 | 2 | 4 / 54,2 | 68 (43 / 24,6 / 5,3) | 21,9 / 433,5 |
+| Monat ausfahren / einfahren | iPhone | einfahren | 4 / 37 | 66,6 | 2 | 3 / 72,8 | 38,4 (8,6 / 8,3 / 2,3) | 21,3 / 444,9 |
+| Kalender ein / aus (Titel) | Mac | einfahren | 3 / 45 | 16,8 | 0 | 0 / 15,7 | 46,8 (25,6 / 15,3 / 3,1) | 17,5 / 198,6 |
+| Kalender ein / aus (Titel) | Mac | ausfahren | 3 / 45 | 16,8 | 0 | 2 / 24,3 | 40,5 (27,1 / 8,6 / 7,1) | 11 / 222,5 |
+| Monat wechseln | iPhone | vor | 16 / 51 | 133,4 | 5 | 13 / 114,4 | 72,4 (29,1 / 26,2 / 10,8) | 38,1 / 671 |
+| Monat wechseln | iPhone | zurück | 16 / 59 | 83,4 | 3 | 10 / 83,1 | 64,3 (23,9 / 19,1 / 12,8) | 32,5 / 722,7 |
+| Monat wechseln | Mac | zurück | 13 / 56 | 33,3 | 1 | 5 / 21,3 | 87,9 (51,5 / 20 / 17,2) | 33,6 / 461,8 |
+| Monat wechseln | Mac | vor | 12 / 57 | 16,8 | 0 | 2 / 25,1 | 79,2 (46,7 / 18,6 / 16,4) | 31,3 / 461,7 |
+| Jahresübersicht auf / zu | iPhone | auf | 28 / 55 | 116,8 | 22 | 40 / 113,6 | 259,9 (213,5 / 155,5 / 25,1) | 44,1 / 1286,1 |
+| Jahresübersicht auf / zu | iPhone | zu | 11 / 31 | 250 | 16 | 24 / 251,4 | 402,5 (361,1 / 324,3 / 22,5) | 51,2 / 1228,7 |
+| Jahresübersicht auf / zu | Mac | Tab Jahr | 14 / 66 | 33,4 | 3 | 12 / 149,2 | 377,5 (324,5 / 247,3 / 57) | 51,4 / 763,4 |
+| Jahresübersicht auf / zu | Mac | Tab Monat | 6 / 64 | 66,6 | 3 | 7 / 72,7 | 283,4 (217,1 / 130,4 / 51,5) | 55 / 487,4 |
+| Jahr Monate ⇄ Übersicht | iPhone | Übersicht | 1 / 12 | 133,4 | 12 | 14 / 142 | 276,7 (28,7 / 51,1 / 30,4) | 205,2 / 900,8 |
+| Jahr Monate ⇄ Übersicht | iPhone | Monate | 1 / 8 | 183,3 | 8 | 11 / 150,1 | 373,1 (18,9 / 91,5 / 44,8) | 264,8 / 969,6 |
+| Jahr Monate ⇄ Übersicht | Mac | Übersicht | 1 / 11 | 166,6 | 9 | 12 / 163,7 | 241,9 (21,3 / 42,4 / 27,7) | 215,2 / 951,9 |
+| Jahr Monate ⇄ Übersicht | Mac | Monate | 0 / 12 | 233,3 | 11 | 12 / 204,3 | 215,8 (15,9 / 40,1 / 5,6) | 172,3 / 923,5 |
+| Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf) | iPhone | Übersicht | 2 / 13 | 133,4 | 13 | 14 / 229,8 | 175,6 (21 / 42,1 / 0) | 138,3 / 970,8 |
+| Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf) | iPhone | Monate | 1 / 10 | 133,4 | 10 | 12 / 245,8 | 156,5 (16,2 / 29,8 / 3,4) | 124,3 / 978,9 |
+| Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf) | Mac | Übersicht | 1 / 10 | 133,3 | 8 | 10 / 130,9 | 221,8 (22,8 / 56,4 / 0) | 150,2 / 848,6 |
+| Jahr Monate ⇄ Übersicht (Finger/Zeiger vorher auf dem Knopf) | Mac | Monate | 0 / 13 | 200 | 11 | 13 / 196,6 | 205,4 (24,9 / 43,5 / 7) | 170 / 855,2 |
+| Jahr blättern (Monate) | iPhone | zurück | 9 / 43 | 116,6 | 9 | 28 / 151,6 | 124,2 (31,1 / 11 / 13,8) | 84,9 / 939,6 |
+| Jahr blättern (Monate) | iPhone | vor | 10 / 40 | 116,7 | 10 | 28 / 145,9 | 118,2 (31,6 / 14,5 / 13,8) | 86,1 / 931,8 |
+| Jahr blättern (Übersicht) | iPhone | zurück | 8 / 23 | 133,4 | 19 | 21 / 197,7 | 171,9 (40 / 19,4 / 22,7) | 116,5 / 980 |
+| Jahr blättern (Übersicht) | iPhone | vor | 8 / 25 | 116,6 | 17 | 22 / 139,3 | 164,1 (37,7 / 17,8 / 22,9) | 110,4 / 944,2 |
+| Jahr blättern (Monate) | Mac | zurück | 11 / 52 | 133,3 | 7 | 18 / 124,2 | 138,9 (55,6 / 16,4 / 16,6) | 80,4 / 951,4 |
+| Jahr blättern (Monate) | Mac | vor | 11 / 47 | 133,2 | 7 | 22 / 147,4 | 142,8 (44,5 / 12,2 / 16,7) | 82,7 / 911 |
+| Jahr blättern (Übersicht) | Mac | zurück | 11 / 30 | 133,4 | 17 | 23 / 223,5 | 175,2 (72,5 / 17 / 33,1) | 109,3 / 1005,4 |
+| Jahr blättern (Übersicht) | Mac | vor | 10 / 31 | 116,8 | 15 | 24 / 156,2 | 199,9 (77,4 / 34,3 / 31) | 117,5 / 980,6 |
+| Suche auf / zu | iPhone | auf | 7 / 45 | 16,8 | 0 | 6 / 22 | 56,9 (40,1 / 18,5 / 12,6) | 12,6 / 399,6 |
+| Suche auf / zu | iPhone | zu | 3 / 36 | 16,8 | 0 | 5 / 26,4 | 43,2 (31,2 / 10,1 / 7,4) | 11,3 / 300,2 |
+| Suche auf / zu | Mac | auf | 1 / 37 | 16,8 | 0 | 0 / 10,4 | 23,6 (13,6 / 7,2 / 1,4) | 7,2 / 221,1 |
+| Suche auf / zu | Mac | zu | 2 / 34 | 16,8 | 0 | 0 / 10,8 | 31,8 (22,5 / 7,2 / 5,2) | 8,4 / 188,4 |
+| Einstellungen auf / zu | iPhone | auf | 3 / 35 | 33,4 | 1 | 1 / 19,7 | 53,3 (25,5 / 9,6 / 8,4) | 24 / 158 |
+| Einstellungen auf / zu | iPhone | zu | 0 / 34 | 16,8 | 0 | 0 / 12 | 71,7 (18,5 / 11,7 / 2,5) | 30,3 / 146,7 |
+| Liste scrollen (Titel + Jahreslinie gekoppelt) | iPhone | runter | 35 / 77 | 50,1 | 6 | 17 / 40,3 | 18,1 (1,2 / 0 / 0) | 2,6 / 510,4 |
+| Liste scrollen (Titel + Jahreslinie gekoppelt) | iPhone | hoch | 19 / 99 | 16,8 | 0 | 8 / 24,2 | 17,4 (1,4 / 0 / 0) | 2,2 / 483,8 |
+| Gedrückt halten (Vorschau) | iPhone | halten | 5 / 9 | 66,7 | 2 | 2 / 55,5 | 14,5 (3,3 / 0 / 0) | 0,9 / 111,3 |
+| Gedrückt halten (Vorschau) | iPhone | schließen | 1 / 3 | 16,8 | 0 | 0 / 8,8 | 23,6 (7,4 / 1,9 / 1,4) | 9,4 / 64 |
+| Löschen-Wischen | iPhone | auf | 0 / 51 | 16,8 | 0 | 1 / 17,3 | 12,9 (4,9 / 0 / 0) | 2,4 / 258,4 |
+| Löschen-Wischen | iPhone | zu | 0 / 34 | 16,8 | 0 | 0 / 13,6 | 22,7 (1,8 / 5,2 / 0) | 11,1 / 118,3 |
+| Einstellungen auf / zu | Mac | auf | 8 / 63 | 33,4 | 5 | 6 / 21,4 | 43 (9 / 11,5 / 8,4) | 23,5 / 310 |
+| Einstellungen auf / zu | Mac | zu | 3 / 89 | 16,8 | 0 | 1 / 17,2 | 35 (2,2 / 11,9 / 2,5) | 22,2 / 320 |

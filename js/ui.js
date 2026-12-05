@@ -712,7 +712,7 @@ const pressClear = (el) => { if (el && el.getAnimations) el.getAnimations().forE
     return best;
   }
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Tab') { if (!e.metaKey && !e.ctrlKey && !e.altKey) sync(); return; }
+    if (e.key === 'Tab') { if (!e.metaKey && !e.ctrlKey && !e.altKey) { if (!S.kbdUsed) { S.kbdUsed = true; viewInert(); } sync(); } return; }
     if (!/^(Arrow(Up|Down|Left|Right)|Home|End)$/.test(e.key) || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || typing()) return;
     const t = document.activeElement; if (!t || t === document.body) return;
     for (const g of GROUPS) {

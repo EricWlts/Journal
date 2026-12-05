@@ -1,6 +1,6 @@
 # CODEMAP
 
-Stand: 2026-12-05 (v142). Bewusst ohne Zeilennummern – sie waren nach jeder Änderung falsch. Stellen mit `grep -n "name" js/*.js styles.css index.html` suchen. Skript-Reihenfolge: `<script src>` in index.html: core, home, calendar, side, entry, save, nav, ui, gestures, io, sync, start, intro.
+Stand: 2026-12-05 (v143). Bewusst ohne Zeilennummern – sie waren nach jeder Änderung falsch. Stellen mit `grep -n "name" js/*.js styles.css index.html` suchen. Skript-Reihenfolge: `<script src>` in index.html: core, home, calendar, side, entry, save, nav, ui, gestures, io, sync, start, intro.
 
 ## Dateien
 - `index.html`: HTML-Gerüst, Ansichten (Start, Eintrag, Einstellungen), Kopf-Skript `lightStage`, Skript-Einbindung
@@ -264,3 +264,9 @@ Stand: 2026-12-05 (v142). Bewusst ohne Zeilennummern – sie waren nach jeder Ä
 - Dialoge: `askDelete` merkt `S.confirmFrom`, `closeConfirm` gibt den Fokus zurück, Tab-Falle im keydown von `#confirm` (ui.js); `hideCtx` und keydown des Rechtsklick-Menüs (nav.js); Vorschau-Menü in `holdPeek` (`show` fokussiert, `LP.kb`, `finish` gibt zurück, `.tp` ohne Rahmen nach Fingertipp).
 - VoiceOver: `dayLabel`, `dayAria`, `markSel` (core.js); `rowLabel` (home.js); `inert` für `.is-under` in `applyStack` (nav.js) und für Geister-Ebenen; Name des Schreibfelds in `renderEntry` (entry.js).
 - Test: `tests/t-zugang.mjs`.
+
+## prüflauf-13 (05.12.2026, v143)
+- `viewInert` (nav.js): verdeckte Ansicht `inert` erst ab der ersten Tab-Taste (`S.kbdUsed`, gesetzt im Block `keyboard`, ui.js); `applyStack` ruft es auf.
+- `start.js`: Service Worker auch auf 127.0.0.1, wenn `localStorage['journal.swtest'] === '1'` (nur `tests/t-update.mjs`).
+- Tests: `tests/t-update.mjs` (eigener Server mit umschaltbarem Ordner, Fassung N → N+1, v120 → heute); glitch.mjs Ablauf „Heute-Karte öffnen und schließen“ mit zweitem Zurück.
+- Bekannt, offen: überzählige `}` in styles.css vor „iPhone: Gedrückt halten (Vorschau + Menü)“ – der Block darunter gilt in keinem Browser.

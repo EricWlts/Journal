@@ -29,7 +29,8 @@
     applyStack(); renderHome();
   });
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
-  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  let swTest = false; try { swTest = location.hostname === '127.0.0.1' && localStorage.getItem('journal.swtest') === '1'; } catch (e) {} // nur für tests/t-update.mjs (lokaler Testserver ohne https)
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || swTest)) {
     const hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.register('sw.js').catch(() => {});
     // Neue Version liegt bereit: nie unter den Augen neu laden (Eröffnung, Lesen, Schreiben) – erst, wenn die App im Hintergrund ist.
