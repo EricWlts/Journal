@@ -47,6 +47,10 @@ Maßstab: flüssig auch im Energiesparmodus von Safari (dort laufen rAF und alle
 - Schreibfeld `.ebody` immer `text-wrap:wrap` und `hyphens:manual`; beim Tippen darf nichts springen (`tests/t-umbruch.mjs`, `t-schreiben.mjs`).
 - `prefers-reduced-motion`: kurze Überblendungen statt Bewegung.
 
+## Zugang (Tastatur, VoiceOver)
+- Jeder neue Knopf hat einen deutschen Namen; reine Zeichen und Geister-Ebenen bekommen `aria-hidden` (Ebenen mit Knöpfen zusätzlich `inert`). Gewählter Kalendertag nur über `markSel`, nicht über `classList.toggle('is-sel')`.
+- Fokusrahmen nur über `:focus-visible`; wer `outline:none` setzt, braucht einen sichtbaren Ersatz. Neue Dialoge und Menüs: Fokus hinein, `trapTab`, Esc, `focusBack`. `tests/t-zugang.mjs` prüft das.
+
 ## Entfernt – nicht wieder einbauen
 Mond, Mondzeile, Sonnenzeiten, Ort und Wetter (kein Standort-Dienst, keine Anfragen nach außen) · Stille Linie · Lampenlicht und Schlusszeile im Blatt · Initiale · römische Monatszahlen · „Heute vor einem Jahr“ · Gruß bzw. Anrede-Vorschlag auf dem Blatt (`greetWord`) · „Gesichert“-Hinweis · Umblättern im Vollbild · Papierblatt und Heute-Kasten im Mac-Kalender · runder Plus-Knopf und Hoch-Pfeil der Startseite · Filmkorn im Kalenderkopf · Übergangsarten „Gleiten“/„Rollen“ · Licht „Hell“/„Tageszeit“ und feste Lichtstufen · Schrift Manrope · aufklappbarer Stapel für mehrere Einträge am Tag · Fußzeile mit Wortzahl · Einrasten der Liste · eigene Kalender-Ansicht `#calendar` mit Tabs · Ordner `entwurf/` und `PLAN.md` (Git-Geschichte, Stand `4ee3b37`).
 
@@ -61,6 +65,6 @@ Mond, Mondzeile, Sonnenzeiten, Ort und Wetter (kein Standort-Dienst, keine Anfra
 ## Offen
 - Eröffnung: Erics Rückmeldung zur Fassung „Jetzt, optimiert“ steht aus (Prototyp siehe Projekt-Dokumente).
 - Daten und Verlässlichkeit (mit Eric besprochen): Verschlüsselung vor dem Hochladen, automatische Sicherung, App-Sperre.
-- Fokusrahmen, VoiceOver-Beschriftungen, ⌘K.
+- ⌘K-Befehlsmenü. (Fokusrahmen und VoiceOver-Beschriftungen seit zugang-12 geprüft, `tests/t-zugang.mjs`.)
 - Code lesbarer setzen: viele Funktionen stehen in einer einzigen, sehr langen Zeile.
 - Echtes Safari lässt sich in der Cloud-Umgebung nicht prüfen (WebKit lädt dort nicht); Eric testet auf iPhone und Mac.

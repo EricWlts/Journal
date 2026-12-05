@@ -146,6 +146,10 @@ function countRange(from, to) { // inclusive dates; counts written days
   while (d <= to) { if (hasEntry(keyOf(d))) n++; d.setDate(d.getDate() + 1); }
   return n;
 }
+/* zugang-12 · VoiceOver: Name eines Kalendertags („Donnerstag, 4. Dezember, mit Eintrag“), heute als aktuelles Datum, gewählter Tag als gedrückt */
+const dayLabel = (d) => WDLONG[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()] + (hasEntry(keyOf(d)) ? ', mit Eintrag' : '');
+const dayAria = (d, sel) => ' aria-label="' + dayLabel(d) + '"' + (keyOf(d) === keyOf(today()) ? ' aria-current="date"' : '') + (sel ? ' aria-pressed="true"' : '');
+const markSel = (c, on) => { c.classList.toggle('is-sel', on); if (on) c.setAttribute('aria-pressed', 'true'); else c.removeAttribute('aria-pressed'); };
 function dayState(d) {
   const t = today(); const k = keyOf(d);
   if (hasEntry(k)) return 'is-entry';

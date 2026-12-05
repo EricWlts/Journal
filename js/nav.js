@@ -14,6 +14,7 @@ function applyStack() {
     else if (i >= 0) el.classList.add('is-under');
     else el.classList.add('is-off');
     el.setAttribute('aria-hidden', v === top || (v === 'home' && isDesktop()) ? 'false' : 'true');
+    el.inert = i >= 0 && v !== top && !(v === 'home' && isDesktop()); // zugang-12: verdeckte Ansicht ist für Tab und VoiceOver aus (nicht .is-off: das schließende Blatt bleibt antippbar)
   }
   $('home').classList.toggle('set-open', top === 'settings');
   const under = S.stack[S.stack.length - 2]; // iPhone: unter dem Eintrag liegt die vorige Ansicht als zurückgetretenes Blatt
@@ -73,7 +74,7 @@ function sfBg(card) { // deckende Farbe der Karte (Kartenton über dem Papier)
 }
 function sfRep(ent, card) { // exakte Kopie der Karte im Blatt
   const old = ent.querySelector('.rep'); if (old) old.remove();
-  const rep = document.createElement('div'); rep.className = 'rep'; rep.setAttribute('aria-hidden', 'true');
+  const rep = document.createElement('div'); rep.className = 'rep'; rep.setAttribute('aria-hidden', 'true'); rep.inert = true;
   rep.style.width = card.offsetWidth + 'px'; rep.style.height = card.offsetHeight + 'px';
   const c = card.cloneNode(true); for (const a of ['data-act', 'data-id', 'data-date', 'style']) c.removeAttribute(a);
   c.classList.remove('swiping', 'is-open', 'snap', 'is-current'); c.tabIndex = -1; rep.appendChild(c); ent.appendChild(rep); return rep;
@@ -432,10 +433,16 @@ function askDelete(id) {
   const e = S.entries.find((x) => x.id === id); if (!e) return;
   S.pendingDel = id; const d = parseKey(e.date);
   $('cText').textContent = '„' + titleOf(e) + '“ vom ' + d.getDate() + '. ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ' kommt in den Papierkorb und bleibt dort 30 Tage, bevor er auf allen Geräten endgültig verschwindet.';
-  const c = $('confirm'); c.hidden = false; void c.offsetWidth; c.classList.add('show');
+  const c = $('confirm'), a = document.activeElement; c.hidden = false; void c.offsetWidth; c.classList.add('show');
+  // zugang-12: Auslöser merken (aus einem Menü heraus: die Karte), danach kehrt der Fokus dorthin zurück
+  if (!c.contains(a)) S.confirmFrom = a && a !== document.body && !a.closest('#ctxmenu, .lp-menu, .lp-pv') ? a : document.querySelector('#list .row[data-id="' + CSS.escape(id) + '"]');
   setTimeout(() => c.querySelector('[data-act="canceldel"].btn').focus({ preventScroll: true }), 60);
 }
-function closeConfirm() { const c = $('confirm'); c.classList.remove('show'); S.pendingDel = null; setTimeout(() => { if (!c.classList.contains('show')) c.hidden = true; }, 570); }
+function closeConfirm() {
+  const c = $('confirm'), from = S.confirmFrom, had = c.contains(document.activeElement); S.confirmFrom = null;
+  c.classList.remove('show'); S.pendingDel = null; setTimeout(() => { if (!c.classList.contains('show')) c.hidden = true; }, 570);
+  if (had) { document.activeElement.blur(); focusBack(from); }
+}
 async function deleteEntry(id) {
   const e = S.entries.find((x) => x.id === id); if (!e) return;
   haptic();
@@ -536,7 +543,10 @@ window.addEventListener('resize', () => setTheme());
 applyLight(); setInterval(() => applyLight('tick'), 60 * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) applyLight(); });
 markW(); loadImp();
-function hideCtx() { const c = $('ctxmenu'); c.classList.remove('show'); S.ctxId = null; setTimeout(() => { if (!c.classList.contains('show')) c.hidden = true; }, 300); }
+function hideCtx() {
+  const c = $('ctxmenu'), id = S.ctxId; c.classList.remove('show'); S.ctxId = null; setTimeout(() => { if (!c.classList.contains('show')) c.hidden = true; }, 300);
+  if (id && c.contains(document.activeElement)) focusBack(document.querySelector('#list .row[data-id="' + CSS.escape(id) + '"]')); // zugang-12: Fokus zurück auf die Karte
+}
 document.addEventListener('contextmenu', (e) => { // Mac: Rechtsklick auf einen Eintrag
   const row = e.target.closest && e.target.closest('#list .row:not(.todaycard)'); if (!row || !isDesktop()) return;
   e.preventDefault(); S.ctxId = row.dataset.id; const c = $('ctxmenu'); c.hidden = false;
@@ -544,5 +554,13 @@ document.addEventListener('contextmenu', (e) => { // Mac: Rechtsklick auf einen 
   c.style.left = x + 'px'; c.style.top = y + 'px'; void c.offsetWidth; c.classList.add('show'); c.querySelector('button').focus({ preventScroll: true });
 });
 document.addEventListener('pointerdown', (e) => { if (S.ctxId && !e.target.closest('#ctxmenu')) hideCtx(); }, true);
-document.addEventListener('keydown', (e) => { if (S.ctxId && e.key === 'Escape') { e.stopPropagation(); hideCtx(); } }, true);
+document.addEventListener('keydown', (e) => {
+  if (!S.ctxId) return; const c = $('ctxmenu');
+  if (e.key === 'Escape') { e.stopPropagation(); hideCtx(); return; }
+  if (trapTab(c, e)) return;
+  if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { // zugang-12: im Menü mit Pfeilen
+    const bs = [...c.querySelectorAll('button')], i = bs.indexOf(document.activeElement); e.preventDefault(); e.stopPropagation();
+    bs[(i + (e.key === 'ArrowDown' ? 1 : -1) + bs.length) % bs.length].focus();
+  }
+}, true);
 $('list').addEventListener('scroll', () => { if (S.ctxId) hideCtx(); }, { passive: true });

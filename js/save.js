@@ -387,9 +387,9 @@ function dayPrep(next, anim) {
   return () => {
     clearTimeout(dayPrep.t);
     if (flying) { flying.querySelector('.dot').getAnimations({ subtree: true }).forEach((a) => a.cancel()); flying.classList.remove('rgl'); flying.classList.add('rgo'); } // Ring im Flug verschwindet an seiner Stelle, nicht am Start
-    if (!glide) { all.forEach((c) => c.classList.toggle('is-sel', c.dataset.key === k)); dayPrep.t = setTimeout(() => tr.querySelectorAll('.rgo').forEach((c) => c.classList.remove('rgo')), 40); return; }
+    if (!glide) { all.forEach((c) => markSel(c, c.dataset.key === k)); dayPrep.t = setTimeout(() => tr.querySelectorAll('.rgo').forEach((c) => c.classList.remove('rgo')), 40); return; }
     C0.classList.add('rgo'); C1.classList.add('rgl');
-    all.forEach((c) => c.classList.toggle('is-sel', c.dataset.key === k));
+    all.forEach((c) => markSel(c, c.dataset.key === k));
     const rd = SW.rd || SWD, a = d1.animate([{ transform: 'translateX(' + dx + 'px)' }, { transform: 'none' }], { duration: rd, easing: SW.re || SW.sheet, pseudoElement: '::before' }); a.onfinish = () => a.cancel();
     dayPrep.t = setTimeout(() => tr.querySelectorAll('.rgl, .rgo').forEach((c) => c.classList.remove('rgl', 'rgo')), rd + 30);
   };

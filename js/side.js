@@ -177,7 +177,7 @@ function placeStat() { // „x/y Tage“ steht jetzt fest unter dem Kalender (wi
 }
 function updateSideSel() {
   const k = S.cur && S.stack[S.stack.length - 1] === 'entry' ? S.cur.date : null;
-  document.querySelectorAll('#sctrack .cell, #sctrack .wday').forEach((c) => c.classList.toggle('is-sel', c.dataset.key === k));
+  document.querySelectorAll('#sctrack .cell, #sctrack .wday').forEach((c) => markSel(c, c.dataset.key === k));
 }
 function sideTitleOf(st) { if (st.mode === 'week') { const r = weekRef(st.w); return MONTHS[r.getMonth()] + '|' + r.getFullYear(); } return (st.mode === 'month' ? MONTHS[st.m] : 'Das Jahr') + '|' + st.y; }
 function shiftSide(dir, ms) {
@@ -202,7 +202,7 @@ function sideMove(dir, next, ms, after) {
   const vp = tr.parentElement, old = tr.children[1];
   const off = Math.round(new DOMMatrix(getComputedStyle(tr).transform).m41 - trackX(tr)); // falls das Trackpad den Kalender schon verschoben hat
   const o0 = parseFloat(getComputedStyle(old).opacity) || 1, clone = old.cloneNode(true); clone.style.opacity = ''; clone.style.transition = '';
-  const ghost = document.createElement('div'); ghost.className = 'morphghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.appendChild(clone); vp.appendChild(ghost);
+  const ghost = document.createElement('div'); ghost.className = 'morphghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true; ghost.appendChild(clone); vp.appendChild(ghost);
   if (wave && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const st = $('scStat'); st.classList.add('mxf'); clearTimeout(st._mxf); st._mxf = setTimeout(() => st.classList.remove('mxf'), 720); } // Zählzeile überblendet an Ort und Stelle
   Object.assign(S.side, next); renderSide();
   const np = tr.children[1], E = 'cubic-bezier(0.32, 0.72, 0, 1)';
@@ -356,7 +356,7 @@ function sideZoom(mode, y, m) {
     sideZoomEnd();
   }
   if (y != null) { S.side.y = y; S.side.m = m; }
-  const old = tr.children[1], ghost = document.createElement('div'); ghost.className = 'morphghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.appendChild(old.cloneNode(true)); vp.appendChild(ghost);
+  const old = tr.children[1], ghost = document.createElement('div'); ghost.className = 'morphghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true; ghost.appendChild(old.cloneNode(true)); vp.appendChild(ghost);
   trackBusy = true; S.side.mode = mode; S.lazyNb = toYear; renderSide(); S.lazyNb = false;
   const np = tr.children[1], gp = ghost.firstElementChild;
   const surfM = toYear ? gp : np, surfY = toYear ? np.querySelector('.ylay') : gp.querySelector('.ylay');
@@ -370,7 +370,7 @@ function morphSwap(track, zoomOut, render) {
   const vp = track.parentElement, old = track.children[1];
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches || !old || !vp.animate;
   let ghost = null; const o0 = old ? +getComputedStyle(old).opacity : 1; // mitten im Einblenden getippt: der Geist beginnt so blass, wie der Zeitraum gerade war (die Kopie trägt keine Animation)
-  if (!still) { ghost = document.createElement('div'); ghost.className = 'morphghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.appendChild(old.cloneNode(true)); vp.appendChild(ghost); }
+  if (!still) { ghost = document.createElement('div'); ghost.className = 'morphghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true; ghost.appendChild(old.cloneNode(true)); vp.appendChild(ghost); }
   render();
   if (still) return;
   const ease = 'cubic-bezier(0.32, 0.72, 0, 1)';

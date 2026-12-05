@@ -23,7 +23,7 @@ function yearLayerBuild(y, kind, act, LW, id, pre) {
   let h = '<div class="ylay ' + (ov ? 'o' : 'm') + (kind === 'd' ? ' mac' : '') + (pre ? ' pre' : '') + '"' + (id ? ' id="' + id + '"' : '') + ' data-y="' + y + '" data-g="' + grp + '" data-lw="' + Math.round(LW) + '" data-sig="' + yearSig(y, LW) + '" style="--mw:' + r(g.px) + 'px;--mh:' + r(g.py) + 'px;--ow:' + r(g.ow) + 'px;--oh:' + r(g.dh) + 'px">';
   for (let m = 0; m < 12; m++) {
     const first = mondayIdx(new Date(y, m, 1)), n = daysIn(y, m), cx = g.x0 + (m % g.cols) * g.sw, cy = Math.floor(m / g.cols) * g.sh + g.top;
-    h += '<span class="ymg" data-m="' + m + '">'; // Monatsgruppe: Einflug/Abflug läuft pro Monat (12 Übergänge statt 365)
+    h += '<span class="ymg" data-m="' + m + '" aria-hidden="true">'; // Tage sind reine Zeichen – VoiceOver liest den Monatsknopf .yh // Monatsgruppe: Einflug/Abflug läuft pro Monat (12 Übergänge statt 365)
     let mh = 0; // Treffer-Tage in diesem Monat (Suche): nur Monatsnamen mit Treffern bleiben hell
     const day = (d) => {
       const k = first + d - 1, dd = new Date(y, m, d), st = dayState(dd), c = ({ 'is-entry': 'e', 'is-missed': 'm', 'is-today': 't', 'is-future': 'f' })[st] + (st === 'is-entry' && keyOf(dd) === tk ? ' n' : '');
@@ -32,14 +32,14 @@ function yearLayerBuild(y, kind, act, LW, id, pre) {
     };
     if (grp === 'ycol') for (let c = 0; c < 7; c++) { h += yearGroupOpen('ycol', c, m, g, ph); for (let d = 1 + ((c - first + 7) % 7); d <= n; d += 7) h += day(d); h += '</span>'; }
     else for (let b = 0; b * 7 < n; b++) { h += yearGroupOpen('ywb', b, m, g, ph); for (let d = 7 * b + 1; d <= Math.min(n, 7 * b + 7); d++) h += day(d); h += '</span>'; } // Siebenerblock (1–7, 8–14 …): Einheit der Welle beim Jahr blättern (60 statt 365 Bewegungen)
-    h += '</span><span class="yl' + (y === t.getFullYear() && m === t.getMonth() ? ' now' : '') + (mh ? ' lit' : '') + '" data-m="' + m + '" style="--lmx:' + r(cx + 3) + 'px;--lmy:' + r(cy) + 'px;--lox:' + r(g.x0) + 'px;--loy:' + r(g.ly(m)) + 'px' + (ph ? ';--gc:' + (m % g.cols) * 7 : '') + '">' + MSHORT[m] + '</span>';
+    h += '</span><span class="yl' + (y === t.getFullYear() && m === t.getMonth() ? ' now' : '') + (mh ? ' lit' : '') + '" aria-hidden="true" data-m="' + m + '" style="--lmx:' + r(cx + 3) + 'px;--lmy:' + r(cy) + 'px;--lox:' + r(g.x0) + 'px;--loy:' + r(g.ly(m)) + 'px' + (ph ? ';--gc:' + (m % g.cols) * 7 : '') + '">' + MSHORT[m] + '</span>';
   }
   for (let m = 0; m < 12; m++) {
     const cx = g.x0 + (m % g.cols) * g.sw, cy = Math.floor(m / g.cols) * g.sh + g.top;
     h += '<button class="yh" data-act="' + act + '" data-m="' + m + '" data-y="' + y + '" aria-label="' + MONTHS[m] + ' ' + y + ' öffnen" style="--hmx:' + r(cx) + 'px;--hmy:' + r(cy) + 'px;--hmw:' + r(g.px * 7) + 'px;--hmh:' + (g.sh - 4) +
       'px;--hox:' + r(g.x0) + 'px;--hoy:' + r(g.hy(m)) + 'px;--how:' + r(g.W) + 'px;--hoh:' + g.hh + 'px"></button>';
   }
-  if (kind === 'd') h += '<div class="ymk">' + [1, 8, 15, 22, 29].map((k) => '<span style="left:' + r(g.x0 + g.oxd(k) + g.ow / 2) + 'px">' + k + '</span>').join('') + '</div>';
+  if (kind === 'd') h += '<div class="ymk" aria-hidden="true">' + [1, 8, 15, 22, 29].map((k) => '<span style="left:' + r(g.x0 + g.oxd(k) + g.ow / 2) + 'px">' + k + '</span>').join('') + '</div>';
   return h + '</div>';
 }
 function yearGroupOpen(cls, i, m, g, ph) { // Gruppe öffnen; iPhone: --gc = globale Tagesspalte 0 … 20 für die Welle beim Öffnen/Schließen (Monate: Monatsspalte × 7 + Wochentag, Übersicht: Lage des Blocks)
@@ -137,7 +137,7 @@ function yearLayout(l) {
   const rest = [...document.querySelectorAll('.ylay')].filter((x) => x !== lay), P = yearFlyPlan(lay);
   if (!P || !lay.animate || lay.classList.contains('o') === ov) { if (lay) yearSet(lay); yearRest(rest); return; }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) { // kurze Überblendung statt Wandern
-    const gh = lay.cloneNode(true); gh.removeAttribute('id'); gh.setAttribute('aria-hidden', 'true'); gh.style.pointerEvents = 'none'; lay.after(gh); yearSet(lay);
+    const gh = lay.cloneNode(true); gh.removeAttribute('id'); gh.setAttribute('aria-hidden', 'true'); gh.inert = true; gh.style.pointerEvents = 'none'; lay.after(gh); yearSet(lay);
     gh.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, easing: YF_EZ, fill: 'forwards' }).onfinish = () => gh.remove();
     lay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160, easing: YF_EZ }); yearRest(rest); return;
   }

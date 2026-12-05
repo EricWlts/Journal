@@ -7,6 +7,7 @@ async function renderEntry(dir) {
   if (!isDesktop() && typeof sqKill === 'function') sqKill(); // eine laufende Öffnen-Folge (bewegung-4) gehört zum vorigen Inhalt
   $('eWd').textContent = WDLONG[d.getDay()];
   $('eDt').textContent = d.getDate() + '. ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
+  $('eBody').setAttribute('aria-label', 'Eintrag vom ' + d.getDate() + '. ' + MONTHS[d.getMonth()]); // zugang-12: VoiceOver nennt das Blatt beim Namen
   if (isDesktop()) { dnSet(String(d.getDate())); dtmSet(MONTHS[d.getMonth()], String(d.getFullYear()), pad(c.getHours()) + ':' + pad(c.getMinutes())); } // Mac: Randspalte – Tageszahl in Fächern (Zählwerk), Monat/Jahr/Uhrzeit einzeln (bewusst zwei Zeilen)
   else { const n = $('eDn'); n.textContent = d.getDate(); delete n.dataset.n; $('eDtm').textContent = MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ' · ' + pad(c.getHours()) + ':' + pad(c.getMinutes()); }
   syncTrash(); saveMark(null);

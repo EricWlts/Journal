@@ -88,8 +88,8 @@ function weekPanelHTML(off) {
   const mon = weekStart(off); let h = '<div class="weekpanel">';
   for (let i = 0; i < 7; i++) {
     const d = new Date(mon); d.setDate(mon.getDate() + i); const st = dayState(d);
-    h += '<button class="wday ' + st + (keyOf(d) === keyOf(today()) ? ' is-now' + (isDesktop() ? '' : ' is-sel') : '') + '" data-act="day" data-key="' + keyOf(d) + '" aria-label="' + WDLONG[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()] +
-      '"><span class="wd">' + WD[i] + '</span><span class="dot">' + d.getDate() + '</span></button>';
+    h += '<button class="wday ' + st + (keyOf(d) === keyOf(today()) ? ' is-now' + (isDesktop() ? '' : ' is-sel') : '') + '" data-act="day" data-key="' + keyOf(d) + '"' + dayAria(d, !isDesktop() && keyOf(d) === keyOf(today())) +
+      '><span class="wd">' + WD[i] + '</span><span class="dot">' + d.getDate() + '</span></button>';
   }
   return h + '</div>';
 }
@@ -202,8 +202,8 @@ function monthPanelHTML(st) {
   for (let i = 0; i < rows * 7; i++) {
     const d = new Date(g0); d.setDate(g0.getDate() + i); const k = keyOf(d), r = Math.floor(i / 7);
     h += '<button class="mday ' + dayState(d) + (d.getMonth() !== st.m ? ' out' : '') + (r === sr ? ' srow' : '') + (k === tk ? ' is-now' : '') + (k === st.sel ? ' is-sel' : '') +
-      '" style="--r:' + r + '" data-act="day" data-key="' + k + '" aria-label="' + WDLONG[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()] +
-      '"><span class="dot">' + d.getDate() + '</span></button>';
+      '" style="--r:' + r + '" data-act="day" data-key="' + k + '"' + dayAria(d, k === st.sel) +
+      '><span class="dot">' + d.getDate() + '</span></button>';
   }
   return h + '</div>';
 }
@@ -274,7 +274,7 @@ function hmSelect(k) { // Auswahl ohne Neuaufbau: der Ring (eigene Ebene) blende
   S.hm.sel = k; S.hmHTML = null; // Felder werden hier an Ort und Stelle geändert: der nächste renderHomeMonth baut sicher neu
   const panel = $('weektrack').children[1]; if (!panel) return;
   const sr = hmRowOf(S.hm.y, S.hm.m, k); panel.style.setProperty('--sr', sr);
-  panel.querySelectorAll('.mday').forEach((c) => { c.classList.toggle('is-sel', c.dataset.key === k); c.classList.toggle('srow', +c.style.getPropertyValue('--r') === sr); });
+  panel.querySelectorAll('.mday').forEach((c) => { markSel(c, c.dataset.key === k); c.classList.toggle('srow', +c.style.getPropertyValue('--r') === sr); });
   const col = hmCollapsed();
   if (!col) return; // offener Monat: die Nachbarmonate hängen nicht an der Auswahl – nicht neu bauen (spart Aufbau + Stil von 2 × 42 Tagen bei jedem Tipp und nach dem Schließen eines Eintrags)
   for (const [i, o] of [[0, -1], [2, 1]]) if ($('weektrack').children[i]) $('weektrack').children[i].outerHTML = monthPanelHTML(hmNext(o, col));
@@ -293,7 +293,7 @@ function hmFollow(k) { // zurück aus einem Eintrag: die Auswahl geht auf dessen
     const cur = st.sel ? parseKey(st.sel) : hmGridStart(st.y, st.m), n = Math.round((hmMonday(d) - hmMonday(cur)) / (7 * 864e5)), dir = Math.sign(n);
     if (!dir) { hmSelect(k); hmPill(); return; }
     const keep = st.sel, land = () => { S.hm = hmStepWeeks(d, -dir); S.titleHold = true; renderHomeMonth(); S.titleHold = false; // Zwischenstand setzt den Titel nicht (sonst wischte „November“ über „Dezember“ zurück zu „November“)
-      const pn = tr.children[1]; if (pn) pn.querySelectorAll('.mday').forEach((c) => c.classList.toggle('is-sel', c.dataset.key === keep)); // …und auch keinen Ring: der Zwischenstand rechnet mit „Ziel ± 7 Tage“, der Ring stand dann kurz auf dem falschen Tag (z. B. 6. statt 29.)
+      const pn = tr.children[1]; if (pn) pn.querySelectorAll('.mday').forEach((c) => markSel(c, c.dataset.key === keep)); // …und auch keinen Ring: der Zwischenstand rechnet mit „Ziel ± 7 Tage“, der Ring stand dann kurz auf dem falschen Tag (z. B. 6. statt 29.)
       hmMove(dir, null, true); };
     if (Math.abs(n) >= 2) flipTrack(tr, Math.abs(n), dir, (j) => { S.hm = hmStepWeeks(cur, dir * j); renderHomeMonth(); }, land); else land();
     return;
@@ -316,7 +316,7 @@ function hmMove(dir, after, col) {
   const dx = parseFloat(old.style.getPropertyValue('--dx')) || 0, dop = old.style.getPropertyValue('--do') ? parseFloat(old.style.getPropertyValue('--do')) : 1;
   const clone = old.cloneNode(true); clone.classList.remove('dragging'); clone.style.removeProperty('--dx'); clone.style.removeProperty('--do');
   clone.style.setProperty('--p', getComputedStyle(old).getPropertyValue('--p').trim() || '1'); // Geist ist nicht mehr das 2. Feld (--p käme sonst aus --ps = 1: nur die Wochenzeile bliebe, der Rest des Monats verschwand im ersten Bild)
-  const ghost = document.createElement('div'); ghost.className = 'morphghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.appendChild(clone); vp.appendChild(ghost);
+  const ghost = document.createElement('div'); ghost.className = 'morphghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true; ghost.appendChild(clone); vp.appendChild(ghost);
   const wave = !col; // bewegung-1: offener Monat = laufende Welle Spalte für Spalte, Monatswort rollt, Zählzeile überblendet; die Woche (Daumenkino/Welle) bleibt wie sie ist
   if (!S.listLinked) { if (wave) rollTitle(MONTHS[nx.m] + '|' + nx.y, dir); else animTitle(MONTHS[nx.m] + '|' + nx.y, dir); } // Titel sofort (hmFollow setzt davor schon den Zwischenstand – der darf kein Bild lang stehen)
   if (wave) { const st = $('weekStat'); st.classList.add('mxf'); clearTimeout(st._mxf); st._mxf = setTimeout(() => st.classList.remove('mxf'), 720); }
@@ -344,12 +344,13 @@ function hmMove(dir, after, col) {
   setTimeout(() => { ghost.remove(); trackBusy = false; }, 720);
 }
 const CAM = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.2"/></svg>';
+const rowLabel = (e, t) => { const d = parseKey(e.date); return WDLONG[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()] + (t ? ': ' + (t.length > 90 ? t.slice(0, 90).replace(/\s+\S*$/, '') + ' …' : t) : ''); }; // zugang-12: Datum und Anfang des Textes
 function rowHTML(e, prev) { // prev: Eintrag davor – gleicher Tag: nur Uhrzeit
   const d = parseKey(e.date), c = new Date(e.created), np = (e.photos || []).length;
   const day = prev ? (prev.date === e.date ? ' cont' : ' newday') : '';
   const meta = np ? '<span class="mt"><span class="ph">' + CAM + np + '</span></span>' : ''; // Fotos
   const x = cardExcerpt(e);
-  return '<button class="row' + day + '" data-act="open" data-id="' + esc(e.id) + '" data-date="' + esc(e.date) + '"><span class="d"><span class="n">' + d.getDate() + '</span><span class="wd">' + WD[mondayIdx(d)] +
+  return '<button class="row' + day + '" data-act="open" data-id="' + esc(e.id) + '" data-date="' + esc(e.date) + '" aria-label="' + esc(rowLabel(e, x.t)) + '"><span class="d"><span class="n">' + d.getDate() + '</span><span class="wd">' + WD[mondayIdx(d)] +
     '</span><span class="tm">' + pad(c.getHours()) + ':' + pad(c.getMinutes()) + '</span></span><span class="tx"><span class="ex' + (x.sal ? ' sal' : '') + '">' + esc(x.t) + '</span>' + meta + '</span></button>';
 }
 /* schreiben-6 · Live-Zeile (Mac): Mit dem ersten Zeichen im neuen Blatt erscheint oben in der Liste die Karte für heute, die anderen gleiten
@@ -373,7 +374,7 @@ function listFlipRun(L, fl) {
 function liveRow(e) { // Text der Karte im Schreiben nachführen (nur dieser eine Knoten, keine Messung)
   if (!isDesktop() || !e || !e.id) return;
   const r = document.querySelector('#list .row[data-id="' + CSS.escape(e.id) + '"] .ex'); if (!r) return;
-  const x = cardExcerpt(e); if (r.textContent !== x.t) r.textContent = x.t; r.classList.toggle('sal', !!x.sal);
+  const x = cardExcerpt(e); if (r.textContent !== x.t) { r.textContent = x.t; r.closest('.row').setAttribute('aria-label', rowLabel(e, x.t)); } r.classList.toggle('sal', !!x.sal);
 }
 function markCurrentRow() {
   document.querySelectorAll('.row.is-current').forEach((r) => r.classList.remove('is-current'));
@@ -383,13 +384,13 @@ function markCurrentRow() {
 function monthGridHTML(y, m, compact) {
   const first = new Date(y, m, 1); const lead = mondayIdx(first); const n = daysIn(y, m);
   const selKey = S.cur ? S.cur.date : null;
-  let h = '<div class="wdhead">' + WD.map((w) => '<span>' + w + '</span>').join('') + '</div><div class="mgrid">';
+  let h = '<div class="wdhead" aria-hidden="true">' + WD.map((w) => '<span>' + w + '</span>').join('') + '</div><div class="mgrid">';
   for (let i = 0; i < lead; i++) h += '<span class="cell"></span>';
   for (let d = 1; d <= n; d++) {
     const dt = new Date(y, m, d); const st = dayState(dt); const k = keyOf(dt);
     const sel = compact && isDesktop() ? (k === selKey && S.stack[S.stack.length - 1] === 'entry' ? ' is-sel' : '') : (!isDesktop() && k === keyOf(today()) ? ' is-sel' : '');
     h += '<button class="cell ' + st + sel + (k === keyOf(today()) ? ' is-now' : '') + '" data-act="day" data-key="' + k + '"' +
-      ' aria-label="' + d + '. ' + MONTHS[m] + (st === 'is-entry' ? ', geschrieben' : '') + '"><span class="dot">' + d + '</span></button>';
+      dayAria(dt, !!sel) + '><span class="dot">' + d + '</span></button>';
   }
   return h + '</div>';
 }

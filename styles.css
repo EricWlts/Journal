@@ -26,6 +26,7 @@ button:focus-visible,a:focus-visible,[role=radio]:focus-visible,[role=button]:fo
 .dark :is(button,a,[role=radio],[role=button],[tabindex],summary,.row,.cell,.wday,.mday):focus-visible{outline-color:rgba(244,239,229,.7)}
 label:focus-within{outline:2px solid var(--olive);outline-offset:2px}
 [contenteditable]:focus,[contenteditable]:focus-visible{outline:none}
+.lp-menu.tp .lp-mi:focus-visible{outline:none} /* zugang-12: Vorschau-Menü per Finger geöffnet – Fokus nur für VoiceOver, Rahmen erst mit Tastatur */
 [hidden]{display:none !important}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .statusfill{position:fixed;left:0;right:0;top:0;height:var(--safe-t);background:var(--head);z-index:50;pointer-events:none}

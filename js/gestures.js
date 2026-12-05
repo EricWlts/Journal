@@ -232,7 +232,7 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
     sh.className = 'lp-sh'; sh.setAttribute('aria-hidden', 'true'); pv.className = 'lp-pv'; pv.setAttribute('role', 'dialog'); pv.setAttribute('aria-label', 'Vorschau: ' + p.ti);
     pv.innerHTML = '<div class="inner"><div class="lp-hd"><span class="lp-dn">' + d.getDate() + '</span><span class="lp-dl"><b>' + WDLONG[d.getDay()].toUpperCase() + '</b><i>' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() +
       '</i></span></div><div class="lp-ti">' + esc(p.ti) + '</div><div class="lp-tx">' + esc(p.tx.slice(0, 900)) + '</div></div>';
-    menu.className = 'lp-menu off'; menu.setAttribute('role', 'menu');
+    menu.className = 'lp-menu off tp'; menu.setAttribute('role', 'menu'); // tp: per Finger geöffnet – Fokus ohne Rahmen, bis eine Taste kommt
     menu.innerHTML = '<button class="lp-mi" role="menuitem" data-m="open">Öffnen' + IC.open + '</button><button class="lp-mi" role="menuitem" data-m="share">Als Markdown teilen' + IC.share +
       '</button><button class="lp-mi danger" role="menuitem" data-m="del">Löschen …' + IC.del + '</button>';
     dim.addEventListener('click', () => close()); menu.addEventListener('click', (ev) => { const b = ev.target.closest('[data-m]'); if (b) pick(b.dataset.m); });
@@ -245,6 +245,7 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
     put(pv, g); put(LP.sh, g); setTf(''); pv.style.borderRadius = ''; pv.style.backgroundColor = ''; pv.style.opacity = '';
     pv.classList.remove('small', 'pre', 'closing', 'gone'); if (rm()) pv.classList.add('in');
     menu.style.top = g.mtop + 'px'; menu.style.left = g.mleft + 'px'; menu.style.width = g.mw + 'px'; menu.classList.remove('off'); LP.dim.classList.remove('off');
+    if (!menu.contains(document.activeElement)) menu.querySelector('button').focus({ preventScroll: true }); // zugang-12: Fokus ins Menü (VoiceOver landet dort)
   }
   function peek(row) {
     pressClear(row);
@@ -260,12 +261,14 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
   function finish() {
     clearTimeout(LP.tf); const row = LP.row, a = LP.after; LP.after = null;
     if (row) { row.style.visibility = ''; row.style.transition = ''; }
+    if (LP.kb) focusBack(row); LP.kb = false; // zugang-12: Fokus zurück auf die Karte
     for (const k of ['dim', 'pv', 'sh', 'menu']) { if (LP[k]) LP[k].remove(); LP[k] = null; }
     LP.ph = 'idle'; LP.row = null; LP.hold = false; LP.until = 0; if (a) a();
   }
   function close(after) { // Menü zuerst weg, Vorschau und Hintergrund laufen mit derselben Kurve zurück, Kartenkopie blendet im Flug ein
     if (LP.ph !== 'open') { if (after && LP.ph === 'closing') LP.after = after; return; }
     LP.ph = 'closing'; LP.after = after || null; const pv = LP.pv, row = LP.row;
+    LP.kb = [LP.menu, pv].some((x) => x && x.contains(document.activeElement));
     LP.menu.classList.add('off'); LP.dim.classList.add('off');
     const ok = !rm() && row && row.isConnected && (() => { const r = row.getBoundingClientRect(); return r.width > 0 && r.bottom > 60 && r.top < innerHeight - 20; })();
     if (!ok) { pv.classList.add('gone'); pv.classList.remove('in'); LP.tf = setTimeout(finish, 200); return; }
@@ -297,8 +300,9 @@ $('home').querySelector('.newbtn').addEventListener('click', (e) => {
   document.addEventListener('touchstart', () => { if (LP.hold && LP.ph !== 'idle' && LP.ph !== 'press') { LP.hold = false; LP.until = 0; } }, true);
   document.addEventListener('touchend', lift, true); document.addEventListener('touchcancel', lift, true);
   document.addEventListener('click', (ev) => { if (LP.hold || performance.now() < LP.until) { ev.preventDefault(); ev.stopPropagation(); } }, true); // der Klick nach dem langen Druck öffnet nichts
+  document.addEventListener('mousedown', (ev) => { if (LP.hold || performance.now() < LP.until) ev.preventDefault(); }, true); // zugang-12: …und nimmt dem Menü den Fokus nicht
   document.addEventListener('contextmenu', (ev) => { if (!isDesktop() && ev.target.closest && ev.target.closest('#list .row:not(.todaycard)')) ev.preventDefault(); });
-  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && LP.ph === 'open') { ev.stopPropagation(); close(); } }, true);
+  document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape' && LP.ph === 'open') { ev.stopPropagation(); close(); } else if (LP.ph === 'open' && LP.menu) { LP.menu.classList.remove('tp'); trapTab(LP.menu, ev); } }, true);
 })();
 (function caret() {
   const vv = window.visualViewport; if (!vv) return;

@@ -132,7 +132,7 @@ try { if (!sessionStorage.getItem('journal.introS') && (!navigator.webdriver || 
 <link rel="preload" href="fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="styles.css?v=141">
+<link rel="stylesheet" href="styles.css?v=142">
 </head>
 <body>
 <label class="hap" id="hapL" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
@@ -156,23 +156,23 @@ try { if (!sessionStorage.getItem('journal.introS') && (!navigator.webdriver || 
       </div>
     </header>
     <div class="ptr" id="ptr" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><circle class="ptr-track" cx="15" cy="15" r="11"/><circle class="ptr-arc" cx="15" cy="15" r="11" pathLength="100"/></svg></div>
-    <div class="stickytitle dark" id="stickyTitle"><h1 class="title" id="homeTitle"></h1><div class="title titlenext" id="homeTitleNext" aria-hidden="true"></div><button class="iconbtn headplus" id="headPlus" data-act="today" aria-label="Neuer Eintrag" tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button><button class="iconbtn stickysearch" data-act="search" aria-label="Suchen" tabindex="-1"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><svg class="i-x2" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-    <div class="ylinew dark" id="yLineW"><div class="yline"><i class="ym"></i></div><button class="yrmini" id="yrMini" data-act="yrtoday" aria-label="Zurück zu diesem Jahr" tabindex="-1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Heute</button></div>
+    <div class="stickytitle dark" id="stickyTitle"><h1 class="title" id="homeTitle" tabindex="0"></h1><div class="title titlenext" id="homeTitleNext" aria-hidden="true"></div><button class="iconbtn headplus" id="headPlus" data-act="today" aria-label="Neuer Eintrag" tabindex="-1" data-kbd><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M12 5.5v13M5.5 12h13"/></svg></button><button class="iconbtn stickysearch" data-act="search" aria-label="Suchen" tabindex="-1" data-kbd><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><svg class="i-x2" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="ylinew dark" id="yLineW"><div class="yline" aria-hidden="true"><i class="ym"></i></div><button class="yrmini" id="yrMini" data-act="yrtoday" aria-label="Zurück zu diesem Jahr" tabindex="-1" data-kbd><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Heute</button></div>
     <div class="mwd dark" id="mwd" aria-hidden="true"><span class="wdk">MO</span><span class="wdk">DI</span><span class="wdk">MI</span><span class="wdk">DO</span><span class="wdk">FR</span><span class="wdk">SA</span><span class="wdk">SO</span><div class="ymk" id="yMarks"></div></div>
-    <div class="weekwrap dark col" id="weekwrap"><div class="wkext" aria-hidden="true"></div><div class="weektrack" id="weektrack"></div><div class="ylay pre" id="yearlay"></div><button class="wkmini" id="wkMini" data-act="thisweek" aria-label="Zurück zu heute" tabindex="-1"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Heute</button></div>
+    <div class="weekwrap dark col" id="weekwrap"><div class="wkext" aria-hidden="true"></div><div class="weektrack" id="weektrack"></div><div class="ylay pre" id="yearlay"></div><button class="wkmini" id="wkMini" data-act="thisweek" aria-label="Zurück zu heute" tabindex="-1" data-kbd><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Heute</button></div>
     <header class="hero dark herorest">
-      <div class="todayline" id="todayLine"><button data-act="thisweek" id="thisWeekBtn" class="twbtn" aria-label="Zurück zu heute" tabindex="-1"><svg class="ar ar-l" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span class="tw">Heute</span><svg class="ar ar-r" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
-      <div class="sidecal" id="sidecal"><div class="scinner"><div class="yline"><i class="ym"></i></div>
+      <div class="todayline" id="todayLine"><button data-act="thisweek" id="thisWeekBtn" class="twbtn" aria-label="Zurück zu heute" tabindex="-1" data-kbd><svg class="ar ar-l" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg><span class="tw">Heute</span><svg class="ar ar-r" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></div>
+      <div class="sidecal" id="sidecal"><div class="scinner"><div class="yline" aria-hidden="true"><i class="ym"></i></div>
         <div class="scview" id="scview"><div class="caltrack" id="sctrack"></div></div>
         <div class="scnav"><span id="scStat"><span class="count" id="scCount"></span><span class="lbl">Tage</span><span class="away" id="scAway"></span></span>
           <span class="yseg" role="group" aria-label="Jahresansicht"><span class="ysi"><button data-act="ylayout" data-l="months" aria-pressed="true"><i class="yst" aria-hidden="true"></i>Monate</button><button data-act="ylayout" data-l="overview" aria-pressed="false"><i class="yst" aria-hidden="true"></i>Übersicht</button><i class="ydot" aria-hidden="true"></i></span></span>
-          <div class="scpill" role="group" aria-label="Zeitraum"><button class="scp-a" data-act="sideshift" data-dir="-1" aria-label="Zurück"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button><button class="scp-h" id="scTodayBtn" data-act="sidetoday" aria-label="Zurück zu heute" tabindex="-1"><span>Heute</span></button><button class="scp-a" data-act="sideshift" data-dir="1" aria-label="Weiter"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button></div>
+          <div class="scpill" role="group" aria-label="Zeitraum"><button class="scp-a" data-act="sideshift" data-dir="-1" aria-label="Zurück"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button><button class="scp-h" id="scTodayBtn" data-act="sidetoday" aria-label="Zurück zu heute" tabindex="-1" data-kbd><span>Heute</span></button><button class="scp-a" data-act="sideshift" data-dir="1" aria-label="Weiter"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button></div>
         </div>
       </div></div>
       <div class="herofoot">
         <span class="stat" id="weekStat"><span class="count" id="weekCount"></span><span class="lbl" id="weekLbl">Tage</span><span class="away" id="weekAway"></span></span>
         <span class="yseg" role="group" aria-label="Jahresansicht"><span class="ysi"><button data-act="ylayout" data-l="months" aria-pressed="true"><i class="yst" aria-hidden="true"></i>Monate</button><button data-act="ylayout" data-l="overview" aria-pressed="false"><i class="yst" aria-hidden="true"></i>Übersicht</button><i class="ydot" aria-hidden="true"></i></span></span>
-        <div class="hfr"><div class="scpill wkpill" role="group" aria-label="Zeitraum"><button class="scp-a" data-act="weekshift" data-dir="-1" aria-label="Zurück"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button><button class="scp-h" id="wkTodayBtn" data-act="thisweek" aria-label="Zurück zu heute" tabindex="-1"><span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Heute</span></button><button class="scp-a" data-act="weekshift" data-dir="1" aria-label="Weiter"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button></div>
+        <div class="hfr"><div class="scpill wkpill" role="group" aria-label="Zeitraum"><button class="scp-a" data-act="weekshift" data-dir="-1" aria-label="Zurück"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button><button class="scp-h" id="wkTodayBtn" data-act="thisweek" aria-label="Zurück zu heute" tabindex="-1" data-kbd><span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>Heute</span></button><button class="scp-a" data-act="weekshift" data-dir="1" aria-label="Weiter"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button></div>
         <button class="calbtn" data-act="calendar" aria-label="Kalender"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="3.75" y="5.25" width="16.5" height="15" rx="2.5"/><path d="M3.75 10h16.5M8.5 3v4M15.5 3v4"/><circle cx="15.5" cy="15.2" r="1.6" fill="currentColor" stroke="none"/></svg></button></div>
       </div>
     </header>
@@ -192,12 +192,12 @@ try { if (!sessionStorage.getItem('journal.introS') && (!navigator.webdriver || 
         <button class="done" data-act="done" id="doneBtn" aria-label="Fertig"><span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5.5 12.5l4 4 9-9.5"/></svg></span></button></div>
       </div>
       <div class="eimp" id="eImp" hidden>
-        <p class="iq" id="eImpT"></p>
+        <p class="iq" id="eImpT" role="heading" aria-level="2"></p>
         <div class="isrc"><span id="eImpS"></span><button class="inext" data-act="impnext" aria-label="Anderer Impuls" title="Anderer Impuls"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v4h-4"/></svg></button></div>
       </div>
       <div class="ebody" id="eBody" contenteditable="true" lang="de" role="textbox" aria-multiline="true" aria-label="Eintrag – die erste Zeile ist der Titel" data-ph="Was möchtest du festhalten?" spellcheck="true"></div>
       <div class="ephotos" id="ePhotos"></div>
-      <div class="etrouble" id="eTrouble" role="alert" hidden></div>
+      <div class="etrouble" id="eTrouble" role="status" hidden></div>
     </div>
     <button class="floatbtn" data-act="entryback" id="entryBtn" aria-label="Zurück"><svg class="i-back" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5.5M11 6l-6 6 6 6"/></svg></button>
   </section>
@@ -253,22 +253,22 @@ try { if (!sessionStorage.getItem('journal.introS') && (!navigator.webdriver || 
 </div>
 <div class="toast" id="toast" role="status"></div>
 <div class="ctxmenu" id="ctxmenu" role="menu" hidden><button role="menuitem" data-act="ctxopen">Öffnen</button><button role="menuitem" class="danger" data-act="ctxdel">Löschen …</button></div>
-<div class="confirm" id="confirm" hidden><div class="cback" data-act="canceldel"></div>
+<div class="confirm" id="confirm" hidden><div class="cback" data-act="canceldel" aria-hidden="true"></div>
   <div class="cpanel" role="alertdialog" aria-modal="true" aria-labelledby="cTitle" aria-describedby="cText"><h2 id="cTitle">In den Papierkorb?</h2><p id="cText"></p>
     <button class="btn danger" data-act="confirmdel">In den Papierkorb</button><button class="btn ghost" data-act="canceldel">Abbrechen</button></div></div>
 
-<script src="js/core.js?v=141"></script>
-<script src="js/home.js?v=141"></script>
-<script src="js/calendar.js?v=141"></script>
-<script src="js/side.js?v=141"></script>
-<script src="js/entry.js?v=141"></script>
-<script src="js/save.js?v=141"></script>
-<script src="js/nav.js?v=141"></script>
-<script src="js/ui.js?v=141"></script>
-<script src="js/gestures.js?v=141"></script>
-<script src="js/io.js?v=141"></script>
-<script src="js/sync.js?v=141"></script>
-<script src="js/start.js?v=141"></script>
-<script src="js/intro.js?v=141"></script>
+<script src="js/core.js?v=142"></script>
+<script src="js/home.js?v=142"></script>
+<script src="js/calendar.js?v=142"></script>
+<script src="js/side.js?v=142"></script>
+<script src="js/entry.js?v=142"></script>
+<script src="js/save.js?v=142"></script>
+<script src="js/nav.js?v=142"></script>
+<script src="js/ui.js?v=142"></script>
+<script src="js/gestures.js?v=142"></script>
+<script src="js/io.js?v=142"></script>
+<script src="js/sync.js?v=142"></script>
+<script src="js/start.js?v=142"></script>
+<script src="js/intro.js?v=142"></script>
 </body>
 </html>

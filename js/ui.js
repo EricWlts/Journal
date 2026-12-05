@@ -91,7 +91,7 @@
   window.addEventListener('resize', () => { yKey = ''; if (R.classList.contains('on')) place(); });
   S.hideRail = () => { R.classList.remove('on', 'legend'); M.classList.remove('on'); };
 })();
-$('confirm').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeConfirm(); closeRow(); } });
+$('confirm').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); closeConfirm(); closeRow(); } else trapTab($('confirm'), e); });
 $('home').addEventListener('scroll', () => { if (S.openRow) closeRow(); }, { passive: true });
 function focusEnd(el) { const v = $('entry'), y0 = v.scrollTop; el.focus({ preventScroll: true }); const r = document.createRange(); let n = el; while (n.lastChild && n.lastChild.nodeType === 1 && !/^(BR|IMG)$/.test(n.lastChild.nodeName)) n = n.lastChild; r.selectNodeContents(n); r.collapse(false); if (n.lastChild && n.lastChild.nodeName === 'BR') { r.setStart(n, n.childNodes.length - 1); r.collapse(true); } const s = getSelection(); s.removeAllRanges(); s.addRange(r);
   if (v.contains(el)) { v.scrollTop = y0; requestAnimationFrame(() => { if (v.scrollTop !== y0) v.scrollTop = y0; }); } } // Safari scrollt sonst zur Schreibmarke am Ende – ein Eintrag öffnet immer oben
@@ -172,7 +172,7 @@ for (const v of VIEWS) {
 (function toTop() {
   const UP = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 18.5V6M6.5 11.5L12 6l5.5 5.5"/></svg>';
   const views = ['settings'].map((v) => {
-    const view = $(v), b = document.createElement('button'); b.className = 'totop'; b.setAttribute('aria-label', 'Nach oben'); b.tabIndex = -1; b.innerHTML = UP;
+    const view = $(v), b = document.createElement('button'); b.className = 'totop'; b.setAttribute('aria-label', 'Nach oben'); b.tabIndex = -1; b.dataset.kbd = ''; b.innerHTML = UP;
     view.appendChild(b);
     const upd = () => { const on = !isDesktop() && view.scrollTop > Math.max(500, view.clientHeight * 0.9) && S.stack[S.stack.length - 1] === v && !typing(); if (on !== b.classList.contains('on')) { b.classList.toggle('on', on); b.tabIndex = on ? 0 : -1; } };
     view.addEventListener('scroll', upd, { passive: true });
@@ -590,6 +590,7 @@ function scrollListTo(id, gentle) { // Wischen/Pfeile: Eintrag wandert nach oben
     inner.style.transition = 'opacity .55s var(--sheet)'; inner.style.opacity = '1';
     $('home').classList.remove('cal-in'); updateTitle();
   };
+  $('homeTitle').addEventListener('keydown', (e) => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); e.currentTarget.click(); } }); // zugang-12: Titel wie ein Knopf
   $('homeTitle').addEventListener('click', () => {
     if (!isDesktop()) {
       if (S.yr) yrLeave(S.hm.m);
@@ -654,3 +655,87 @@ const pressClear = (el) => { if (el && el.getAnimations) el.getAnimations().forE
     cur.a = el.animate([{ scale: from === 'none' ? '1' : from }, { scale: String(k) }], { duration: t1(), easing: EASE, fill: 'forwards' }); cur.a.press = true;
   };
 })();
+
+/* ---------- zugang-12 · Tastatur ----------
+   Kalendertage, Monate im Jahr und Karten der Liste sind je EIN Tab-Halt (wandernder tabindex); darin führen die Pfeiltasten weiter
+   (←/→ der Reihe nach, ↑/↓ in die Zeile darüber/darunter, Pos1/Ende), Enter bzw. Leertaste öffnet wie ein Klick.
+   Knöpfe, die nur manchmal zu sehen sind (data-kbd: „Heute“, Plus und Lupe im eingeklappten Kopf, „Nach oben“), stehen nur dann im Tab-Weg.
+   Gerechnet wird erst im Tastendruck (Tab oder Pfeil) – Maus, Trackpad und Finger merken nichts davon, kein Neuaufbau, keine Bewegung. */
+(function keyboard() {
+  const GROUPS = [
+    { box: 'weekwrap', item: '.wday, .mday, .yh', grid: true }, // iPhone: Woche, Monat, Jahr im dunklen Kopf
+    { box: 'sidecal', item: '.wday, .cell[data-key], .yh', grid: true }, // Mac: Seitenleiste
+    { box: 'list', item: '.row', grid: false } // Karten (auch Suche)
+  ];
+  const last = new Map(); // je Gruppe: zuletzt gewählter Punkt (data-key / data-id / Monat)
+  const idOf = (el) => el.dataset.key || el.dataset.id || (el.dataset.y ? el.dataset.y + '-' + el.dataset.m : '') || (el.classList.contains('todaycard') ? 'today' : '');
+  function shown(el, clip) {
+    if (el.closest('[inert],[aria-hidden="true"],[hidden]')) return false;
+    if (el.checkVisibility && !el.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    const r = el.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false;
+    const c = clip || { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
+    return r.right > Math.max(0, c.left) + 1 && r.left < Math.min(innerWidth, c.right) - 1 && r.bottom > Math.max(0, c.top) + 1 && r.top < Math.min(innerHeight, c.bottom) - 1;
+  }
+  const itemsOf = (g, box) => { const clip = box.getBoundingClientRect(); return [...box.querySelectorAll(g.item)].filter((el) => shown(el, clip)); };
+  function sync() { // vor jedem Tab: je Gruppe genau ein Halt, und zwar ein sichtbarer
+    for (const g of GROUPS) {
+      const box = $(g.box); if (!box) continue;
+      const all = box.querySelectorAll(g.item); if (!all.length) continue;
+      const vis = itemsOf(g, box), a = document.activeElement;
+      let pick = vis.includes(a) ? a : null;
+      if (!pick) { const k = last.get(g.box); pick = k && vis.find((el) => idOf(el) === k); }
+      if (!pick) pick = vis.find((el) => el.matches('.is-sel')) || vis.find((el) => el.matches('.is-now, .is-current')) || vis[0] || null;
+      for (const el of all) if (el !== pick && el.getAttribute('tabindex') !== '-1') el.setAttribute('tabindex', '-1');
+      if (pick && pick.getAttribute('tabindex') !== '0') pick.setAttribute('tabindex', '0');
+    }
+    for (const b of document.querySelectorAll('[data-kbd]')) { // nur sichtbar und antippbar = im Tab-Weg
+      const on = shown(b) && getComputedStyle(b).pointerEvents !== 'none' && !b.closest('.view.is-off');
+      const t = on ? '0' : '-1'; if (b.getAttribute('tabindex') !== t) b.setAttribute('tabindex', t);
+    }
+  }
+  S.kbdSync = sync;
+  function step(g, box, cur, key) {
+    const vis = itemsOf(g, box); if (!vis.length) return null;
+    const i = vis.indexOf(cur);
+    if (key === 'Home') return vis[0];
+    if (key === 'End') return vis[vis.length - 1];
+    if (i < 0) return vis[0];
+    if (!g.grid) return key === 'ArrowUp' ? vis[i - 1] : key === 'ArrowDown' ? vis[i + 1] : null;
+    if (key === 'ArrowLeft') return vis[i - 1];
+    if (key === 'ArrowRight') return vis[i + 1];
+    const r0 = cur.getBoundingClientRect(), cx = r0.left + r0.width / 2, cy = r0.top + r0.height / 2, dn = key === 'ArrowDown';
+    let best = null, bd = Infinity; // ↑/↓: nächste Zeile, dort die nächste Spalte
+    for (const el of vis) {
+      const r = el.getBoundingClientRect(), dy = r.top + r.height / 2 - cy; if (dn ? dy < r0.height / 2 : dy > -r0.height / 2) continue;
+      const d = Math.abs(dy) * 4 + Math.abs(r.left + r.width / 2 - cx); if (d < bd) { bd = d; best = el; }
+    }
+    return best;
+  }
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Tab') { if (!e.metaKey && !e.ctrlKey && !e.altKey) sync(); return; }
+    if (!/^(Arrow(Up|Down|Left|Right)|Home|End)$/.test(e.key) || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || typing()) return;
+    const t = document.activeElement; if (!t || t === document.body) return;
+    for (const g of GROUPS) {
+      const box = $(g.box); if (!box || !box.contains(t) || !t.matches(g.item)) continue;
+      if (!g.grid && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return; // Liste: ←/→ blättert wie bisher von Eintrag zu Eintrag
+      e.preventDefault(); e.stopPropagation(); // nicht doppelt: kein Scrollen, kein Blättern dahinter
+      const n = step(g, box, t, e.key); if (!n || n === t) return;
+      t.setAttribute('tabindex', '-1'); n.setAttribute('tabindex', '0'); n.focus(); last.set(g.box, idOf(n));
+      return;
+    }
+  });
+  document.addEventListener('focusin', (e) => { // gewählten Punkt merken (auch per Klick), damit Tab dorthin zurückkehrt
+    const t = e.target; if (!t || !t.matches) return;
+    for (const g of GROUPS) { const box = $(g.box); if (box && box.contains(t) && t.matches(g.item)) { last.set(g.box, idOf(t)); return; } }
+  });
+})();
+/* Fokus im Dialog halten: Tab und Umschalt+Tab laufen im Kreis, Fokus verlässt das Kästchen nicht */
+function trapTab(box, e) {
+  if (e.key !== 'Tab') return false;
+  const f = [...box.querySelectorAll('button, [href], input, [tabindex]:not([tabindex="-1"])')].filter((x) => !x.disabled && x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden');
+  if (!f.length) return false;
+  const i = f.indexOf(document.activeElement); e.preventDefault(); e.stopPropagation();
+  f[i < 0 ? 0 : (i + (e.shiftKey ? -1 : 1) + f.length) % f.length].focus(); return true;
+}
+/* Fokus zurück zum Auslöser – nur, wenn er noch da und sichtbar ist */
+function focusBack(el) { if (el && el.isConnected && el.getClientRects().length && !el.closest('[inert]')) try { el.focus({ preventScroll: true }); } catch (err) {} }

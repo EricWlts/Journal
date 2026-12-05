@@ -1,6 +1,6 @@
 # CODEMAP
 
-Stand: 2026-12-05 (v141). Bewusst ohne Zeilennummern – sie waren nach jeder Änderung falsch. Stellen mit `grep -n "name" js/*.js styles.css index.html` suchen. Skript-Reihenfolge: `<script src>` in index.html: core, home, calendar, side, entry, save, nav, ui, gestures, io, sync, start, intro.
+Stand: 2026-12-05 (v142). Bewusst ohne Zeilennummern – sie waren nach jeder Änderung falsch. Stellen mit `grep -n "name" js/*.js styles.css index.html` suchen. Skript-Reihenfolge: `<script src>` in index.html: core, home, calendar, side, entry, save, nav, ui, gestures, io, sync, start, intro.
 
 ## Dateien
 - `index.html`: HTML-Gerüst, Ansichten (Start, Eintrag, Einstellungen), Kopf-Skript `lightStage`, Skript-Einbindung
@@ -258,3 +258,9 @@ Stand: 2026-12-05 (v141). Bewusst ohne Zeilennummern – sie waren nach jeder Ä
 - Konflikt ohne Textverlust: `keepLoser` (sync.js); Fall A in `applyRemote` (lokal `_dirty`, fremd neuer, Inhalt verschieden → lokale Fassung als Kopie), Fall B in `Sync.pull` (eigene neuer → fremde als Kopie); `Sync.meta.kept` gegen doppelte Kopien.
 - Papierkorb: `renderTrash` (save.js) hängt „· ältere Fassung“ an `.ws`, `restoreEntry` setzt `source` einer Konflikt-Kopie zurück auf `app`.
 - Tests: `tests/t-zuverlaessig.mjs` (Abschnitt „abgleich-11“, Hilfen `shared`, `localEdit`, `copies`).
+
+## zugang-12 (05.12.2026, v142)
+- Tastatur: Block `keyboard` am Ende von ui.js (Gruppen `GROUPS`: `#weekwrap`, `#sidecal`, `#list`; `sync` vor jedem Tab = wandernder tabindex und `data-kbd`-Knöpfe; `step` für Pfeile; `S.kbdSync`), danach `trapTab(box, e)` und `focusBack(el)`.
+- Dialoge: `askDelete` merkt `S.confirmFrom`, `closeConfirm` gibt den Fokus zurück, Tab-Falle im keydown von `#confirm` (ui.js); `hideCtx` und keydown des Rechtsklick-Menüs (nav.js); Vorschau-Menü in `holdPeek` (`show` fokussiert, `LP.kb`, `finish` gibt zurück, `.tp` ohne Rahmen nach Fingertipp).
+- VoiceOver: `dayLabel`, `dayAria`, `markSel` (core.js); `rowLabel` (home.js); `inert` für `.is-under` in `applyStack` (nav.js) und für Geister-Ebenen; Name des Schreibfelds in `renderEntry` (entry.js).
+- Test: `tests/t-zugang.mjs`.
