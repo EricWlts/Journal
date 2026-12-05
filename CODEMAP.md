@@ -1,6 +1,6 @@
 # CODEMAP
 
-Stand: 2026-12-04 (v139). Bewusst ohne Zeilennummern – sie waren nach jeder Änderung falsch. Stellen mit `grep -n "name" js/*.js styles.css index.html` suchen. Skript-Reihenfolge: `<script src>` in index.html: core, home, calendar, side, entry, save, nav, ui, gestures, io, sync, start, intro.
+Stand: 2026-12-05 (v141). Bewusst ohne Zeilennummern – sie waren nach jeder Änderung falsch. Stellen mit `grep -n "name" js/*.js styles.css index.html` suchen. Skript-Reihenfolge: `<script src>` in index.html: core, home, calendar, side, entry, save, nav, ui, gestures, io, sync, start, intro.
 
 ## Dateien
 - `index.html`: HTML-Gerüst, Ansichten (Start, Eintrag, Einstellungen), Kopf-Skript `lightStage`, Skript-Einbindung
@@ -20,7 +20,7 @@ Stand: 2026-12-04 (v139). Bewusst ohne Zeilennummern – sie waren nach jeder Ä
 - `js/sync.js`: Abgleich mit GitHub (Sync, Zustandsanzeige `syncHint`, `applyRemote`)
 - `js/start.js`: Start (läuft zuletzt)
 - `js/intro.js`: Eröffnung „Schön, dass du da bist.“ (einmal am Tag, läuft nach start.js)
-- `sw.js`: Service Worker, Cache-Version `journal-v124`, Dateiliste `SHELL`
+- `sw.js`: Service Worker, Cache-Version `journal-vNN` (wie `?v=` in index.html), Dateiliste `SHELL`
 - `impulse.json`: Tagesimpulse (im SW-Cache)
 - `tests/`: Playwright-Tests `run.mjs`, `t-*.mjs` (u. a. t-alltag, t-stoerfall, t-export, t-umbruch, t-woche, t-jahr, t-kopf, t-kontrast, t-anim), `shots.mjs` mit Bildern in `tests/shots/`, `perf.mjs` mit `PERF.md`, `ANIMATIONEN.md`, Hilfen `helpers.mjs`, `mock-github.mjs`, `server.mjs`
 
@@ -70,7 +70,7 @@ Stand: 2026-12-04 (v139). Bewusst ohne Zeilennummern – sie waren nach jeder Ä
 - `ui.js`: Mac-Scrollleiste `rail` (`place`, `years`, `show`, `onScroll`, `move`) · `focusEnd`, `caretEnd` · `toTop` · `yearSwipe` · `searchSwipeClose` · `pullToRefresh` · `fitStuck`, `listMonthAt`, `setTitleNow`, `linkTitle` · Sticky-Titel `stickyTitle` (`S.ptLive` während der Kompositor-Bewegung) · `monthSnap` (S: `flyStart` = Monat aus/ein als vorgerechnete WAAPI je Verbraucher von --p, `S.hp` Getter, `S.ptLive`; `closeLayout`, `run`, `takeover`, `scrollTween`) · `topRowOfList`, `sideJump`, `scrollListTo` · `listSync` · `pressClear`, `press` (`pressDeeper` für Gedrückt halten)
 - `gestures.js`: Touch-IIFE `touch` (`frame`, `end`, `set`, `input`) · Plus-Feder · `pageMode` · `holdPeek` (`build`, `show`, `peek`, `close`, `pick`) · `caret` · `typewriter` (`caretBottom`, `glide`) · `desk` (Trackpad/Tastatur) 360–420
 - `io.js`: `readZip`, `localParts`, `convertDayOne`, `blobToB64`, `exportBackup` · `crc32` (Tabelle `CRC_T`), `deflateRaw`, `makeZip` · `exportMarkdown` · Fehlerprotokoll `readErrLog`, `renderErrLog`, `copyErrLog` · `askBackupConfirm`, `renderAbout`
-- `sync.js`: `pool`, `b64ToBytes`, `cleanEntry`, `deviceName`, `sniffType` · `sinceText`, `syncHint` (setzt `#syncDot` und `#syncWarn`), `flashSecured` (`#savedTxt` „Gesichert“) · `Sync` (`load`, `saveMeta`, `on`, `status`, `branch`, `markDeleted`, `all`, `find`, `prune`, `soon`, `api`, `kindOf`, `health`, `errorText`, `connect`, `head`, `ensureRepo`, `run`, `cycle`, `pull`, `push`, `fetchPhoto`) · `applyRemote`
+- `sync.js`: `pool`, `b64ToBytes`, `cleanEntry`, `deviceName`, `sniffType` · `sinceText`, `syncHint` (setzt `#syncDot` und `#syncWarn`), `flashSecured` (`#savedTxt` „Gesichert“) · `Sync` (`load`, `saveMeta`, `on`, `status`, `branch`, `markDeleted`, `all`, `find`, `prune`, `soon`, `api`, `kindOf`, `health`, `errorText`, `connect`, `head`, `ensureRepo`, `run`, `cycle`, `pull`, `push`, `fetchPhoto`) · `keepLoser` (Konflikt: unterlegene Fassung in den Papierkorb) · `applyRemote`
 - `start.js`: IIFE `start` (Sync, Tagesgrenze-Prüfung alle 60 s, Service Worker)
 - `sw.js`: `VERSION`, `SHELL`, `install`, `activate`, `fetch`
 
@@ -87,6 +87,7 @@ Stand: 2026-12-04 (v139). Bewusst ohne Zeilennummern – sie waren nach jeder Ä
 - `cardExcerpt` – core.js – Textauszug für die Karte in der Liste
 - `rowHTML` – home.js – baut die HTML-Karte eines Eintrags (gleicher Tag: nur Uhrzeit)
 - `applyRemote` – sync.js – übernimmt Einträge aus dem Abgleich und entfernt gelöschte
+- `keepLoser` – sync.js – Konflikt (abgleich-11): legt die unterlegene Fassung als Kopie `<id>-k<Zeit>` mit `source: 'konflikt'` in den Papierkorb, je `id|modified` nur einmal (`Sync.meta.kept`)
 - `Sync` (Objekt) – sync.js – Konfiguration, Status und Meta im localStorage, Abgleich mit GitHub
 - `Sync.markDeleted` – sync.js – merkt Löschungen für den nächsten Abgleich vor
 - `Sync.prune` – sync.js – vergisst vorgemerkte Löschungen, deren Datei remote fehlt
@@ -252,3 +253,8 @@ Stand: 2026-12-04 (v139). Bewusst ohne Zeilennummern – sie waren nach jeder Ä
 - **Ordner:** `entwurf/` (Vorlagen des erledigten PLAN vom 27.11.) und `PLAN.md` gelöscht; sie stehen in der Git-Geschichte (letzter Stand `4ee3b37`).
 - **Tests:** `SHARD=1/2 node tests/run.mjs` und `SHARD=2/2 …` teilen die Läufe auf zwei Fenster; Option `light: 'tag'` für Tests mit festen Farben (zwei Tests waren nach Einbruch der Dunkelheit rot, weil seit licht-9 „Automatisch“ die echte Uhrzeit nimmt).
 - **v140:** `#home{transform-origin:50% 0}` im iPhone-Block von styles.css (Blatt schließen ohne Sprung, `tests/t-blatt.mjs`); `CLAUDE.md` gekürzt auf die geltenden Regeln, der bisherige Text steht in `VERLAUF.md`.
+
+## abgleich-11 (05.12.2026, v141)
+- Konflikt ohne Textverlust: `keepLoser` (sync.js); Fall A in `applyRemote` (lokal `_dirty`, fremd neuer, Inhalt verschieden → lokale Fassung als Kopie), Fall B in `Sync.pull` (eigene neuer → fremde als Kopie); `Sync.meta.kept` gegen doppelte Kopien.
+- Papierkorb: `renderTrash` (save.js) hängt „· ältere Fassung“ an `.ws`, `restoreEntry` setzt `source` einer Konflikt-Kopie zurück auf `app`.
+- Tests: `tests/t-zuverlaessig.mjs` (Abschnitt „abgleich-11“, Hilfen `shared`, `localEdit`, `copies`).

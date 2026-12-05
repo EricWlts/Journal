@@ -143,6 +143,8 @@ const Sync = {
       const r = JSON.parse(new TextDecoder().decode(b64ToBytes(b.content)));
       const local = this.find(r.id);
       if (!(local && local._dirty && (local.modified || '') >= (r.modified || ''))) updated.push(r);
+      // Fall B: eigene Fassung ist neuer und wird gleich hochgeladen – die fremde bei verschiedenem Inhalt in den Papierkorb
+      else if (sigOf(local) !== sigOf(r)) await keepLoser(r);
       this.meta.shas[path] = sha;
       if (++done % 25 === 0) this.status('Lade Einträge … ' + done + ' von ' + changed.length);
     });
@@ -199,6 +201,22 @@ const Sync = {
     } catch (e) { return null; }
   }
 };
+/* Konflikt (abgleich-11): beide Seiten seit dem letzten gemeinsamen Stand geändert, Inhalt verschieden.
+   Es gewinnt weiter die zuletzt geänderte Fassung; die unterlegene bleibt als eigene Kopie 30 Tage im Papierkorb.
+   Fotos bleiben verknüpft (gleiche IDs, keine Kopie der Bilddaten; der Papierkorb löscht nie Fotos).
+   Jede unterlegene Fassung (id + modified) wird nur einmal abgelegt, auch bei wiederholtem Abgleich. */
+async function keepLoser(e) {
+  const key = e.id + '|' + (e.modified || ''), kept = Sync.meta.kept || (Sync.meta.kept = []);
+  if (kept.includes(key)) return null;
+  const now = new Date().toISOString();
+  let id = e.id + '-k' + Date.now(); while (Sync.find(id)) id += '1';
+  const c = Object.assign(cleanEntry(e), { id, deleted: now, source: 'konflikt', _dirty: true });
+  c._savedSig = sigOf(c);
+  try { await DB.put('entries', c); } catch (err) { logErr(err); return null; }
+  S.trash.push(c); kept.push(key); if (kept.length > 300) kept.splice(0, kept.length - 300); Sync.saveMeta();
+  clearTimeout(keepLoser.t); keepLoser.t = setTimeout(() => toast('Zwei Fassungen – die ältere liegt im Papierkorb'), 0); // ein Hinweis je Abgleich
+  return c;
+}
 async function applyRemote(updated, removed) {
   const cur = S.cur, onSheet = !!cur && S.stack.includes('entry');
   // offenes Blatt ungespeichert, im Speichern oder gerade im Schreiben? Dann gewinnt die lokale Fassung. (_dirty = nur noch nicht hochgeladen: gilt die Regel „zuletzt geändert gewinnt“, Zeile ~104 filtert ältere Remote-Fassungen schon heraus.)
@@ -208,7 +226,11 @@ async function applyRemote(updated, removed) {
   const keep = [];
   for (const r of updated) {
     const old = Sync.find(r.id);
-    if (old && old === cur && busy) { cur._dirty = true; keep.push(cur); continue; } // lokale Fassung bleibt, lädt erneut hoch
+    if (old && old === cur && busy) { // lokale Fassung bleibt, lädt erneut hoch; die fremde bei verschiedenem Inhalt in den Papierkorb
+      if (sigOf(cur) !== sigOf(r)) await keepLoser(r);
+      cur._dirty = true; keep.push(cur); continue;
+    }
+    if (old && old._dirty && sigOf(old) !== sigOf(r)) await keepLoser(old); // Fall A: fremde Fassung ist neuer, die lokale ungeladene bleibt im Papierkorb
     r._dirty = false; r._savedSig = undefined;
     let t = r;
     if (old && old === cur) { Object.assign(cur, r); delete cur.deleted; if (r.deleted) cur.deleted = r.deleted; t = cur; } // Identität behalten

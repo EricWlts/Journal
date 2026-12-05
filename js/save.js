@@ -131,6 +131,7 @@ async function trashEmpty(e) { // leer verlassen: zuletzt gespeicherten Inhalt z
 }
 async function restoreEntry(e) { // aus dem Papierkorb zurück in die Liste
   delete e.deleted; e.modified = new Date().toISOString(); e._dirty = true;
+  if (e.source === 'konflikt') e.source = 'app'; // ältere Fassung aus einem Konflikt: wird ein eigener Eintrag desselben Tages
   { const i = Sync.meta.deletes.indexOf(e.id); if (i >= 0) { Sync.meta.deletes.splice(i, 1); Sync.saveMeta(); } } // vorgemerkte Löschung für den Abgleich zurücknehmen
   S.trash = S.trash.filter((x) => x !== e); if (!S.entries.includes(e)) S.entries.push(e); reindex();
   S.homeDirty = true;
@@ -147,7 +148,7 @@ function renderTrash() {
   const box = $('trashList'); if (!box) return;
   const L = (S.trash || []).slice().sort((a, b) => (a.deleted < b.deleted ? 1 : -1));
   if (!L.length) { box.innerHTML = '<p class="trashempty">Der Papierkorb ist leer.</p>'; return; }
-  box.innerHTML = L.map((e) => { const d = parseKey(e.date); return '<div class="trow"><span><span class="wl">' + esc(titleOf(e)) + '</span><span class="ws">' + d.getDate() + '. ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + '</span></span><button class="btn ghost" data-act="untrash" data-id="' + esc(e.id) + '">Wiederherstellen</button></div>'; }).join('');
+  box.innerHTML = L.map((e) => { const d = parseKey(e.date); return '<div class="trow"><span><span class="wl">' + esc(titleOf(e)) + '</span><span class="ws">' + d.getDate() + '. ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear() + (e.source === 'konflikt' ? ' · ältere Fassung' : '') + '</span></span><button class="btn ghost" data-act="untrash" data-id="' + esc(e.id) + '">Wiederherstellen</button></div>'; }).join('');
 }
 let homeTimer = null;
 function renderHomeSoon() { clearTimeout(homeTimer); homeTimer = setTimeout(renderHome, 400); }

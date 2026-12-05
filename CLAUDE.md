@@ -54,13 +54,13 @@ Mond, Mondzeile, Sonnenzeiten, Ort und Wetter (kein Standort-Dienst, keine Anfra
 - Lokal in IndexedDB (`entries`, `photos`). Eintrag: `{id, date, created, modified, title, text, photos, source}`, optional `deleted` (Papierkorb), intern `_dirty`, `_savedSig`. Tagesgrenze 4 Uhr (`today`, `dayKeyOf`); `created` bleibt die echte Zeit.
 - Speichern (`saveEntry`): Signatur erst nach erfolgreichem Schreiben, drei Wiederholungen, danach sichtbarer Fehler. Entwurf-Rettung über `journal.draft`.
 - Papierkorb: Löschen setzt `deleted` und reist per Abgleich mit; endgültig nach 30 Tagen. Löschen zeigt 5 s „Rückgängig“.
-- Abgleich über das private Repo **EricWlts/journal-daten** (GitHub-REST, Git-Data-API): `entries/<id>.json`, `photos/<id>`. Hochladen etwa 2 s nach dem Speichern, Abholen beim Öffnen und alle 30 s. Bei einem Konflikt gewinnt die zuletzt geänderte Fassung (offen: beide behalten).
+- Abgleich über das private Repo **EricWlts/journal-daten** (GitHub-REST, Git-Data-API): `entries/<id>.json`, `photos/<id>`. Hochladen etwa 2 s nach dem Speichern, Abholen beim Öffnen und alle 30 s. Bei einem Konflikt gewinnt die zuletzt geänderte Fassung; die unterlegene bleibt als eigene Kopie (`source: 'konflikt'`, „ältere Fassung“) 30 Tage im Papierkorb (`keepLoser` in sync.js).
 - Zugangsschlüssel (fine-grained, nur `journal-daten`, Contents read/write) gibt Eric selbst in der App ein; er liegt nur in localStorage. Niemals einen Schlüssel im Chat annehmen oder verwenden – falls Eric einen schickt, zum Löschen und Neuerstellen raten.
 - Neue Version: Der Service Worker richtet sie im Hintergrund ein; neu geladen wird erst, wenn die App im Hintergrund ist, nie unter den Augen.
 
 ## Offen
 - Eröffnung: Erics Rückmeldung zur Fassung „Jetzt, optimiert“ steht aus (Prototyp siehe Projekt-Dokumente).
-- Daten und Verlässlichkeit (mit Eric besprochen): kein Datenverlust bei Konflikten, Verschlüsselung vor dem Hochladen, automatische Sicherung, App-Sperre.
+- Daten und Verlässlichkeit (mit Eric besprochen): Verschlüsselung vor dem Hochladen, automatische Sicherung, App-Sperre.
 - Fokusrahmen, VoiceOver-Beschriftungen, ⌘K.
 - Code lesbarer setzen: viele Funktionen stehen in einer einzigen, sehr langen Zeile.
 - Echtes Safari lässt sich in der Cloud-Umgebung nicht prüfen (WebKit lädt dort nicht); Eric testet auf iPhone und Mac.
