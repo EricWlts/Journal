@@ -2,7 +2,8 @@
 // Jahreszahl und „/y“ ≥ 4,5:1; Zukunftstage (Deckkraft .5, Eric 28.11.2026) ≥ 3:1.
 export default (test, h) => {
   const { ok } = h;
-  // licht-9: stufenlos – Ortszeiten am 4.12. in Leer (golden 15:30 mit stärkstem Glühen, Sonnenuntergang 16:15, späte Dämmerung 17:30, frühe Nacht 17:50, tiefe Nacht 21:00, Morgen 8:00)
+  // licht-9: stufenlos – Ortszeiten am 4.12. in Leer (golden 15:30 mit stärkstem Glühen, Sonnenuntergang 16:15,
+  // späte Dämmerung 17:30, frühe Nacht 17:50, tiefe Nacht 21:00, Morgen 8:00)
   const STAGES = [[[12, 0], 'Tag'], [[15, 30], 'goldene Stunde'], [[16, 15], 'Sonnenuntergang'], [[17, 30], 'späte Dämmerung'], [[17, 50], 'frühe Nacht'], [[21, 0], 'tiefe Nacht'], [[8, 0], 'Morgen']];
   const measure = (page) => page.evaluate(() => {
     const num = (c) => { const m = c.match(/[\d.]+/g).map(Number); return { r: m[0], g: m[1], b: m[2], a: m.length > 3 ? m[3] : 1 }; };
@@ -48,7 +49,8 @@ export default (test, h) => {
     }
     return res;
   };
-  const limit = (x) => (x && /is-future|\bout\b/.test(x.par || '') ? 3 : 4.5); // Zukunftstage (Deckkraft .5) und Tage außerhalb des Monats (.28 im Übergang) sind bewusst leiser: Zukunft ≥ 3:1
+  // Zukunftstage (Deckkraft .5) und Tage außerhalb des Monats (.28 im Übergang) sind bewusst leiser: Zukunft ≥ 3:1
+  const limit = (x) => (x && /is-future|\bout\b/.test(x.par || '') ? 3 : 4.5);
   test('Kontrast: Kopftexte je Lichtstufe ≥ 4,5:1', async ({ page, device }) => {
     const today = new Date(); const k = (d) => d.toISOString().slice(0, 10);
     await h.seed(page, [{ id: 'c1', date: k(today), title: 'x', text: 'Heute' }, { id: 'c2', date: k(new Date(today - 86400000 * 3)), title: 'y', text: 'Früher' }]);

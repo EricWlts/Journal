@@ -1,6 +1,8 @@
-// K · Zeilen springen beim Schreiben: Umbrüche oberhalb der Schreibzeile bleiben beim Tippen stehen; Anrede ändert sich nie mit der Textlänge
+// K · Zeilen springen beim Schreiben: Umbrüche oberhalb der Schreibzeile bleiben beim Tippen stehen; Anrede ändert
+// sich nie mit der Textlänge
 export default (test0, h) => {
-  const test = (n, f, d, k, o = {}) => test0(n, f, d, k, { core: true, ...o }); // alle Umbruch-Tests gehören zu den Kernabläufen
+  // alle Umbruch-Tests gehören zu den Kernabläufen
+  const test = (n, f, d, k, o = {}) => test0(n, f, d, k, { core: true, ...o });
   const { ok, newEntryViaUI } = h;
   // Zeilenanfänge (Zeichenindex) je Absatz-div, gemessen über Range-Rechtecke
   const breaks = (page) => page.evaluate(() => [...document.getElementById('eBody').children].map((d) => {

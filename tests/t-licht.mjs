@@ -1,4 +1,5 @@
-// licht-9 (04.12.2026): Licht fließend bis in die Nacht – stufenloser Zustand (lightState), Papier „Sand“, Fläche dunkelt ab, Warme Kohle, Überblenden beim Einbruch der Nacht
+// licht-9 (04.12.2026): Licht fließend bis in die Nacht – stufenloser Zustand (lightState), Papier „Sand“, Fläche
+// dunkelt ab, Warme Kohle, Überblenden beim Einbruch der Nacht
 export default (test, h) => {
   const { ok } = h;
   // Farbe/Wert einer CSS-Angabe als Computed-Wert (rgb/rgba) lesen
@@ -54,7 +55,8 @@ export default (test, h) => {
         const o = { ib: cr(pr(entry, 'var(--ink)'), sheet), nb: cr(pr(entry, 'var(--dimtext)'), sheet), ic: cr(pr(row, 'var(--ink)'), card), nc: cr(pr(row, 'var(--dimtext)'), card),
           ig: cr(pr(list, 'var(--ink)'), ground), ng: cr(pr(list, 'var(--dimtext)'), ground), ip: cr(pr(set, 'var(--ink)'), paper), np: cr(pr(set, 'var(--dimtext)'), paper) };
         row.remove(); return o; });
-      // Text auf Papier (Einstellungen): 9:1 – ab p > 2 ist mit Erics Papierton der späten Dämmerung (#aca195) höchstens ~8:1 möglich, dort ≥ 7:1 (AAA)
+      // Text auf Papier (Einstellungen): 9:1 – ab p > 2 ist mit Erics Papierton der späten Dämmerung (#aca195)
+      // höchstens ~8:1 möglich, dort ≥ 7:1 (AAA)
       const ipMin = o.night || o.p <= 2 ? 9 : 7;
       if (r.ib < 9 || r.nb < 4.5 || r.ic < 9 || r.nc < 4.5 || r.ig < 4.5 || r.ng < 4.5 || r.ip < ipMin || r.np < 4.5) bad.push(d + ' ' + Math.floor(q / 4) + ':' + String((q % 4) * 15).padStart(2, '0') + ' ' + JSON.stringify(Object.fromEntries(Object.entries(r).map(([k, v]) => [k, +v.toFixed(2)]))));
     }
@@ -83,7 +85,8 @@ export default (test, h) => {
   });
 
   test('Licht: Sonne selbst gerechnet – Leer am 21.6., 21.12., 28.11. ≤ 5 min; ohne Standort Ort aus der Zeitzone', async ({ page }) => {
-    const REF = [['2026-06-21', 2, 303, 1321], ['2026-12-21', 1, 522, 974], ['2026-11-28', 1, 497, 979]]; // NOAA-Sonnenrechner (Meeus), 53,2° N, 7,5° O
+    // NOAA-Sonnenrechner (Meeus), 53,2° N, 7,5° O
+    const REF = [['2026-06-21', 2, 303, 1321], ['2026-12-21', 1, 522, 974], ['2026-11-28', 1, 497, 979]];
     const r = await page.evaluate((REF) => REF.map(([d, tz, r0, s0]) => { const t = sunTimes(new Date(d + 'T12:00:00'), 53.2, 7.5), off = new Date(d + 'T12:00:00').getTimezoneOffset() + tz * 60; return { d, r: t.r + off, s: t.s + off, r0, s0 }; }), REF);
     for (const x of r) ok(Math.abs(x.r - x.r0) <= 5 && Math.abs(x.s - x.s0) <= 5, 'Sonnenzeiten ' + JSON.stringify(x));
     const p = await page.evaluate(() => sunPlace()); ok(!p.own && isFinite(p.lat) && isFinite(p.lon), 'Zeitzonen-Ort: ' + JSON.stringify(p));

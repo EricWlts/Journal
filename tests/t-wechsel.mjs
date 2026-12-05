@@ -1,6 +1,8 @@
 // bewegung-3 · Mac: Eintrag wechseln in einem Zug (js/save.js deskFade/deskPick, styles.css „B3“):
-// dunkle Fläche gleitet (nur transform, 0,74 s --sheet), gleiche Anrede wird nicht angefasst, Ziffern der Tageszahl liegen nie übereinander,
-// kein Bild mit leerem Blatt, Ring gleitet in derselben Reihe, schnelles Durchklicken hinterlässt keine Reste, reduzierte Bewegung wie bisher.
+// dunkle Fläche gleitet (nur transform, 0,74 s --sheet), gleiche Anrede wird nicht angefasst, Ziffern der
+// Tageszahl liegen nie übereinander,
+// kein Bild mit leerem Blatt, Ring gleitet in derselben Reihe, schnelles Durchklicken hinterlässt keine Reste,
+// reduzierte Bewegung wie bisher.
 export default (test, h) => {
   const { ok, seed } = h;
   const day = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d.toLocaleDateString('sv-SE'); };
@@ -31,7 +33,8 @@ export default (test, h) => {
       requestAnimationFrame(f); };
     window.__first = document.getElementById('eBody').children[0]; f(); };
   const stop = (page) => page.evaluate(() => { window.__x.on = false; return window.__x.f; });
-  const openFirst = async (page, id) => { await page.evaluate(row(id)); await page.waitForFunction((id) => S.cur && S.cur.id === id, id); await page.waitForTimeout(2100); }; // mehrere Tage: Zählwerk läuft bis 1,875 s
+  // mehrere Tage: Zählwerk läuft bis 1,875 s
+  const openFirst = async (page, id) => { await page.evaluate(row(id)); await page.waitForFunction((id) => S.cur && S.cur.id === id, id); await page.waitForTimeout(2100); };
 
   test('Wechsel: Fläche gleitet (nur transform, 0,74 s --sheet), gleiche Anrede bleibt unberührt, nie leeres Blatt', async ({ page }) => {
     await seed(page, E()); await page.waitForTimeout(500); await openFirst(page, 'w1');
@@ -112,7 +115,8 @@ export default (test, h) => {
       const seq = r.info.seq, n = seq.length - 1, num = (p) => p.filter(Boolean).map((x) => x.c).join('');
       // (a) kein Abbruch: 400 ms nach dem Klick läuft es noch; bei 50 % eine Zahl zwischen Start und Ziel
       const f400 = r.F.find((x) => x.t >= 400); ok(f400 && f400.run, tag + ': nach 400 ms kein Lauf mehr');
-      // bei 50 % steht die Rolle zwischen Start und Ziel: die rechte Stelle liegt mindestens ¼ Fach von Start- und Endlage entfernt (eine Zwischenzahl ist sichtbar)
+      // bei 50 % steht die Rolle zwischen Start und Ziel: die rechte Stelle liegt mindestens ¼ Fach von Start- und
+      // Endlage entfernt (eine Zwischenzahl ist sichtbar)
       const fh = r.F.find((x) => x.t >= r.info.dur * 0.5), H = r.info.H;
       ok(fh && fh.run && fh.cy.some((y, c) => Math.abs(y - r.info.ky[c][0]) >= H / 4 && Math.abs(y - r.info.ky[c][1]) >= H / 4) || (fh && seq.indexOf(num(fh.p)) > 0 && seq.indexOf(num(fh.p)) < n), tag + ': bei 50 % keine Zwischenzahl: ' + JSON.stringify({ cy: fh && fh.cy, ky: r.info.ky, H, shown: fh && num(fh.p), seq }));
       // (b) unmittelbar vor dem Aufräumen ≤ 0,3 px am Ziel

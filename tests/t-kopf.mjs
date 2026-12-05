@@ -1,9 +1,11 @@
-// iPhone-Kopf (Startseite): Ring um den gewählten Tag nie beschnitten, Jahreszahl nie beschnitten, Liste mit fester 16px-Rundung unter dem Kopf, keine Lücke zwischen Kopf und Liste
+// iPhone-Kopf (Startseite): Ring um den gewählten Tag nie beschnitten, Jahreszahl nie beschnitten, Liste mit
+// fester 16px-Rundung unter dem Kopf, keine Lücke zwischen Kopf und Liste
 export default (test, h) => {
   const { ok } = h;
   const M = { motion: true };
   const days = (n, step, from) => Array.from({ length: n }, (_, i) => { const d = new Date(from[0], from[1], from[2]); d.setDate(d.getDate() - i * step); return { id: 'k' + i, date: d.toLocaleDateString('sv-SE'), title: 'Tag ' + i, text: 'Text ' + i + ' lang genug für eine Karte am Deich und noch etwas mehr Text dahinter.' }; });
-  const hold = async (page) => { const c = await page.context().newCDPSession(page); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 20, y: 700 }] }); return c; }; // Finger bleibt liegen: kein Einrasten
+  // Finger bleibt liegen: kein Einrasten
+  const hold = async (page) => { const c = await page.context().newCDPSession(page); await c.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 20, y: 700 }] }); return c; };
   const scrollTo = async (page, y) => { await page.evaluate((s) => { document.getElementById('home').scrollTop = s; }, y); await page.waitForTimeout(110); };
   const hideRail = (page) => page.addStyleTag({ content: '.rail,.scrub{display:none!important}' });
   // Bildpunkte: Screenshot-Ausschnitt in einer leeren Zweitseite per Canvas dekodieren (keine Zusatzpakete)
@@ -33,7 +35,8 @@ export default (test, h) => {
     await hold(page); const hl = await headLum(page); let checked = 0;
     for (const y of [0, 40, 80, 120, 160, 200, 240, 285, 330]) {
       await scrollTo(page, y); const g = await ringGeo(page); if (!g || g.op < 0.9) continue;
-      ok(g.top >= g.head - 0.01 && g.bot <= g.vis + 0.01 + 4, `Ring außerhalb des Kopfs bei ${y}: ${JSON.stringify(g)}`); // Ring (Box inkl. 1px Linie) liegt zwischen Kopfunterkante und sichtbarem Block
+      // Ring (Box inkl. 1px Linie) liegt zwischen Kopfunterkante und sichtbarem Block
+      ok(g.top >= g.head - 0.01 && g.bot <= g.vis + 0.01 + 4, `Ring außerhalb des Kopfs bei ${y}: ${JSON.stringify(g)}`);
       const px = await grab(page, { x: Math.max(0, g.cx - 30), y: Math.max(0, g.cy - 30), width: 60, height: 60 });
       const R = 17.2, c = { x: Math.max(0, g.cx - 30) + 30 - (g.cx - Math.max(0, g.cx - 30) - 30), y: 0 };
       const x0 = Math.max(0, g.cx - 30), y0 = Math.max(0, g.cy - 30);
@@ -72,7 +75,8 @@ export default (test, h) => {
   }, ['iPhone'], null, { ...M, cdp: true });
 
   test('Kopf: Liste hat 16px-Rundung oben, Kopf und Liste ohne Lücke und ohne durchscheinenden Text', async ({ page, errors }) => {
-    await h.seed(page, days(60, 2, [new Date().getFullYear(), new Date().getMonth(), new Date().getDate()])); await page.waitForTimeout(400); await hideRail(page); await pin(page, 'tag'); // Lichtstufe fest (sonst hängt der Vergleich mit dem Kopfton von der Uhrzeit ab: Morgen/Abend haben den Verlauf --hg)
+    // Lichtstufe fest (sonst hängt der Vergleich mit dem Kopfton von der Uhrzeit ab: Morgen/Abend haben den Verlauf --hg)
+    await h.seed(page, days(60, 2, [new Date().getFullYear(), new Date().getMonth(), new Date().getDate()])); await page.waitForTimeout(400); await hideRail(page); await pin(page, 'tag');
     ok(await page.evaluate(() => { const c = getComputedStyle(document.getElementById('list')); return c.borderTopLeftRadius === '16px' && c.borderTopRightRadius === '16px'; }), 'Liste ohne 16px-Rundung');
     const hl = await headLum(page); let n = 0;
     for (const y of [0, 100, 250, 290, 330, 400, 560, 800]) {
@@ -82,7 +86,8 @@ export default (test, h) => {
       const px = await grab(page, { x: 0, y: g.bottom - 8, width: 390, height: 16 });
       for (const dy of [-1]) for (let x = 2; x < 388; x += 3) if (Math.abs(x - g.dx) > 8) ok(Math.abs(px.lum(x, g.bottom + dy) - hl) < 22, `Lücke/Durchscheinen über der Kante bei ${y}: x ${x}, dy ${dy}, Helligkeit ${px.lum(x, g.bottom + dy).toFixed(0)}`);
       for (const x of [1.5, 388.5]) ok(Math.abs(px.lum(x, g.bottom + 2) - hl) < 22, `Außenecke 2px unter der Kopfkante nicht Kopffarbe bei ${y}: x ${x}, ${px.lum(x, g.bottom + 2).toFixed(0)}`);
-      { let m = 0; for (let x = 40; x < 350; x += 4) m = Math.max(m, px.lum(x, g.bottom + 6)); ok(m > hl + 60, `Mitte unter der Kante nicht Papier/Karte bei ${y}`); } // hellste Stelle der Zeile: Textzeilen der Karten dürfen dort liegen
+      // hellste Stelle der Zeile: Textzeilen der Karten dürfen dort liegen
+      { let m = 0; for (let x = 40; x < 350; x += 4) m = Math.max(m, px.lum(x, g.bottom + 6)); ok(m > hl + 60, `Mitte unter der Kante nicht Papier/Karte bei ${y}`); }
     }
     ok(n >= 3, 'zu wenige gekappte Zustände: ' + n); ok(!errors.length, 'Konsolenfehler: ' + errors.join(' | '));
   }, ['iPhone'], null, M);
@@ -167,7 +172,8 @@ export default (test, h) => {
 
   test('Kopf: Tiefe ist über die Stück-Grenzen stetig – beim Scrollen und beim Monat-Ausfahren (iPhone)', async ({ page, errors }) => {
     await h.seed(page, days(60, 2, [new Date().getFullYear(), new Date().getMonth(), new Date().getDate()])); await page.waitForTimeout(400); await hideRail(page);
-    await page.addStyleTag({ content: '#home .title,#home .titlenext,.yline,.mwd .wdk,.mwd span,.topbar{visibility:hidden!important}' }); // nur die Flächen vergleichen
+    // nur die Flächen vergleichen
+    await page.addStyleTag({ content: '#home .title,#home .titlenext,.yline,.mwd .wdk,.mwd span,.topbar{visibility:hidden!important}' });
     const seams = async (tag) => {
       const b = await page.evaluate(() => ['#home > .hero', '#stickyTitle', '#yLineW', '#mwd', '#weekwrap'].map((s) => document.querySelector(s).getBoundingClientRect()).map((r) => [r.top, r.bottom]));
       const ys = []; for (let i = 0; i < b.length - 1; i++) { const y = b[i][1]; if (Math.abs(y - b[i + 1][0]) < .6 && y > 3 && y < 300) ys.push(y); }

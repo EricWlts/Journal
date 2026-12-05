@@ -14,15 +14,18 @@
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { renderWeek(); renderSide(); });
   Sync.load(); syncHint(); purgeTrash().catch(() => {}); Sync.soon(400);
   setInterval(() => { if (!document.hidden) Sync.run(); }, 30000);
-  /* Offline: einmal ein ruhiger Satz, dass nichts verloren geht; zurück online wird still abgeglichen (kurzer Hinweis nur, wenn vorher einer kam) */
+  /* Offline: einmal ein ruhiger Satz, dass nichts verloren geht; zurück online wird still abgeglichen (kurzer
+     Hinweis nur, wenn vorher einer kam) */
   let offTold = false;
   window.addEventListener('offline', () => { syncHint(); if (Sync.on() && !offTold) { offTold = true; toast('Offline – deine Einträge bleiben sicher hier und werden abgeglichen, sobald wieder eine Verbindung besteht.', { ms: 5200 }); } });
   window.addEventListener('online', () => { Sync.soon(300); syncHint(); if (offTold) { offTold = false; toast('Wieder online – wird abgeglichen', { ms: 2400 }); } });
-  if (!navigator.onLine && Sync.on()) setTimeout(() => window.dispatchEvent(new Event('offline')), 1200); // schon beim Öffnen offline
+  // schon beim Öffnen offline
+  if (!navigator.onLine && Sync.on()) setTimeout(() => window.dispatchEvent(new Event('offline')), 1200);
   setInterval(syncHint, 5 * 60 * 1000); document.addEventListener('visibilitychange', () => { if (!document.hidden) syncHint(); });
   if (isDesktop()) { S.stack = ['home', 'entry']; openEntry((S.byDate.get(keyOf(t)) || [])[0] || draftFor(keyOf(t))); }
   applyStack();
-  if (isDesktop()) { const f = () => setTimeout(typeHere, 60); let iw = false; try { iw = Intro.on && !Intro.done; } catch (x) {} if (iw) document.addEventListener('introdone', f, { once: true }); else f(); } // schreiben-6: nach dem Öffnen steht die Schreibmarke schon im Blatt von heute
+  // schreiben-6: nach dem Öffnen steht die Schreibmarke schon im Blatt von heute
+  if (isDesktop()) { const f = () => setTimeout(typeHere, 60); let iw = false; try { iw = Intro.on && !Intro.done; } catch (x) {} if (iw) document.addEventListener('introdone', f, { once: true }); else f(); }
   const ready = () => setTimeout(() => { S.ready = true; }, 300); if (document.fonts && document.fonts.ready) document.fonts.ready.then(ready, ready); else ready(); // ab jetzt dürfen Höhen gleiten (S.calMorph)
   matchMedia('(min-width: 960px)').addEventListener('change', () => {
     if (isDesktop() && S.stack[1] !== 'entry') { S.stack.splice(1, 0, 'entry'); if (!S.cur) openEntry(draftFor(keyOf(today()))); }
@@ -38,7 +41,8 @@
     let swapWaits = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!hadController || swapWaits) return; swapWaits = true;
-      const swap = () => { if (document.hidden) saveCur().finally(() => location.reload()); }; // erst sichern, dann neu laden
+      // erst sichern, dann neu laden
+      const swap = () => { if (document.hidden) saveCur().finally(() => location.reload()); };
       document.addEventListener('visibilitychange', swap); swap();
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) navigator.serviceWorker.getRegistration().then((r) => r && r.update()).catch(() => {}); });

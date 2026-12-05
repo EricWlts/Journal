@@ -6,9 +6,13 @@ const pad = (n) => String(n).padStart(2, '0');
 const keyOf = (d) => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 const parseKey = (k) => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 const daysIn = (y, m) => new Date(y, m + 1, 0).getDate();
+// prettier-ignore
 const MONTHS = ['Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember'];
+// prettier-ignore
 const MSHORT = ['JAN','FEB','MÄR','APR','MAI','JUN','JUL','AUG','SEP','OKT','NOV','DEZ'];
+// prettier-ignore
 const WD = ['MO','DI','MI','DO','FR','SA','SO'];
+// prettier-ignore
 const WDLONG = ['Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag'];
 const mondayIdx = (d) => (d.getDay() + 6) % 7;
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -35,7 +39,8 @@ function logErr(e, ctx) {
 }
 window.addEventListener('error', (ev) => { logErr(ev.error || { name: 'Error', message: ev.message, stack: ev.filename ? '(' + ev.filename + ':' + ev.lineno + ':' + ev.colno + ')' : '' }, ''); });
 window.addEventListener('unhandledrejection', (ev) => { const r = ev.reason; logErr(r instanceof Error ? r : { name: 'Promise', message: r && r.message || r }, 'Promise'); });
-/* Tagesgrenze 4 Uhr: zwischen 0:00 und 3:59 zählt noch der Vortag (Eintrag-`date`, „Heute“, Zählwerk); `created` und Uhrzeiten bleiben echt */
+/* Tagesgrenze 4 Uhr: zwischen 0:00 und 3:59 zählt noch der Vortag (Eintrag-`date`, „Heute“, Zählwerk);
+   `created` und Uhrzeiten bleiben echt */
 const DAY_SHIFT = 4 * 36e5;
 const dayKeyOf = (d) => keyOf(new Date(+d - DAY_SHIFT));
 const today = () => parseKey(dayKeyOf(new Date()));
@@ -97,17 +102,22 @@ const S = {
 function reindex() {
   S.entries.sort((a, b) => (a.created < b.created ? 1 : a.created > b.created ? -1 : 0));
   S.byDate = new Map();
-  for (const e of S.entries) { if (typeof hasContent === 'function' && !hasContent(e)) continue; if (!S.byDate.has(e.date)) S.byDate.set(e.date, []); S.byDate.get(e.date).push(e); } // leere Einträge zählen nirgends (Kalender, Zählung, Liste)
+  // leere Einträge zählen nirgends (Kalender, Zählung, Liste)
+  for (const e of S.entries) { if (typeof hasContent === 'function' && !hasContent(e)) continue; if (!S.byDate.has(e.date)) S.byDate.set(e.date, []); S.byDate.get(e.date).push(e); }
 }
-const hasEntry = (k) => (S.hitDays ? S.hitDays.has(k) : S.byDate.has(k)); // während der Suche (Mac und iPhone) zählen nur Tage mit Treffern
+// während der Suche (Mac und iPhone) zählen nur Tage mit Treffern
+const hasEntry = (k) => (S.hitDays ? S.hitDays.has(k) : S.byDate.has(k));
 function setStat(cnt, lbl, first, last, elapsed) { // Zählwerk: sonst „x/y Tage“, in der Suche „x Treffer“ (Einträge im gezeigten Zeitraum)
   if (S.hitList) { const a = keyOf(first), b = keyOf(last); let n = 0; for (const e of S.hitList) if (e.date >= a && e.date <= b) n++; setCount(cnt, n, null); lbl.textContent = 'Treffer'; return false; }
-  if (!elapsed && cnt.closest('.mxf')) { lbl.textContent = 'Tage'; return true; } // Monat wechseln (bewegung-1): die Zählung blendet mit ihrem alten Wert aus, statt im ersten Bild auf „0“ zu springen
+  // Monat wechseln (bewegung-1): die Zählung blendet mit ihrem alten Wert aus, statt im ersten Bild auf „0“ zu springen
+  if (!elapsed && cnt.closest('.mxf')) { lbl.textContent = 'Tage'; return true; }
   lbl.textContent = 'Tage'; setCount(cnt, elapsed ? countRange(first, end2(first, last)) : 0, elapsed); return true;
 }
 const end2 = (first, last) => { const t = today(); return last < t ? last : t; };
-/* Suche lässt Tage leuchten: Treffer-Tage in Woche, Monat und beiden Jahresansichten (iPhone + Mac) bekommen nacheinander einen Lichtschein.
-   Neu gebaute Ebenen setzen die Verzögerung (--gl) in Datumsreihenfolge, gedeckelt auf ~0,9 s insgesamt; Tage, die schon leuchteten, bleiben ruhig. */
+/* Suche lässt Tage leuchten: Treffer-Tage in Woche, Monat und beiden Jahresansichten (iPhone + Mac) bekommen
+   nacheinander einen Lichtschein.
+   Neu gebaute Ebenen setzen die Verzögerung (--gl) in Datumsreihenfolge, gedeckelt auf ~0,9 s insgesamt; Tage,
+   die schon leuchteten, bleiben ruhig. */
 const LIT_SEL = '.wday.is-entry, .mday.is-entry, .mgrid .cell.is-entry, .yz.e';
 function litKey(el) { if (el.dataset.key) return el.dataset.key; const l = el.closest('.ylay'); return l ? l.dataset.y + '-' + pad(+el.dataset.m + 1) + '-' + pad(parseInt(el.textContent, 10) || 0) : ''; }
 function litStagger(root) {
@@ -115,7 +125,8 @@ function litStagger(root) {
   for (const el of (root.matches(LIT_SEL) ? [root] : root.querySelectorAll(LIT_SEL))) { const g = el.closest('.weekpanel, .mpanel, .calpanel, .ylay') || root; if (!groups.has(g)) groups.set(g, []); groups.get(g).push(el); }
   for (const els of groups.values()) {
     const fresh = els.filter((el) => !(S.litPrev && S.litPrev.has(litKey(el)))), step = Math.min(26, 900 / Math.max(1, fresh.length));
-    els.forEach((el) => el.style.setProperty('--gl', fresh.includes(el) ? Math.round(fresh.indexOf(el) * step) + 'ms' : '-2s')); // schon leuchtend: Animation gilt als abgelaufen
+    // schon leuchtend: Animation gilt als abgelaufen
+    els.forEach((el) => el.style.setProperty('--gl', fresh.includes(el) ? Math.round(fresh.indexOf(el) * step) + 'ms' : '-2s'));
   }
 }
 function initLit() {
@@ -146,7 +157,8 @@ function countRange(from, to) { // inclusive dates; counts written days
   while (d <= to) { if (hasEntry(keyOf(d))) n++; d.setDate(d.getDate() + 1); }
   return n;
 }
-/* zugang-12 · VoiceOver: Name eines Kalendertags („Donnerstag, 4. Dezember, mit Eintrag“), heute als aktuelles Datum, gewählter Tag als gedrückt */
+/* zugang-12 · VoiceOver: Name eines Kalendertags („Donnerstag, 4. Dezember, mit Eintrag“), heute als aktuelles
+   Datum, gewählter Tag als gedrückt */
 const dayLabel = (d) => WDLONG[d.getDay()] + ', ' + d.getDate() + '. ' + MONTHS[d.getMonth()] + (hasEntry(keyOf(d)) ? ', mit Eintrag' : '');
 const dayAria = (d, sel) => ' aria-label="' + dayLabel(d) + '"' + (keyOf(d) === keyOf(today()) ? ' aria-current="date"' : '') + (sel ? ' aria-pressed="true"' : '');
 const markSel = (c, on) => { c.classList.toggle('is-sel', on); if (on) c.setAttribute('aria-pressed', 'true'); else c.removeAttribute('aria-pressed'); };

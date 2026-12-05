@@ -1,17 +1,22 @@
 // Stromsparmodus-Prüfung: node tests/strom.mjs [Filter] [--all]
 // Safari drosselt im Energiesparmodus (iPhone und Mac) requestAnimationFrame und alles, was der Hauptfaden zeichnet, auf 30 Bilder/s.
-// Flüssig bleibt nur, was Core Animation selbst abspielt: CSS-Übergänge, CSS-Animationen und WAAPI auf transform/opacity (auch translate/scale/rotate, filter).
+// Flüssig bleibt nur, was Core Animation selbst abspielt: CSS-Übergänge, CSS-Animationen und WAAPI auf
+// transform/opacity (auch translate/scale/rotate, filter).
 // Diese Prüfung sucht je Ablauf (Abläufe aus tests/ablaeufe.mjs) die Stellen, die im Energiesparmodus ruckeln würden:
-//  · JS-Bilder (> 2 = Bewegung per JS): rAF-Rückrufe der App (angefordert aus js/*.js), die während der Bewegung Stil (style-Attribut, Custom Properties) oder scrollTop schreiben
-//  · Hauptfaden-Animationen: laufende Übergänge/Animationen auf anderen Eigenschaften (height, width, clip-path, Custom Properties, Farben …), mit Fläche des Elements
+// · JS-Bilder (> 2 = Bewegung per JS): rAF-Rückrufe der App (angefordert aus js/*.js), die während der Bewegung
+// Stil (style-Attribut, Custom Properties) oder scrollTop schreiben
+// · Hauptfaden-Animationen: laufende Übergänge/Animationen auf anderen Eigenschaften (height, width, clip-path,
+// Custom Properties, Farben …), mit Fläche des Elements
 // Ausgabe: Tabelle je Ablauf; --all zeigt auch kleine Fälle (Flächen < 600 px², z. B. Haarlinien).
 import { startServer } from './server.mjs';
 import { launch, shutdown, open, seed } from './helpers.mjs';
 import { entries, SC } from './ablaeufe.mjs';
 
 const args = process.argv.slice(2), FILTER = args.find((a) => !a.startsWith('--')) || '', ALL = args.includes('--all');
-const DRIVEN = /scrollen|Gedrückt|Wischen/i; // Abläufe, deren Bewegung der Finger (bzw. der Test) je Bild vorgibt – JS-Bilder dort nicht gewertet
-// Farbwechsel bewegen nichts: mit 30 Bildern/s sieht eine Überblendung von Farbe genauso ruhig aus (kein Ruckeln ohne Bewegung) – nur gemeldet, nicht gewertet
+// Abläufe, deren Bewegung der Finger (bzw. der Test) je Bild vorgibt – JS-Bilder dort nicht gewertet
+const DRIVEN = /scrollen|Gedrückt|Wischen/i;
+// Farbwechsel bewegen nichts: mit 30 Bildern/s sieht eine Überblendung von Farbe genauso ruhig aus (kein Ruckeln
+// ohne Bewegung) – nur gemeldet, nicht gewertet
 const COLOR = /^(color|background-color|border(-\w+)?-color|outline-color|box-shadow|fill|stroke|caret-color|text-decoration-color)$/;
 // begründet belassen (siehe tests/ANIMATIONEN.md, Abschnitt S): [Muster auf „Element · Eigenschaft“, Grund]
 const KEEP = [
@@ -35,7 +40,8 @@ const probe = () => { // in der Seite: zählt JS-Bilder und sammelt Hauptfaden-A
   const tick = () => { // eigenes Bild (nicht gezählt): laufende Animationen einsammeln
     if (ST.on) for (const a of document.getAnimations()) {
       if (a.playState !== 'running') continue; const el = a.effect && a.effect.target; if (!el) continue;
-      if (!(a.effect.getComputedTiming().duration > 0)) continue; // 0s mit Verzögerung = Umschalten am Ende, keine Bewegung
+      // 0s mit Verzögerung = Umschalten am Ende, keine Bewegung
+      if (!(a.effect.getComputedTiming().duration > 0)) continue;
       let props = [];
       if (a.transitionProperty) props = [a.transitionProperty];
       else { try { props = [...new Set(a.effect.getKeyframes().flatMap((k) => Object.keys(k)))]; } catch (e) {} }
@@ -87,7 +93,8 @@ await shutdown(); srv.close();
 let bad = 0;
 console.log('| Ablauf | Gerät | Richtung | JS-Bilder | Hauptfaden-Bewegung (Element · Eigenschaft, Fläche px²) | Urteil |\n|---|---|---|---|---|---|');
 for (const r of rows) {
-  const ok = r.js <= 2 && !r.anims.length; // 1–2 JS-Bilder = einmaliges Vorbereiten (z. B. Klasse im nächsten Bild), keine Bewegung if (!ok) bad++;
+  // 1–2 JS-Bilder = einmaliges Vorbereiten (z. B. Klasse im nächsten Bild), keine Bewegung if (!ok) bad++;
+  const ok = r.js <= 2 && !r.anims.length;
   const a = r.anims.slice(0, 5).map(([k, o]) => k + ' (' + o.area + ')').join('<br>') + (r.anims.length > 5 ? '<br>… +' + (r.anims.length - 5) : '');
   const note = (r.kept.length ? ' · begründet: ' + r.kept.join(', ') : '') + (r.soft.length ? ' · Farbe: ' + r.soft.length : '');
   console.log(`| ${r.n} | ${r.dev} | ${r.dir} | ${r.js ? r.js + ' (' + r.jsWho + ')' : '–'} | ${a || '–'} | ${ok ? 'flüssig' : 'ruckelt im Stromsparmodus'}${note}${r.err ? ' (Fehler: ' + r.err + ')' : ''} |`);

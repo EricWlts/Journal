@@ -1,5 +1,6 @@
 // E · Eröffnung (v129): bei jedem Öffnen der App (nicht beim Neuladen),
-// (Bewegungen der Eröffnung = Web Animations; CSS-Übergänge der App wie Farbwechsel zählen nicht) endet sauber, bewegt nur auf dem Kompositor (transform/opacity/filter/translate), überspringbar.
+// (Bewegungen der Eröffnung = Web Animations; CSS-Übergänge der App wie Farbwechsel zählen nicht) endet sauber,
+// bewegt nur auf dem Kompositor (transform/opacity/filter/translate), überspringbar.
 // In Testläufen ist sie sonst aus (navigator.webdriver) – hier wird sie mit journal.introTest eingeschaltet.
 export default (test, h) => {
   const { ok, seed } = h;

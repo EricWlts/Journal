@@ -1,7 +1,8 @@
 // Bild-für-Bild-Prüfung der Übergänge: node tests/glitch.mjs [Filter] [--keep]
 // Schneidet jeden Ablauf als Screencast mit (Chrome, jedes gezeichnete Bild) und legt die Bilder unter /tmp/glitch/<Ablauf>/ ab;
 // tests/glitch.py wertet sie aus (Blitzer A-B-A, Sprünge = Ausreißer in der Bild-Differenz je ms).
-// Nach jedem Ablauf (Ruhe 1,2 s) prüft es hängende Zustände: Bewegungs-Klassen, Inline-Transformationen, laufende Animationen, Wisch-Hüllen.
+// Nach jedem Ablauf (Ruhe 1,2 s) prüft es hängende Zustände: Bewegungs-Klassen, Inline-Transformationen, laufende
+// Animationen, Wisch-Hüllen.
 import fs from 'node:fs';
 import { startServer } from './server.mjs';
 import { launch, shutdown, open, seed } from './helpers.mjs';
@@ -31,7 +32,8 @@ FLOWS.push(
   { n: 'Eintrag öffnen, Zurück bei 1,0 s', dev: 'iPhone', steps: [[`const r=[...document.querySelectorAll('#list .row[data-id]')].find((x)=>{const q=x.getBoundingClientRect();return q.top>300&&q.bottom<700;}); r.click();`, 1000], [q('[data-act="entryback"]'), 1100]] },
   { n: 'Eintrag öffnen, Tippen in den Text bei 1,3 s', dev: 'iPhone', steps: [[`const r=[...document.querySelectorAll('#list .row[data-id]')].find((x)=>{const q=x.getBoundingClientRect();return q.top>300&&q.bottom<700;}); r.click();`, 1300], [`document.getElementById('entry').dispatchEvent(new PointerEvent('pointerdown',{bubbles:true}));`, 900], [`document.activeElement.blur(); document.querySelector('[data-act="entryback"]').click();`, 1100]] },
   { n: 'Eintrag öffnen, schließen und mitten darin wieder öffnen', dev: 'iPhone', steps: [[`const r=[...document.querySelectorAll('#list .row[data-id]')].find((x)=>{const q=x.getBoundingClientRect();return q.top>300&&q.bottom<700;}); r.click();`, 1500], [q('[data-act="entryback"]'), 250], [`document.getElementById('entry').click();`, 3300], [q('[data-act="entryback"]'), 1100]] },
-  { n: 'Heute-Karte öffnen und schließen', dev: 'iPhone', noToday: true, steps: [[q('#list .todaycard'), 900], [q('[data-act="entryback"]'), 300], [q('[data-act="entryback"]'), 1100]] }, // erstes Zurück schließt nur die Tastatur (Schreibmarke steht im neuen Blatt), erst das zweite das Blatt
+  // erstes Zurück schließt nur die Tastatur (Schreibmarke steht im neuen Blatt), erst das zweite das Blatt
+  { n: 'Heute-Karte öffnen und schließen', dev: 'iPhone', noToday: true, steps: [[q('#list .todaycard'), 900], [q('[data-act="entryback"]'), 300], [q('[data-act="entryback"]'), 1100]] },
   { n: 'Tag in der Woche öffnen und schließen (Blatt von unten)', dev: 'iPhone', steps: [[`document.querySelector('#weektrack .mpanel:nth-child(2) .mday.srow[data-key="' + keyOf(today()) + '"]').click();`, 900], [q('[data-act="entryback"]'), 1100]] },
   { n: 'Einstellungen auf und gleich zu', dev: 'iPhone', steps: [[vis('[data-act="settings"]'), 150], [`document.querySelector('#settings [data-act="back"], #settings .floatbtn').click();`, 900]] },
   { n: 'Suche auf, Wort, zu', dev: 'iPhone', steps: [[vis('[data-act="search"]'), 600], [`const i=document.getElementById('dq'); i.value='Deich'; i.dispatchEvent(new Event('input',{bubbles:true}));`, 900], [vis('[data-act="search"]'), 900]] },
@@ -70,7 +72,8 @@ for (const f of FLOWS) {
   }
   await page.waitForTimeout(400);
   await cdp.send('Page.stopScreencast');
-  frames.sort((a, b) => a.t - b.t); // CDP liefert Bilder gelegentlich vertauscht – nach Zeitstempel ordnen, sonst meldet glitch.py Scheinsprünge
+  // CDP liefert Bilder gelegentlich vertauscht – nach Zeitstempel ordnen, sonst meldet glitch.py Scheinsprünge
+  frames.sort((a, b) => a.t - b.t);
   frames.forEach((fr, i) => fs.writeFileSync(dir + '/' + String(i).padStart(4, '0') + '.jpg', Buffer.from(fr.d, 'base64')));
   fs.writeFileSync(dir + '/meta.json', JSON.stringify({ n: f.n, dev: f.dev, t: frames.map((x) => x.t), marks }));
   await page.waitForTimeout(1200);

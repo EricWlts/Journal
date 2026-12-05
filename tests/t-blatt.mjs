@@ -1,6 +1,9 @@
-// bewegung-4 · Blatt öffnen, filmisch (iPhone): erst Blatt mit Zahl und Kürzel (0,82 s --se), dann Strich mit Tag und Datum (0,9 s --pen ab 0,34 s,
-// Buchstaben 0,06 s vor der Strichspitze), Anrede (ab 0,92 s), Text Zeile für Zeile (ab 1,15 s, je 0,075 s, ab der 15. gemeinsam), Fotos danach, Knöpfe ab 0,9 s.
-// Schließen 0,62 s --se, Kürzel reist zurück; Tippen zeigt den Rest sofort; Zurück mitten in der Folge schließt sauber; neues Blatt und Rückfall laufen durch.
+// bewegung-4 · Blatt öffnen, filmisch (iPhone): erst Blatt mit Zahl und Kürzel (0,82 s --se), dann Strich mit Tag
+// und Datum (0,9 s --pen ab 0,34 s,
+// Buchstaben 0,06 s vor der Strichspitze), Anrede (ab 0,92 s), Text Zeile für Zeile (ab 1,15 s, je 0,075 s, ab der
+// 15. gemeinsam), Fotos danach, Knöpfe ab 0,9 s.
+// Schließen 0,62 s --se, Kürzel reist zurück; Tippen zeigt den Rest sofort; Zurück mitten in der Folge schließt
+// sauber; neues Blatt und Rückfall laufen durch.
 export default (test, h) => {
   const { ok, seed } = h;
   const LONG = 'Wir waren am Deich und haben lange gesprochen, über den Winter, die Boote im Hafen und darüber, was in diesem Jahr alles passiert ist.';

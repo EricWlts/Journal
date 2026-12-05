@@ -3,7 +3,8 @@
 /* Seitenleiste (Mac): Monat/Jahr mit eigenem Zustand */
 const SIDE_ORDER = { week: 0, month: 1, year: 2 };
 const weekOf = (d) => { const mon = new Date(d); mon.setHours(0, 0, 0, 0); mon.setDate(mon.getDate() - mondayIdx(mon)); return Math.round((mon - weekStart(0)) / (7 * 864e5)); };
-const weekRef = (w) => { if (!w) return today(); const mon = weekStart(w); return new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 3); }; // Donnerstag bestimmt den Monat
+// Donnerstag bestimmt den Monat
+const weekRef = (w) => { if (!w) return today(); const mon = weekStart(w); return new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 3); };
 function sidePeriod(o) { if (S.side.mode === 'week') return { w: S.side.w + o, y: S.side.y, m: S.side.m }; let { y, m } = S.side; if (S.side.mode === 'month') { m += o; while (m < 0) { m += 12; y--; } while (m > 11) { m -= 12; y++; } } else y += o; return { y, m }; }
 function awayText(mode, n) { // wie weit der gezeigte Zeitraum von heute weg ist (nur Zukunft)
   if (n <= 0) return '';
@@ -11,14 +12,17 @@ function awayText(mode, n) { // wie weit der gezeigte Zeitraum von heute weg ist
   if (mode === 'month') return n === 1 ? 'nächsten Monat' : 'in ' + n + ' Monaten';
   return n === 1 ? 'nächstes Jahr' : 'in ' + n + ' Jahren';
 }
-function setAway(el, txt) { if (txt) el.textContent = txt; } // Text bleibt beim Ausblenden stehen, damit nichts springt
+// Text bleibt beim Ausblenden stehen, damit nichts springt
+function setAway(el, txt) { if (txt) el.textContent = txt; }
 const sideLW = () => $('scview').clientWidth || 456;
 function renderSide(keepPanels) {
   if (!isDesktop()) return;
   const { mode, y, m, w } = S.side; const t = today();
   if (!keepPanels) { $('sctrack').innerHTML = [-1, 0, 1].map((o) => { const p = sidePeriod(o); return mode === 'week' ? weekPanelHTML(p.w) : '<div class="calpanel">' + (mode === 'month' ? monthGridHTML(p.y, p.m, true) : (S.lazyNb && o ? '' : yearLayerHTML(p.y, 'd', 'sidepick', sideLW()))) + '</div>'; }).join('');
-    resetTrack($('sctrack')); updateSideSel(); } // Auswahlring auch nach dem Wochenwechsel (z. B. Sonntag) sofort wieder setzen
-  { const sc = $('sidecal'), wk = mode === 'week'; if (sc.classList.contains('is-week') !== wk && S.calMorph) S.calMorph(() => sc.classList.toggle('is-week', wk)); else sc.classList.toggle('is-week', wk); } // Woche ⇄ Monat: Karte gleitet auf die neue Höhe (S)
+    // Auswahlring auch nach dem Wochenwechsel (z. B. Sonntag) sofort wieder setzen
+    resetTrack($('sctrack')); updateSideSel(); }
+  // Woche ⇄ Monat: Karte gleitet auf die neue Höhe (S)
+  { const sc = $('sidecal'), wk = mode === 'week'; if (sc.classList.contains('is-week') !== wk && S.calMorph) S.calMorph(() => sc.classList.toggle('is-week', wk)); else sc.classList.toggle('is-week', wk); }
   $('sidecal').classList.toggle('is-year', mode === 'year'); ySegSync(); $('home').classList.toggle('side-week', mode === 'week');
   const ref = weekRef(w);
   if (mode !== 'year') yMonthShow(mode === 'week' ? ref.getFullYear() : y, mode === 'week' ? ref.getMonth() : m);
@@ -43,8 +47,10 @@ function animTitle(label, dir, vertical) { // Monat gleitet seitlich, Jahr rollt
   if (!t || !y) { h.innerHTML = titleHTML(m2, y2); placeStat(); return; }
   h.style.opacity = ''; h.style.transition = '';
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  /* Schnell hintereinander (Einträge durchklicken, Pfeile): eine laufende Blende wird nicht mehr neu ab „ganz sichtbar“ gestartet (das Wort blitzte
-     dann ein Bild lang voll auf), sondern läuft weiter: beim Hinauswischen zeigt sie am Ende das neueste Ziel, beim Hereinwischen kehrt sie an der
+  /* Schnell hintereinander (Einträge durchklicken, Pfeile): eine laufende Blende wird nicht mehr neu ab „ganz
+     sichtbar“ gestartet (das Wort blitzte
+     dann ein Bild lang voll auf), sondern läuft weiter: beim Hinauswischen zeigt sie am Ende das neueste Ziel,
+     beim Hereinwischen kehrt sie an der
      Stelle um (reverse) und wischt dann das neueste Ziel herein. */
   const allA = (el) => [...el.querySelectorAll('*'), el].flatMap((e) => e.getAnimations());
   const showIn = (el, d, vw, inT) => {
@@ -85,26 +91,33 @@ function animTitle(label, dir, vertical) { // Monat gleitet seitlich, Jahr rollt
   }
   placeStat();
 }
-/* Wischblende mit weicher Kante (S · Stromsparmodus): früher wanderte mask-position über das Wort – das rechnet Safari auf dem Hauptfaden (im Energiesparmodus 30 Bilder/s).
-   Jetzt steht die Maske fest auf einer Hülle (.wm), die Hülle gleitet per transform, ihr Inhalt (.wc) gleitet genau gegenläufig: das Wort bleibt stehen, die weiche Kante
-   wandert – Bild für Bild wie vorher, aber nur transform (Kompositor). Die Hülle ist 2,5 Wortlängen lang (wie die Maske früher 250 %) und steht über negative Ränder
+/* Wischblende mit weicher Kante (S · Stromsparmodus): früher wanderte mask-position über das Wort – das rechnet
+   Safari auf dem Hauptfaden (im Energiesparmodus 30 Bilder/s).
+   Jetzt steht die Maske fest auf einer Hülle (.wm), die Hülle gleitet per transform, ihr Inhalt (.wc) gleitet
+   genau gegenläufig: das Wort bleibt stehen, die weiche Kante
+   wandert – Bild für Bild wie vorher, aber nur transform (Kompositor). Die Hülle ist 2,5 Wortlängen lang (wie
+   die Maske früher 250 %) und steht über negative Ränder
    nach vorn bzw. hinten über, ohne den Satz zu verschieben. */
 function wipe(el, show, dir, vert, dur) {
   unmask(el);
   const m = document.createElement('span'), c = document.createElement('span'); m.className = 'wm'; c.className = 'wc';
   while (el.firstChild) c.appendChild(el.firstChild);
   m.appendChild(c); el.appendChild(m);
-  // Maß aus dem Inhalt selbst (Zeilenkasten der Hülle): bei einem inline-Wort (iPhone) ist der Kasten des Worts niedriger als die Zeile – sonst stand die Maske senkrecht daneben und das Wort blieb unsichtbar
+  // Maß aus dem Inhalt selbst (Zeilenkasten der Hülle): bei einem inline-Wort (iPhone) ist der Kasten des Worts
+  // niedriger als die Zeile – sonst stand die Maske senkrecht daneben und das Wort blieb unsichtbar
   const cs = getComputedStyle(el), rc = el.getBoundingClientRect(), rw = c.getBoundingClientRect(), padE = vert ? 0 : parseFloat(cs.paddingRight) || 0;
   const W = vert ? rw.height : Math.max(rw.width + padE, rc.width), ext = 1.5 * W;
   const ang = vert ? (dir > 0 ? 180 : 0) : (dir > 0 ? 90 : 270);
   const img = 'linear-gradient(' + ang + 'deg, ' + (show ? '#000 40%, transparent 60%' : 'transparent 40%, #000 60%') + ')';
   const S_ = m.style; S_.webkitMaskImage = img; S_.maskImage = img;
-  // Hülle = Rahmen des Worts (inkl. Innenabstand, z. B. kursive Jahreszahl) + 1,5 Wortlängen in Laufrichtung (vorwärts: dahinter, rückwärts: davor).
-  // Breite/Höhe fest, der Überhang hinten per negativem Rand (ändert den Satz nicht); rückwärts rückt die Hülle per relativer Lage nach vorn, der Inhalt ebenso zurück.
+  // Hülle = Rahmen des Worts (inkl. Innenabstand, z. B. kursive Jahreszahl) + 1,5 Wortlängen in Laufrichtung
+  // (vorwärts: dahinter, rückwärts: davor).
+  // Breite/Höhe fest, der Überhang hinten per negativem Rand (ändert den Satz nicht); rückwärts rückt die Hülle
+  // per relativer Lage nach vorn, der Inhalt ebenso zurück.
   const [SZ, ME, POS] = vert ? ['height', 'marginBottom', 'top'] : ['width', 'marginRight', 'left'];
   S_[SZ] = (2.5 * W) + 'px'; S_[ME] = -(ext + padE) + 'px';
-  if (dir < 0) { S_.position = 'relative'; S_[POS] = -ext + 'px'; c.style.position = 'relative'; c.style[POS] = ext + 'px'; } // relative Lage ändert den Satz nicht
+  // relative Lage ändert den Satz nicht
+  if (dir < 0) { S_.position = 'relative'; S_[POS] = -ext + 'px'; c.style.position = 'relative'; c.style[POS] = ext + 'px'; }
   const T = (v) => vert ? 'translate3d(0,' + v + 'px,0)' : 'translate3d(' + v + 'px,0,0)', s0 = dir > 0 ? -ext : ext;
   const o = { duration: dur, easing: 'cubic-bezier(0.45, 0, 0.25, 1)', fill: 'both' };
   c.animate([{ transform: T(-s0) }, { transform: 'none' }], o);
@@ -114,17 +127,22 @@ function unmask(el) { // Hülle wieder auflösen (Inhalt zurück ins Wort), alte
   const m = el.querySelector(':scope > .wm'); if (m) { const c = m.firstChild; m.remove(); if (c) while (c.firstChild) el.appendChild(c.firstChild); }
   for (const pre of ['webkitMask', 'mask']) { el.style[pre + 'Image'] = ''; el.style[pre + 'Size'] = ''; el.style[pre + 'Repeat'] = ''; }
 }
-/* bewegung-1 · Monat wechseln (iPhone hmMove, Mac sideMove): das Monatswort rollt senkrecht – das alte geht hinaus (−d·52 %, 0,35 s), das neue kommt
-   gleichzeitig herein (d·52 %, 0,69 s, --sheet), beide überlappen, der Titel ist nie leer. Das Jahr steht durch; ändert es sich, rollt nur die geänderte
-   Ziffer (eigenes Fach je Ziffer). Das Jahr gleitet per translateX hinter das neue Wort (Breiten per offsetWidth vorher gemessen, 0,69 s, --sheet).
+/* bewegung-1 · Monat wechseln (iPhone hmMove, Mac sideMove): das Monatswort rollt senkrecht – das alte geht
+   hinaus (−d·52 %, 0,35 s), das neue kommt
+   gleichzeitig herein (d·52 %, 0,69 s, --sheet), beide überlappen, der Titel ist nie leer. Das Jahr steht
+   durch; ändert es sich, rollt nur die geänderte
+   Ziffer (eigenes Fach je Ziffer). Das Jahr gleitet per translateX hinter das neue Wort (Breiten per
+   offsetWidth vorher gemessen, 0,69 s, --sheet).
    Hülle: das Wort selbst (.rl, feste Zeilenhöhe, ruhender clip-path statt overflow – overflow würde die Grundlinie des Worts verschieben).
-   Nur transform/opacity per WAAPI mit festen Keyframes (Kompositor, auch im Energiesparmodus). Schnelles Blättern: das hereinkommende Wort geht von
+   Nur transform/opacity per WAAPI mit festen Keyframes (Kompositor, auch im Energiesparmodus). Schnelles
+   Blättern: das hereinkommende Wort geht von
    seiner aktuellen Stelle hinaus, das Jahr gleitet von seiner aktuellen Stelle weiter. Am Ende steht wieder schlichter Text (rollTidy). */
 const ROLL = { out: 350, in: 690, eo: 'cubic-bezier(0.4, 0, 0.6, 1)', ei: 'cubic-bezier(0.32, 0.72, 0, 1)', k: 52 };
 const rollAnims = (el) => [el, ...el.querySelectorAll('*')].flatMap((e) => e.getAnimations());
 function rollBox(box, txt, d, tidy) { // box: Monatswort (.t) oder Ziffer-Fach (.rg); im Fach liegen das neue (.rn, im Fluss) und das alte Wort (.ro, darüber)
   let cur = box.querySelector(':scope > .rn'), from = { transform: 'none', opacity: 1 };
-  if (cur) { const cs = getComputedStyle(cur); from = { transform: cs.transform, opacity: cs.opacity }; cur.getAnimations().forEach((a) => a.cancel()); } // mitten im Hereinrollen: von hier aus hinaus
+  // mitten im Hereinrollen: von hier aus hinaus
+  if (cur) { const cs = getComputedStyle(cur); from = { transform: cs.transform, opacity: cs.opacity }; cur.getAnimations().forEach((a) => a.cancel()); }
   else { cur = document.createElement('span'); cur.textContent = box.textContent; box.textContent = ''; box.appendChild(cur); }
   cur.className = 'ro'; cur.setAttribute('aria-hidden', 'true');
   const n = document.createElement('span'); n.className = 'rn'; n.textContent = txt; box.insertBefore(n, box.firstChild); box.classList.add('rl');
@@ -146,7 +164,8 @@ function rollTitle(label, dir) {
   if (!t || !y || !dir || S.flipping || matchMedia('(prefers-reduced-motion: reduce)').matches) { animTitle(label, dir); return; }
   h.style.opacity = ''; h.style.transition = '';
   const tm = t.dataset.to || t.textContent, ty = y.dataset.to || y.textContent; if (tm === m2 && ty === y2) return;
-  for (const el of [t, y]) if (el._ph || el.querySelector(':scope > .wm')) { rollAnims(el).forEach((a) => a.cancel()); unmask(el); el._ph = null; el.textContent = el.dataset.to || el.textContent; } // Wischblende (animTitle) an ihrem Ziel abschließen
+  // Wischblende (animTitle) an ihrem Ziel abschließen
+  for (const el of [t, y]) if (el._ph || el.querySelector(':scope > .wm')) { rollAnims(el).forEach((a) => a.cancel()); unmask(el); el._ph = null; el.textContent = el.dataset.to || el.textContent; }
   const w0 = t.offsetWidth; let x0 = 0; // Jahr: jetzige Lage = Layout + laufendes Gleiten
   if (y._gl) { x0 = new DOMMatrix(getComputedStyle(y).transform).m41 || 0; y._gl.cancel(); y._gl = null; }
   const d = dir > 0 ? 1 : -1;
@@ -190,20 +209,24 @@ function sidePanelHTML(st) { return st.mode === 'week' ? weekPanelHTML(st.w) : '
 function sideMove(dir, next, ms, after) {
   if (trackBusy) return;
   const target = Object.assign({}, S.side, next), tr = $('sctrack');
-  const wave = target.mode === 'month' && S.side.mode === 'month'; // bewegung-1: Monat wechseln = laufende Welle (Woche/Jahr wie bisher)
+  // bewegung-1: Monat wechseln = laufende Welle (Woche/Jahr wie bisher)
+  const wave = target.mode === 'month' && S.side.mode === 'month';
   if (!S.dsearch && !S.listTitle) { if (wave) rollTitle(sideTitleOf(target), dir); else animTitle(sideTitleOf(target), dir); }
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
     const nb = tr.children[dir > 0 ? 2 : 0]; if (nb) nb.outerHTML = sidePanelHTML(target); updateSideSel();
     slideTrack(tr, dir, () => { Object.assign(S.side, next); renderSide(); if (after) after(); }, ms || 440);
     return;
   }
-  if (target.mode === 'year' && S.side.mode === 'year') { sideYearMove(dir, next, after); return; } // Jahr: eigener, leichter Weg (siehe unten)
+  // Jahr: eigener, leichter Weg (siehe unten)
+  if (target.mode === 'year' && S.side.mode === 'year') { sideYearMove(dir, next, after); return; }
   trackBusy = true; yearFlyEnd(); // Monate ⇄ Übersicht abschließen, damit der Geist die richtige Lage zeigt
   const vp = tr.parentElement, old = tr.children[1];
-  const off = Math.round(new DOMMatrix(getComputedStyle(tr).transform).m41 - trackX(tr)); // falls das Trackpad den Kalender schon verschoben hat
+  // falls das Trackpad den Kalender schon verschoben hat
+  const off = Math.round(new DOMMatrix(getComputedStyle(tr).transform).m41 - trackX(tr));
   const o0 = parseFloat(getComputedStyle(old).opacity) || 1, clone = old.cloneNode(true); clone.style.opacity = ''; clone.style.transition = '';
   const ghost = document.createElement('div'); ghost.className = 'morphghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true; ghost.appendChild(clone); vp.appendChild(ghost);
-  if (wave && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const st = $('scStat'); st.classList.add('mxf'); clearTimeout(st._mxf); st._mxf = setTimeout(() => st.classList.remove('mxf'), 720); } // Zählzeile überblendet an Ort und Stelle
+  // Zählzeile überblendet an Ort und Stelle
+  if (wave && !matchMedia('(prefers-reduced-motion: reduce)').matches) { const st = $('scStat'); st.classList.add('mxf'); clearTimeout(st._mxf); st._mxf = setTimeout(() => st.classList.remove('mxf'), 720); }
   Object.assign(S.side, next); renderSide();
   const np = tr.children[1], E = 'cubic-bezier(0.32, 0.72, 0, 1)';
   if (!off) { // Woche/Monat/Jahr: Kopfzeilen und Monatsnamen bleiben stehen, nur die Tage wechseln – als Welle in Laufrichtung
@@ -216,7 +239,8 @@ function sideMove(dir, next, ms, after) {
       return [...p.querySelectorAll('.wday, .mgrid > *')].map((c, i) => ({ dot: c.querySelector('.dot'), col: i % 7, row: Math.floor(i / 7) })).filter((c) => c.dot);
     };
     const nc = cells(np), rows = Math.max(1, ...nc.map((c) => c.row + 1));
-    const order = (c) => (dir > 0 ? c.col : 6 - c.col) + (wave ? 0 : c.row * 0.35); // Monat (bewegung-1): nur die Spalte zählt – weiter Montag zuerst, zurück Sonntag zuerst
+    // Monat (bewegung-1): nur die Spalte zählt – weiter Montag zuerst, zurück Sonntag zuerst
+    const order = (c) => (dir > 0 ? c.col : 6 - c.col) + (wave ? 0 : c.row * 0.35);
     ghost.style.opacity = String(o0);
     for (const c of cells(clone)) { // Monat: alte Tage 0,20 s, Start i · 45 ms
       const from = 'translate3d(' + dx + 'px,0,0)', tx = 'translate3d(' + (dx - dir * (wave ? 10 : 12)) + 'px,0,0)';
@@ -235,19 +259,25 @@ function sideMove(dir, next, ms, after) {
   if (after) setTimeout(after, 280);
   setTimeout(() => { ghost.remove(); trackBusy = false; }, 720);
 }
-/* Jahr blättern (Mac, R): das Zieljahr liegt schon fertig im Nachbarfeld. Statt Klon + Neuaufbau rückt die Spur um ein Feld weiter (nur transform),
-   das alte Feld wird per transform an seinem Platz gehalten und ist selbst der Geist; das ferne Feld fällt weg, auf der anderen Seite kommt ein leeres
-   hinzu, das nach der Bewegung gefüllt wird. Altes und neues Jahr werden dabei weder neu gebaut noch umgehängt (keine Stil-Neuberechnung im Klick). */
+/* Jahr blättern (Mac, R): das Zieljahr liegt schon fertig im Nachbarfeld. Statt Klon + Neuaufbau rückt die Spur
+   um ein Feld weiter (nur transform),
+   das alte Feld wird per transform an seinem Platz gehalten und ist selbst der Geist; das ferne Feld fällt weg,
+   auf der anderen Seite kommt ein leeres
+   hinzu, das nach der Bewegung gefüllt wird. Altes und neues Jahr werden dabei weder neu gebaut noch umgehängt
+   (keine Stil-Neuberechnung im Klick). */
 function sideYearMove(dir, next, after) {
   trackBusy = true; yearFlyEnd();
   const tr = $('sctrack'), old = tr.children[1], W = tr.parentElement.clientWidth, LW = sideLW();
-  const off = Math.round(new DOMMatrix(getComputedStyle(tr).transform).m41 - trackX(tr)); // falls die Spur noch verschoben ist
+  // falls die Spur noch verschoben ist
+  const off = Math.round(new DOMMatrix(getComputedStyle(tr).transform).m41 - trackX(tr));
   Object.assign(S.side, next);
   const nb = tr.children[dir > 0 ? 2 : 0], y = S.side.y; let nl = nb.firstElementChild;
-  if (!nl || +nl.dataset.y !== y || nl.dataset.sig !== yearSig(y, LW)) { nb.innerHTML = yearLayerHTML(y, 'd', 'sidepick', LW); nl = nb.firstElementChild; } // noch nicht vorgebaut: jetzt
+  // noch nicht vorgebaut: jetzt
+  if (!nl || +nl.dataset.y !== y || nl.dataset.sig !== yearSig(y, LW)) { nb.innerHTML = yearLayerHTML(y, 'd', 'sidepick', LW); nl = nb.firstElementChild; }
   const fresh = document.createElement('div'); fresh.className = 'calpanel';
   tr.children[dir > 0 ? 0 : 2].remove(); if (dir > 0) tr.appendChild(fresh); else tr.insertBefore(fresh, tr.firstChild);
-  resetTrack(tr); old.style.transform = 'translate3d(' + (dir * W + off) + 'px,0,0)'; // altes Feld bleibt, wo es war (über bzw. unter dem neuen)
+  // altes Feld bleibt, wo es war (über bzw. unter dem neuen)
+  resetTrack(tr); old.style.transform = 'translate3d(' + (dir * W + off) + 'px,0,0)';
   renderSide(true);
   const gl = old.firstElementChild; yearWave(gl, nl, dir, LW);
   if (after) setTimeout(after, 280);
@@ -261,7 +291,8 @@ function sideToday() {
   const t = today(); const { mode, y, m, w } = S.side;
   const diff = mode === 'week' ? -w : mode === 'month' ? (t.getFullYear() - y) * 12 + t.getMonth() - m : t.getFullYear() - y; if (!diff) return;
   // Heute: der heutige Zeitraum liegt schon im Nachbarfeld, gleitet herein, dann pulsiert der heutige Tag kurz
-  // „Heute“ verabschiedet sich sofort beim Klick (gleitet in Richtung heute, verschwimmt, die Kapsel schließt sich) – nicht erst nach dem Blättern
+  // „Heute“ verabschiedet sich sofort beim Klick (gleitet in Richtung heute, verschwimmt, die Kapsel schließt
+  // sich) – nicht erst nach dem Blättern
   S.toToday = true; clearTimeout(sideToday.t); sideToday.t = setTimeout(() => { S.toToday = false; }, 4000);
   $('scTodayBtn').classList.remove('on'); $('scTodayBtn').tabIndex = -1;
   flipTo({ y: t.getFullYear(), m: t.getMonth(), w: 0 }, () => {
@@ -288,7 +319,8 @@ function flipTo(next, after) {
   const tr = $('sctrack'); let i = 0;
   (function frame() {
     if (i >= ks.length) { S.flipping = false; trackBusy = false; sideMove(dir, next, 460, after); return; }
-    const gap = [110, 80, 62][i] || 50, speed = Math.min(1, (110 - gap) / 60); // wie ein Daumenkino: kurz anlaufen, dann gleichmäßig – gebremst wird nur bei der Landung
+    // wie ein Daumenkino: kurz anlaufen, dann gleichmäßig – gebremst wird nur bei der Landung
+    const gap = [110, 80, 62][i] || 50, speed = Math.min(1, (110 - gap) / 60);
     S.titleDir = dir; Object.assign(S.side, stepPeriod(st0, dir * ks[i])); S.lazyNb = S.side.mode === 'year'; renderSide(); S.lazyNb = false; updateSideSel(); // Jahr: je Bild nur das sichtbare Feld bauen
     const p = tr.children[1], targets = S.side.mode === 'year' ? [p] : [...p.querySelectorAll('.dot')];
     const kf = [{ opacity: 0.25, transform: 'translate3d(' + (dir * 9) + 'px,0,0)', filter: 'blur(' + (0.4 + 1.6 * speed).toFixed(2) + 'px)' }, { opacity: 1, transform: 'none', filter: 'blur(0)' }];
@@ -330,8 +362,10 @@ function setSideMode(mode, y, m) {
   if (needOpen) { S.listTitle = null; S.calOpen(); }
   softIn($('scStat'));
 }
-/* Mac: Monat ⇄ Jahr (PLAN 4b). Zwei Flächen: das Monatsfeld (.zmo) und die Jahresebene (.ylay). Vorwärts bleibt die alte Fläche als Geist stehen, die neue steht darunter bzw.
-   darüber bereit; ein Umschalten von Klassen (.zhide / .pre) lässt den Monat an seinen Platz im Jahr wandern und die anderen Monate von ihm aus nach außen kommen.
+/* Mac: Monat ⇄ Jahr (PLAN 4b). Zwei Flächen: das Monatsfeld (.zmo) und die Jahresebene (.ylay). Vorwärts bleibt
+   die alte Fläche als Geist stehen, die neue steht darunter bzw.
+   darüber bereit; ein Umschalten von Klassen (.zhide / .pre) lässt den Monat an seinen Platz im Jahr wandern
+   und die anderen Monate von ihm aus nach außen kommen.
    Tippt man mitten im Zoom noch einmal, kehren die Übergänge von der aktuellen Stelle um (Regel 2). Erst am Ende wird neu aufgebaut. */
 function sideZoomApply(z) { z.surfM.classList.toggle('zhide', z.toYear); z.surfY.classList.toggle('pre', !z.toYear); }
 function yearFillNb(later) { // beim Zoomen ins Jahr bzw. nach dem Blättern bleiben Nachbarjahre zunächst leer (schneller erster Frame) und werden danach gefüllt – je Schritt eines
@@ -362,14 +396,16 @@ function sideZoom(mode, y, m) {
   const surfM = toYear ? gp : np, surfY = toYear ? np.querySelector('.ylay') : gp.querySelector('.ylay');
   const g = yearGeo('d', sideLW());
   const zz = { ghost, surfM, surfY, toYear: !toYear, m: S.side.m, built: mode, t: 0 };
-  zInit([surfY, surfM], () => { yearPrep(surfY, S.side.m); zoomVars(surfM, S.side.m, g, ov); surfM.classList.add('zmo'); sideZoomApply(zz); }); // Ausgangslage ohne Übergang
+  // Ausgangslage ohne Übergang
+  zInit([surfY, surfM], () => { yearPrep(surfY, S.side.m); zoomVars(surfM, S.side.m, g, ov); surfM.classList.add('zmo'); sideZoomApply(zz); });
   zz.toYear = toYear; sideZoomApply(zz); zz.t = setTimeout(sideZoomEnd, 1100); S.sz = zz;
 }
 /* Wechsel Woche ⇄ Monat ⇄ Jahr (Mac-Seitenleiste): alter Inhalt zoomt weg und blendet aus, neuer zoomt aus der Gegenrichtung herein */
 function morphSwap(track, zoomOut, render) {
   const vp = track.parentElement, old = track.children[1];
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches || !old || !vp.animate;
-  let ghost = null; const o0 = old ? +getComputedStyle(old).opacity : 1; // mitten im Einblenden getippt: der Geist beginnt so blass, wie der Zeitraum gerade war (die Kopie trägt keine Animation)
+  // mitten im Einblenden getippt: der Geist beginnt so blass, wie der Zeitraum gerade war (die Kopie trägt keine Animation)
+  let ghost = null; const o0 = old ? +getComputedStyle(old).opacity : 1;
   if (!still) { ghost = document.createElement('div'); ghost.className = 'morphghost'; ghost.setAttribute('aria-hidden', 'true'); ghost.inert = true; ghost.appendChild(old.cloneNode(true)); vp.appendChild(ghost); }
   render();
   if (still) return;

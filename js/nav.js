@@ -3,8 +3,10 @@
 /* ---------- navigation ---------- */
 const VIEWS = ['home', 'entry', 'settings'];
 function minStack() { return isDesktop() ? 2 : 1; }
-/* zugang-12: verdeckte Ansicht (.is-under, schon aria-hidden) ist für Tab aus – erst, wenn jemand die Tastatur benutzt (S.kbdUsed, erste Tab-Taste):
-   inert lässt den Browser die ganze Ansicht neu stilen (iPhone: ~100 ms im ersten Bild von Einstellungen auf/zu) – Finger und Maus zahlen das nicht.
+/* zugang-12: verdeckte Ansicht (.is-under, schon aria-hidden) ist für Tab aus – erst, wenn jemand die Tastatur
+   benutzt (S.kbdUsed, erste Tab-Taste):
+   inert lässt den Browser die ganze Ansicht neu stilen (iPhone: ~100 ms im ersten Bild von Einstellungen
+   auf/zu) – Finger und Maus zahlen das nicht.
    Nicht .is-off: das schließende Blatt bleibt antippbar (Umkehr mitten im Schließen). */
 function viewInert() {
   if (!S.kbdUsed) return; const top = S.stack[S.stack.length - 1];
@@ -24,14 +26,16 @@ function applyStack() {
   }
   viewInert();
   $('home').classList.toggle('set-open', top === 'settings');
-  const under = S.stack[S.stack.length - 2]; // iPhone: unter dem Eintrag liegt die vorige Ansicht als zurückgetretenes Blatt
+  // iPhone: unter dem Eintrag liegt die vorige Ansicht als zurückgetretenes Blatt
+  const under = S.stack[S.stack.length - 2];
   for (const v of VIEWS) $(v).classList.toggle('under-sheet', !isDesktop() && top === 'entry' && v === under);
   document.querySelectorAll('.floatbtn.afar').forEach((b) => b.classList.remove('afar'));
   if (S.hideRail && !isDesktop()) S.hideRail();
   if (S.syncTop) S.syncTop();
   if (isDesktop()) updateSideSel();
   if (top === 'home' && S.homeDirty) renderHome();
-  // Rückfall ohne Karte (Plus, Kalendertag): Blatt gleitet wie bisher von unten herein, Kopf und Inhalt laufen in derselben Folge (bewegung-4)
+  // Rückfall ohne Karte (Plus, Kalendertag): Blatt gleitet wie bisher von unten herein, Kopf und Inhalt laufen in
+  // derselben Folge (bewegung-4)
   if (top === 'entry' && was !== 'entry' && !isDesktop() && !SF.on && typeof sqStart === 'function' && sfMotion()) queueMicrotask(() => { if (S.stack[S.stack.length - 1] === 'entry' && !SF.on) sqStart(false); });
 }
 function go(v) {
@@ -56,7 +60,8 @@ function back() {
     }, 300);
     return;
   }
-  if (S.stack[S.stack.length - 1] === 'entry' && SF.on && !SF.closing) sfReset(); // Bewegung abbrechen, Blatt schließt dann wie früher
+  // Bewegung abbrechen, Blatt schließt dann wie früher
+  if (S.stack[S.stack.length - 1] === 'entry' && SF.on && !SF.closing) sfReset();
   const leaving = S.stack.pop(), leftDate = leaving === 'entry' && S.cur ? S.cur.date : null;
   if (leaving === 'entry') { if (document.activeElement) document.activeElement.blur(); saveCur(true); }
   applyStack();
@@ -91,7 +96,8 @@ function sfGeo(ent, card, fr) { // Kartenlage (fr in App-Koordinaten) als CSS-Va
   const set = (el, o) => { for (const k in o) el.style.setProperty(k, o[k]); };
   set(sf, { '--gx': fr.left.toFixed(2) + 'px', '--gs': (fr.width / W).toFixed(5), '--ty': cT.toFixed(2) + 'px', '--my': Math.max(0.001, (fr.height - 32) / (Hs - 16)).toFixed(5),
     '--by': (cT + fr.height - 16 - Hs).toFixed(2) + 'px', '--sfc': sfBg(card), '--sfr': getComputedStyle(card).borderTopLeftRadius });
-  const dn = $('eDn'), px = (el) => parseFloat(getComputedStyle(el).fontSize), n = card.querySelector('.n') || card.querySelector('.tsg') || card.querySelector('.d') || card; // Heute-Karte: die Tageszahl kommt aus dem Gruß
+  // Heute-Karte: die Tageszahl kommt aus dem Gruß
+  const dn = $('eDn'), px = (el) => parseFloat(getComputedStyle(el).fontSize), n = card.querySelector('.n') || card.querySelector('.tsg') || card.querySelector('.d') || card;
   const fn = sfRel(dn, ent), cn = sfRel(n, card);
   set(ent, { '--rx': fr.left.toFixed(2) + 'px', '--ry': cT.toFixed(2) + 'px',
     '--ntf': 'translate(' + (fr.left + cn.x - fn.x).toFixed(2) + 'px,' + (cT + cn.y - fn.y).toFixed(2) + 'px) scale(' + ((px(n) / px(dn)) || 1).toFixed(4) + ')' });
@@ -106,11 +112,14 @@ function sfClear(ent) {
   for (const v of ['--rx', '--ry', '--ntf', '--wtf']) ent.style.removeProperty(v);
   const rep = ent.querySelector('.rep'); if (rep) rep.remove();
 }
-function sfNoTr(ent, fn) { ent.classList.add('nt0'); fn(); void ent.offsetWidth; ent.classList.remove('nt0'); } // Rückkehr zum Ruhezustand ohne Übergang
+// Rückkehr zum Ruhezustand ohne Übergang
+function sfNoTr(ent, fn) { ent.classList.add('nt0'); fn(); void ent.offsetWidth; ent.classList.remove('nt0'); }
 function sfEnd() { // Ende der Bewegung (idempotent, auch als Zeitgeber-Netz): alles im selben Bild zurücksetzen – die echte Karte ist wieder da
   const ent = $('entry'); clearTimeout(SF.t);
-  sfNoTr(ent, () => { sfClear(ent); if (!SQ.on) sqClear(); }); // die Folge (bewegung-4) läuft nach dem Öffnen weiter und räumt selbst ab
-  $('app').classList.remove('sfc'); if (S.stack[S.stack.length - 1] !== 'entry') $('app').classList.remove('sfx', 'card'); // Schließen dauert jetzt länger als das Aufräumen in applyStack (600 ms)
+  // die Folge (bewegung-4) läuft nach dem Öffnen weiter und räumt selbst ab
+  sfNoTr(ent, () => { sfClear(ent); if (!SQ.on) sqClear(); });
+  // Schließen dauert jetzt länger als das Aufräumen in applyStack (600 ms)
+  $('app').classList.remove('sfc'); if (S.stack[S.stack.length - 1] !== 'entry') $('app').classList.remove('sfx', 'card');
   if (SF.row) { SF.row.style.visibility = ''; SF.row = null; }
   SF.on = SF.running = SF.closing = SF.drag = false;
 }
@@ -129,17 +138,20 @@ function sfOpen(row, id, draft) { // true, wenn die Karte zum Blatt wächst (dra
   const ent = $('entry'), sf = $('sf'), app = $('app'), H = app.clientHeight, r = row.getBoundingClientRect();
   if (r.bottom < 60 || r.top > H - 20 || !r.width) return false;
   SF.on = true; SF.running = true; SF.closing = false; clearTimeout(SF.t);
-  SF.t = setTimeout(sfSettle, 1300); // Netz schon vor der Vorbereitung: bleibt etwas hängen, endet es hier (deckt die 0,82 s der Fläche)
+  // Netz schon vor der Vorbereitung: bleibt etwas hängen, endet es hier (deckt die 0,82 s der Fläche)
+  SF.t = setTimeout(sfSettle, 1300);
   try {
     ent.classList.remove('rst'); sfCl(['fx', 'nt']); app.classList.add('sfx', 'card');
     go('entry'); openEntry(e);
-    const cw = row.querySelector('.wd'); sqStart(!!(cw && cw.offsetWidth)); // Folge: Strich, Tag und Datum, Anrede, Zeilen (Kürzel reist, wenn die Karte eins zeigt)
+    // Folge: Strich, Tag und Datum, Anrede, Zeilen (Kürzel reist, wenn die Karte eins zeigt)
+    const cw = row.querySelector('.wd'); sqStart(!!(cw && cw.offsetWidth));
     sfRep(ent, row); sfGeo(ent, row, { left: r.left, top: r.top, width: r.width, height: r.height });
     sfCl(['pre']); row.style.visibility = 'hidden'; SF.row = row;
     void ent.offsetWidth; void sf.offsetWidth; // Karte steht – ab hier läuft die Bewegung
     sfCl(null, ['nt', 'pre']);
   } catch (err) { console.warn(err); sfEnd(); if (S.stack[S.stack.length - 1] !== 'entry') { go('entry'); openEntry(e); } return true; }
-  clearTimeout(SF.t); SF.t = setTimeout(sfSettle, 840); // ersetzt das Netz (sonst endete ein späteres Runterziehen nach 1,3 s mitten im Finger)
+  // ersetzt das Netz (sonst endete ein späteres Runterziehen nach 1,3 s mitten im Finger)
+  clearTimeout(SF.t); SF.t = setTimeout(sfSettle, 840);
   return true;
 }
 function sfClose() { // Zurück-Knopf oder Runterziehen: zur Karte des Eintrags, sonst nach unten
@@ -165,7 +177,8 @@ function sfClose() { // Zurück-Knopf oder Runterziehen: zur Karte des Eintrags,
     if (!(fr.top + fr.height > 120 && fr.top < H - 24 && fr.width > 0)) card = null;
   }
   if (!card) { sfCl(['down'], ['nt', 'drag', 'far']); app.classList.remove('card'); ent.style.transform = ''; sf.style.transform = ''; SF.t = setTimeout(sfEnd, 640); return; }
-  try { if (!ent.querySelector('.sqo')) { const cw = card.querySelector('.wd'); if (cw && cw.offsetWidth) sqOv(false, true); } // Kürzel reist mit zurück
+  // Kürzel reist mit zurück
+  try { if (!ent.querySelector('.sqo')) { const cw = card.querySelector('.wd'); if (cw && cw.offsetWidth) sqOv(false, true); }
     sfRep(ent, card); sfGeo(ent, card, fr); } catch (err) { console.warn(err); sfCl(['down'], ['nt', 'drag', 'far']); ent.style.transform = ''; sf.style.transform = ''; SF.t = setTimeout(sfEnd, 640); return; }
   card.style.visibility = 'hidden'; SF.row = card;
   if (settled) { void ent.offsetWidth; void sf.offsetWidth; }
@@ -182,9 +195,11 @@ function sfReopen() { // mitten im Schließen wieder getippt: das Blatt kehrt vo
   sfCl(null, ['closing', 'down']); ent.style.transform = ''; $('sf').style.transform = '';
   SF.t = setTimeout(sfSettle, 840);
 }
-$('entry').addEventListener('mousedown', (ev) => { if (SF.closing) ev.preventDefault(); }, true); // kein Fokus (Tastatur), wenn das Blatt nur umkehren soll
+// kein Fokus (Tastatur), wenn das Blatt nur umkehren soll
+$('entry').addEventListener('mousedown', (ev) => { if (SF.closing) ev.preventDefault(); }, true);
 $('entry').addEventListener('click', (ev) => { if (SF.closing) { ev.preventDefault(); ev.stopPropagation(); sfReopen(); } }, true);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && (SF.on || $('entry').classList.contains('fx')) && !SF.drag) { if (SF.closing) sfEnd(); else sfSettle(); } }); // Zeitgeber ruhten im Hintergrund
+// Zeitgeber ruhten im Hintergrund
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (SF.on || $('entry').classList.contains('fx')) && !SF.drag) { if (SF.closing) sfEnd(); else sfSettle(); } });
 function sfDragStart(ent, under) { // Runterziehen: Blatt folgt dem Finger, Startseite kommt nach vorn
   if (SF.closing || SF.running || !sfMotion()) return false;
   SF.drag = true; SF.on = true; $('app').classList.add('sfx', 'card');
@@ -206,11 +221,16 @@ function sfDragEnd(ent, under, commit) {
 }
 
 /* ---------- iPhone: Blatt öffnen, filmisch (bewegung-4) ----------
-   Nach der Fläche (0,82 s, CSS unter .fx) läuft eine eigene Folge als Web Animations – unabhängig von .fx, die sfEnd schon nach 0,82 s abräumt:
-   Strich mit Tag und Datum (Buchstaben blenden 0,06 s vor der Strichspitze ein), Anrede, Text Zeile für Zeile (Papierstreifen blenden aus), Fotos, Knöpfe.
-   Tippen/Scrollen/Tasten zeigen den Rest sofort (0,16 s), Zurück/Runterziehen hält die Folge an der Stelle an und das Schließen übernimmt. */
+   Nach der Fläche (0,82 s, CSS unter .fx) läuft eine eigene Folge als Web Animations – unabhängig von .fx, die
+   sfEnd schon nach 0,82 s abräumt:
+   Strich mit Tag und Datum (Buchstaben blenden 0,06 s vor der Strichspitze ein), Anrede, Text Zeile für Zeile
+   (Papierstreifen blenden aus), Fotos, Knöpfe.
+   Tippen/Scrollen/Tasten zeigen den Rest sofort (0,16 s), Zurück/Runterziehen hält die Folge an der Stelle an
+   und das Schließen übernimmt. */
 const SQ = { on: false, an: [], t: 0, t0: 0, rel: [] };
-const SQ_LAND = 880; // Inhalt erst, wenn die Fläche gelandet ist: die Streifen sind Papier und wären außerhalb der wachsenden Fläche zu sehen
+// Inhalt erst, wenn die Fläche gelandet ist: die Streifen sind Papier und wären außerhalb der wachsenden Fläche zu sehen
+const SQ_LAND = 880;
+// prettier-ignore
 const SQC = { se: 'cubic-bezier(.4,0,.15,1)', pen: 'cubic-bezier(.65,0,.35,1)', ease: 'cubic-bezier(0.2, 0.7, 0.2, 1)', sheet: 'cubic-bezier(0.32, 0.72, 0, 1)' };
 function sqPen(t) { const c = (a, b) => 3 * a * (1 - t) * (1 - t) * t + 3 * b * (1 - t) * t * t + t * t * t; return [c(.65, .35), c(0, 1)]; }
 function sqTip(x, x0, w) { // ms ab dem Tipp, zu dem die Strichspitze die Stelle x erreicht
@@ -245,7 +265,8 @@ function sqStrips() { // Papierstreifen über jeder sichtbaren Textzeile: [Eleme
     const lh = parseFloat(getComputedStyle(p).lineHeight) || pr.height, k = Math.max(1, Math.round(pr.height / lh)), h = pr.height / k;
     for (let j = 0; j < k; j++) {
       const y = Y(pr) + j * h, at = 1150 + Math.min(n, 14) * 75;
-      if (y > st + H || out.length >= 26) { strip(y, Math.max(h, Y(br) + br.height - y), at); n++; return { out, c, n }; } // der Rest unter dem Bild: ein Streifen mit der 15. Zeile
+      // der Rest unter dem Bild: ein Streifen mit der 15. Zeile
+      if (y > st + H || out.length >= 26) { strip(y, Math.max(h, Y(br) + br.height - y), at); n++; return { out, c, n }; }
       strip(y, h, at); n++;
     }
   }
@@ -337,7 +358,8 @@ document.addEventListener('click', (ev) => {
   const a = b.dataset.act;
   if (a === 'search') { deskSearch(!S.dsearch); }
   else if (a === 'qchip') { $('dq').value = b.dataset.w; S.qKeep = false; dqRun(); $('dq').blur(); }
-  else if (a === 'settings') { if (back.busy && S.stack[S.stack.length - 1] === 'settings') { clearTimeout(back.lt); back.busy = false; $('settings').classList.remove('leaving'); } /* Regel 2: mitten im Schließen wieder auf */ else if (S.stack[S.stack.length - 1] === 'settings') back(); else { const r = b.getBoundingClientRect(), v = $('settings'); v.style.setProperty('--ox', Math.round(r.left + r.width / 2) + 'px'); v.style.setProperty('--oy', Math.round(r.top + r.height / 2) + 'px'); renderAbout(); renderTrash(); go('settings'); if (Sync.health()) setTimeout(() => { const w = $('syncWarn'), st = $('settings'); if (w && !w.hidden) { const sc = w.closest('.sect') || w; st.scrollTop = Math.max(0, st.scrollTop + sc.getBoundingClientRect().top - st.getBoundingClientRect().top - 24); } }, 0); } } // zweiter Klick schließt; mit Hinweis zum Abschnitt Abgleich scrollen
+  // zweiter Klick schließt; mit Hinweis zum Abschnitt Abgleich scrollen
+  else if (a === 'settings') { if (back.busy && S.stack[S.stack.length - 1] === 'settings') { clearTimeout(back.lt); back.busy = false; $('settings').classList.remove('leaving'); } /* Regel 2: mitten im Schließen wieder auf */ else if (S.stack[S.stack.length - 1] === 'settings') back(); else { const r = b.getBoundingClientRect(), v = $('settings'); v.style.setProperty('--ox', Math.round(r.left + r.width / 2) + 'px'); v.style.setProperty('--oy', Math.round(r.top + r.height / 2) + 'px'); renderAbout(); renderTrash(); go('settings'); if (Sync.health()) setTimeout(() => { const w = $('syncWarn'), st = $('settings'); if (w && !w.hidden) { const sc = w.closest('.sect') || w; st.scrollTop = Math.max(0, st.scrollTop + sc.getBoundingClientRect().top - st.getBoundingClientRect().top - 24); } }, 0); } }
   else if (a === 'calendar') yrToggle(); // iPhone: Kalendersymbol = Jahresübersicht im Kopf
   else if (a === 'sidemode') setSideMode(b.dataset.mode);
   else if (a === 'ylayout') yearLayout(b.dataset.l);
@@ -345,7 +367,9 @@ document.addEventListener('click', (ev) => {
   else if (a === 'yrpick') yrLeave(+b.dataset.m);
   else if (a === 'sidepick') setSideMode('month', +b.dataset.y, +b.dataset.m);
   else if (a === 'sideshift') { if (trackBusy) queueShift(shiftSide, +b.dataset.dir); else shiftSide(+b.dataset.dir); }
-  else if (a === 'sidetoday') { S.shiftQ = null; whenFree(sideToday); } // Heute hebt gemerkte Pfeil-Klicks auf und läuft, sobald die Bahn frei ist (vorher ging der Klick mitten im Blättern verloren, die Kapsel blieb zu)
+  // Heute hebt gemerkte Pfeil-Klicks auf und läuft, sobald die Bahn frei ist (vorher ging der Klick mitten im
+  // Blättern verloren, die Kapsel blieb zu)
+  else if (a === 'sidetoday') { S.shiftQ = null; whenFree(sideToday); }
   else if (a === 'thisweek') { S.shiftQ = null; whenFree(weekToToday); }
   else if (a === 'weekshift') { if (trackBusy) queueShift(shiftWeek, +b.dataset.dir); else shiftWeek(+b.dataset.dir); }
   else if (a === 'day' && b.closest('#weektrack')) hmPick(b.dataset.key); // Startseite iPhone: erst wählen, zweites Tippen öffnet
@@ -358,7 +382,8 @@ document.addEventListener('click', (ev) => {
   else if (a === 'setloc') toggleLocation();
   else if (a === 'impnext') impNext();
   else if (a === 'wset') toggleW(b.dataset.k);
-  else if (a === 'trashcur') { if (S.cur && S.cur.id) askDelete(S.cur.id); else syncTrash(); } // auch leere gespeicherte Einträge lassen sich löschen
+  // auch leere gespeicherte Einträge lassen sich löschen
+  else if (a === 'trashcur') { if (S.cur && S.cur.id) askDelete(S.cur.id); else syncTrash(); }
   else if (a === 'ctxopen') { const id = S.ctxId; hideCtx(); if (id) { S.navList = null; openEntryById(id); } }
   else if (a === 'ctxdel') { const id = S.ctxId; hideCtx(); if (id) askDelete(id); }
   else if (a === 'untrash') { const e = S.trash.find((x) => x.id === b.dataset.id); if (e) restoreEntry(e).then(() => { renderTrash(); renderHome(); if (typeof renderAbout === 'function') renderAbout(); toast('Wiederhergestellt'); }); }
@@ -403,15 +428,19 @@ function deskSearch(open) { // Mac und iPhone: das Suchfeld wächst aus der Lupe
   $('searchBtn').setAttribute('aria-label', open ? 'Suche schließen' : 'Suchen'); if (S.updateHomeTitleSoft) S.updateHomeTitleSoft();
   if (open) {
     if (isDesktop()) { $('list').scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(() => $('dq').focus({ preventScroll: true }), 80); }
-    else { $('dq').focus({ preventScroll: true }); if (!S.yr) $('home').scrollTo({ top: 0, behavior: 'smooth' }); renderHome(); } // iPhone: Fokus im Tipp (Tastatur), Monat klappt auf, Vorschläge erscheinen
+    // iPhone: Fokus im Tipp (Tastatur), Monat klappt auf, Vorschläge erscheinen
+    else { $('dq').focus({ preventScroll: true }); if (!S.yr) $('home').scrollTo({ top: 0, behavior: 'smooth' }); renderHome(); }
   }
   else {
     const had = !!$('dq').value.trim(); $('dq').value = ''; if (S.navList && S.navList === S.deskHits) S.navList = null; S.deskHits = null; $('dq').blur(); renderHome();
-    if (had && !matchMedia('(prefers-reduced-motion: reduce)').matches) $('list').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' }); // Treffer → ganze Liste: weich statt in einem Bild (nur Deckkraft)
+    // Treffer → ganze Liste: weich statt in einem Bild (nur Deckkraft)
+    if (had && !matchMedia('(prefers-reduced-motion: reduce)').matches) $('list').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 280, easing: 'cubic-bezier(0.2, 0.7, 0.2, 1)' });
   }
 }
-function dqRun() { clearTimeout(S.dqT); S.qKeep = true; renderHome(); if (isDesktop()) $('list').scrollTop = 0; else if (S.dsearch && $('dq').value.trim() && document.activeElement === $('dq') && S.foldMonth) S.foldMonth(); } // Tastatur offen: der Monat klappt zur Woche ein, die Treffer bekommen Platz
-$('dq').addEventListener('input', () => { clearTimeout(S.dqT); if (!$('dq').value.trim()) dqRun(); else S.dqT = setTimeout(dqRun, 160); }); // entprellt: das Licht fängt nicht bei jedem Tastendruck neu an
+// Tastatur offen: der Monat klappt zur Woche ein, die Treffer bekommen Platz
+function dqRun() { clearTimeout(S.dqT); S.qKeep = true; renderHome(); if (isDesktop()) $('list').scrollTop = 0; else if (S.dsearch && $('dq').value.trim() && document.activeElement === $('dq') && S.foldMonth) S.foldMonth(); }
+// entprellt: das Licht fängt nicht bei jedem Tastendruck neu an
+$('dq').addEventListener('input', () => { clearTimeout(S.dqT); if (!$('dq').value.trim()) dqRun(); else S.dqT = setTimeout(dqRun, 160); });
 $('dq').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); deskSearch(false); } else if (e.key === 'Enter') { e.preventDefault(); $('dq').blur(); } });
 /* Löschen (iPhone: Zeile nach links wischen) */
 const ROW_OPEN = 96;
@@ -420,7 +449,8 @@ function setRow(row, x, snap) {
   row.classList.toggle('snap', !!snap); row.style.setProperty('--sx', x + 'px');
   row.classList.toggle('is-open', x < 0); S.openRow = x < 0 ? row : null;
 }
-/* Pfeile schnell hintereinander: Klicks während einer Bewegung gingen verloren (trackBusy). Jetzt werden bis zu drei gemerkt und nacheinander
+/* Pfeile schnell hintereinander: Klicks während einer Bewegung gingen verloren (trackBusy). Jetzt werden bis zu
+   drei gemerkt und nacheinander
    abgespielt, sobald die Bahn frei ist; ein Klick in die Gegenrichtung hebt gemerkte auf. */
 function queueShift(fn, dir) {
   const q = S.shiftQ;
@@ -485,17 +515,21 @@ async function undoDelete(e) { // 5 s nach dem Löschen: zurück an seinen Platz
 try { S.light = localStorage.getItem('journal.light') || 'auto'; } catch (e) { S.light = 'auto'; }
 const LIGHTS = ['auto', 'tag', 'nacht'];
 if (!LIGHTS.includes(S.light)) { S.light = 'auto'; try { localStorage.setItem('journal.light', 'auto'); } catch (e) {} } /* licht-9: Dämmerung/Abend/Spät (und alt „Hell“) gibt es nicht mehr → Automatisch */
-/* licht-9 · Licht anwenden: Zustand und Farben aus dem Kopf-Skript (lightFor/lightVars/lightPaint). Jede Minute ein kleiner Schritt ohne Übergang
-   (unsichtbar, kostet nichts); nur eine Wahl von Hand gleitet 2,4 s (html.lt). Genau zwei Momente am Tag sind kein Schritt: Einbruch der Nacht (s+90)
+/* licht-9 · Licht anwenden: Zustand und Farben aus dem Kopf-Skript (lightFor/lightVars/lightPaint). Jede Minute
+   ein kleiner Schritt ohne Übergang
+   (unsichtbar, kostet nichts); nur eine Wahl von Hand gleitet 2,4 s (html.lt). Genau zwei Momente am Tag sind
+   kein Schritt: Einbruch der Nacht (s+90)
    und ihr Ende (r−60) – läuft die App sichtbar, blendet dann der ganze Bildschirm 3,6 s über (View Transitions; Rückfall: html.ltn). */
 const LS = { key: '', night: null, t: 0, wait: 0, fx: false };
 function applyLight(how) { // how: 'hand' (Wahl in den Einstellungen) · 'tick' (Minute) · sonst Start/Rückkehr (ohne Effekt)
-  if (LS.idle) { cancelIdleCallback(LS.idle); LS.idle = 0; } // ein noch ausstehender Minutenschritt ist überholt
+  // ein noch ausstehender Minutenschritt ist überholt
+  if (LS.idle) { cancelIdleCallback(LS.idle); LS.idle = 0; }
   const html = document.documentElement, Lv = window.lightVars(window.lightFor(S.light, new Date()));
   document.querySelectorAll('[data-act=setlight]').forEach((x) => x.setAttribute('aria-checked', x.dataset.light === S.light));
   const lb = $('locBtn'); if (lb) { const own = window.sunPlace().own; lb.setAttribute('aria-checked', !!own); }
   if (LS.pend && how !== 'hand') return; // ein Einbruch der Nacht wartet schon bzw. läuft: nichts dazwischen
-  if (document.hidden && how !== 'hand') return; // im Hintergrund nichts rechnen lassen; beim Zurückkehren ohne Effekt nachgezogen
+  // im Hintergrund nichts rechnen lassen; beim Zurückkehren ohne Effekt nachgezogen
+  if (document.hidden && how !== 'hand') return;
   const key = JSON.stringify(Lv.v) + Lv.night;
   if (key === LS.key) { if (LS.night === null) LS.night = Lv.night; return; }
   const flip = LS.night !== null && LS.night !== Lv.night && how === 'tick';
@@ -504,7 +538,8 @@ function applyLight(how) { // how: 'hand' (Wahl in den Einstellungen) · 'tick' 
     lightCommit(Lv, true, true); LS.t = setTimeout(() => html.classList.remove('lt'), 2500); return;
   }
   if (flip && !matchMedia('(prefers-reduced-motion: reduce)').matches) { LS.pend = true; nightFall(); return; }
-  if (how === 'tick' && !flip && window.requestIdleCallback) { LS.idle = requestIdleCallback(() => { LS.idle = 0; if (!LS.pend) lightCommit(Lv); }, { timeout: 3000 }); return; } // Minutenschritt: die eine Neuberechnung der Farben (alle Knoten) in einer ruhigen Lücke, nie mitten in einer Bewegung
+  // Minutenschritt: die eine Neuberechnung der Farben (alle Knoten) in einer ruhigen Lücke, nie mitten in einer Bewegung
+  if (how === 'tick' && !flip && window.requestIdleCallback) { LS.idle = requestIdleCallback(() => { LS.idle = 0; if (!LS.pend) lightCommit(Lv); }, { timeout: 3000 }); return; }
   lightCommit(Lv);
 }
 function lightCommit(Lv, theme = true, smooth = false) { window.lightPaint(Lv, smooth); LS.key = JSON.stringify(Lv.v) + Lv.night; LS.night = Lv.night; if (theme) setTheme(); }
@@ -526,7 +561,8 @@ function nightFall() { // Einbruch der Nacht bzw. ihr Ende: Überblenden 3,6 s, 
   html.classList.add('ltn'); void getComputedStyle(html).getPropertyValue('--head'); lightCommit(Lv, false, true);
   setTimeout(() => { html.classList.remove('ltn'); done(); }, 3700);
 }
-/* „Genauer nach meinem Standort“: einmal fragen, auf eine Nachkommastelle runden, nur lokal speichern; nochmal tippen = vergessen. Sonst fragt die App nirgends nach dem Standort. */
+/* „Genauer nach meinem Standort“: einmal fragen, auf eine Nachkommastelle runden, nur lokal speichern; nochmal
+   tippen = vergessen. Sonst fragt die App nirgends nach dem Standort. */
 $('syncToken').addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target.value.trim()) { e.preventDefault(); e.target.blur(); Sync.connect($('syncRepo').value, e.target.value.trim()); } });
 function toggleLocation() {
   if (window.sunPlace().own) { try { localStorage.removeItem('journal.loc'); } catch (e) {} applyLight(); return; }
@@ -552,7 +588,8 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) appl
 markW(); loadImp();
 function hideCtx() {
   const c = $('ctxmenu'), id = S.ctxId; c.classList.remove('show'); S.ctxId = null; setTimeout(() => { if (!c.classList.contains('show')) c.hidden = true; }, 300);
-  if (id && c.contains(document.activeElement)) focusBack(document.querySelector('#list .row[data-id="' + CSS.escape(id) + '"]')); // zugang-12: Fokus zurück auf die Karte
+  // zugang-12: Fokus zurück auf die Karte
+  if (id && c.contains(document.activeElement)) focusBack(document.querySelector('#list .row[data-id="' + CSS.escape(id) + '"]'));
 }
 document.addEventListener('contextmenu', (e) => { // Mac: Rechtsklick auf einen Eintrag
   const row = e.target.closest && e.target.closest('#list .row:not(.todaycard)'); if (!row || !isDesktop()) return;

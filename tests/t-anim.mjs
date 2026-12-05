@@ -54,7 +54,8 @@ export default (test, h) => {
     for (const r of found.out) {
       for (const d of [r.td, r.ad]) for (const raw of (d || '').split(/,(?![^(]*\))/).map((x) => x.trim()).filter(Boolean)) {
         if (/var\(/.test(raw)) continue;
-        const v = sec(raw); if (!v || Math.abs(v - 2.4) < 1e-6 || (Math.abs(v - 3.6) < 1e-6 && /^html\.ltn$|^::view-transition-(group|old|new)\(root\)$/.test(r.sel)) || DUR_OK.some(([re]) => re.test(r.sel))) continue; // Literale nur für Licht (2,4 s, Rückfall Einbruch der Nacht html.ltn 3,6 s – licht-9) und die Ausnahmen; sonst var(--t1…--t4)
+        // Literale nur für Licht (2,4 s, Rückfall Einbruch der Nacht html.ltn 3,6 s – licht-9) und die Ausnahmen; sonst var(--t1…--t4)
+        const v = sec(raw); if (!v || Math.abs(v - 2.4) < 1e-6 || (Math.abs(v - 3.6) < 1e-6 && /^html\.ltn$|^::view-transition-(group|old|new)\(root\)$/.test(r.sel)) || DUR_OK.some(([re]) => re.test(r.sel))) continue;
         bad.push(r.sel + ' ' + raw);
       }
       for (const p of (r.tp || '').split(',').map((x) => x.trim())) if (LAYOUT.test(p) && !LAYOUT_OK.some(([re]) => re.test(r.sel))) badL.push(r.sel + ' ' + p);
@@ -63,19 +64,23 @@ export default (test, h) => {
     ok(!badL.length, 'Layout-Eigenschaften in Übergängen: ' + badL.slice(0, 12).join(' | '));
   });
 
-  // Dauern Ende-zu-Ende (inkl. Verzögerungen und Zeitgeber): vom Auslösen bis zum Ende aller laufenden Animationen (getAnimations) bzw. bis SF/Timer ruhen
+  // Dauern Ende-zu-Ende (inkl. Verzögerungen und Zeitgeber): vom Auslösen bis zum Ende aller laufenden Animationen
+  // (getAnimations) bzw. bis SF/Timer ruhen
   const rec = () => { window.__rec = { t0: performance.now(), max: 0, sq: 0, who: '', on: true }; const f = () => { const R = window.__rec; if (!R.on) return;
     for (const a of document.getAnimations()) { const e = a.effect; if (!e) continue; const ct = e.getComputedTiming(); const el0 = e.target, sq = !!(el0 && el0.closest && (el0.closest('.sqc, .sqo, #eBody, #ePhotos, #eImp, .eact, #entryBtn') || (e.pseudoElement && el0.classList.contains('enav'))));
-      if (ct.iterations === Infinity || (ct.endTime > 2000 && !sq)) continue; // Dauerschleifen und das Licht (2,4 s) zählen nicht; die Folge beim Öffnen (bewegung-4) zählt eigens
+      // Dauerschleifen und das Licht (2,4 s) zählen nicht; die Folge beim Öffnen (bewegung-4) zählt eigens
+      if (ct.iterations === Infinity || (ct.endTime > 2000 && !sq)) continue;
       if (sq) { const fin = (a.startTime != null ? a.startTime : performance.now() - (a.currentTime || 0)) + ct.endTime - R.t0; if (fin > (R.sq || 0)) R.sq = fin; continue; }
       const fin = (a.startTime != null ? a.startTime : performance.now() - (a.currentTime || 0)) + ct.endTime - R.t0; if (fin > R.max) { R.max = fin; const el = e.target; R.who = ((el && (el.id || el.className)) + '|' + (a.transitionProperty || a.animationName || 'waapi')).toString().slice(0, 40); } }
     requestAnimationFrame(f); }; f(); };
   const done = async (page, ms) => { await page.waitForTimeout(ms); return page.evaluate(() => { window.__rec.on = false; return { max: Math.round(window.__rec.max), sq: Math.round(window.__rec.sq), who: window.__rec.who }; }); };
   const many = () => Array.from({ length: 40 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return { id: 'a' + i, date: d.toLocaleDateString('sv-SE'), title: 'Tag ' + i, text: 'Wir waren am Deich und haben lange gesprochen. Danach gab es Tee und eine längere Geschichte über den Winter in Ostfriesland.' }; });
   const FRAME = 70; // Messtoleranz: startTime wird erst im nächsten Bild gesetzt (Layout der Vorbereitung eingerechnet)
-  // bewegung-5: Jahresübersicht auf/zu ≤ 1,4 s statt 0,82 s – Erics Tempo (Prototyp C1 · Welle, × 1,25): Öffnen bis die letzte Monatsspalte steht 175 + 20·25 + 688 ≈ 1363 ms,
+  // bewegung-5: Jahresübersicht auf/zu ≤ 1,4 s statt 0,82 s – Erics Tempo (Prototyp C1 · Welle, × 1,25): Öffnen
+  // bis die letzte Monatsspalte steht 175 + 20·25 + 688 ≈ 1363 ms,
   // Vorhang 875 ms; Schließen: Woche zurück 150 + 6·45 + 688 ≈ 1108 ms. Die Zeiten werden bewusst nicht gekürzt (Eric, 02.12.2026).
-  // bewegung-4: Fläche öffnet in 0,82 s (--t4), die Folge (Strich, Datum, Anrede, Zeilen) endet spätestens nach 1,15 + 14·0,075 + 0,9 ≈ 3,1 s; Schließen 0,62 s
+  // bewegung-4: Fläche öffnet in 0,82 s (--t4), die Folge (Strich, Datum, Anrede, Zeilen) endet spätestens nach
+  // 1,15 + 14·0,075 + 0,9 ≈ 3,1 s; Schließen 0,62 s
   test('Dauern Ende-zu-Ende: Eintrag öffnen ≤ 0,82 s (Folge ≤ 3,1 s), schließen ≤ 0,62 s, Jahresübersicht auf/zu ≤ 1,4 s', async ({ page }) => {
     await seed(page, many()); await page.waitForTimeout(900);
     await page.evaluate(rec); await page.evaluate(() => document.querySelector('#list .row').click());

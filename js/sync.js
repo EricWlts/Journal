@@ -39,7 +39,8 @@ const Sync = {
   on() { return !!(this.cfg && this.cfg.repo && this.cfg.token); },
   status(msg) { const n = $('noteSync'); if (n) n.textContent = msg; },
   branch() { return (this.cfg && this.cfg.branch) || 'main'; },
-  markDeleted(id) { if (!this.meta.deletes.includes(id)) { this.meta.deletes.push(id); this.saveMeta(); } }, // auch ohne bekannten sha vormerken (Upload kann noch laufen)
+  // auch ohne bekannten sha vormerken (Upload kann noch laufen)
+  markDeleted(id) { if (!this.meta.deletes.includes(id)) { this.meta.deletes.push(id); this.saveMeta(); } },
   all() { return S.entries.concat(S.trash); },
   find(id) { return S.entries.find((x) => x.id === id) || S.trash.find((x) => x.id === id); },
   prune() { // vorgemerkte Löschungen vergessen, wenn die Datei remote fehlt und kein Upload mehr aussteht
@@ -160,7 +161,8 @@ const Sync = {
   },
   async push(h) {
     const dirty = this.all().filter((e) => e._dirty);
-    const fresh = dirty.filter((e) => !e.deleted && !this.meta.shas['entries/' + e.id + '.json'] && !this.remote.has('entries/' + e.id + '.json')); // erster Upload dieses Eintrags
+    // erster Upload dieses Eintrags
+    const fresh = dirty.filter((e) => !e.deleted && !this.meta.shas['entries/' + e.id + '.json'] && !this.remote.has('entries/' + e.id + '.json'));
     const dels = this.meta.deletes.filter((id) => this.remote.has('entries/' + id + '.json') && !dirty.some((e) => e.id === id));
     const stamp = (e) => e.modified + '|' + (e.deleted || '');
     const snap = new Map(dirty.map((e) => [e.id, stamp(e)]));
@@ -185,7 +187,8 @@ const Sync = {
     this.remote = new Map(); for (const it of nt.tree) if (it.type === 'blob') this.remote.set(it.path, it.sha);
     for (const e of dirty) {
       const path = 'entries/' + e.id + '.json'; if (this.remote.has(path)) this.meta.shas[path] = this.remote.get(path);
-      if (stamp(e) === snap.get(e.id)) { e._dirty = false; await DB.put('entries', e); } // in der Zwischenzeit geändert? Dann beim nächsten Mal
+      // in der Zwischenzeit geändert? Dann beim nächsten Mal
+      if (stamp(e) === snap.get(e.id)) { e._dirty = false; await DB.put('entries', e); }
     }
     for (const id of dels) delete this.meta.shas['entries/' + id + '.json'];
     this.meta.deletes = this.meta.deletes.filter((id) => !dels.includes(id));
@@ -214,12 +217,15 @@ async function keepLoser(e) {
   c._savedSig = sigOf(c);
   try { await DB.put('entries', c); } catch (err) { logErr(err); return null; }
   S.trash.push(c); kept.push(key); if (kept.length > 300) kept.splice(0, kept.length - 300); Sync.saveMeta();
-  clearTimeout(keepLoser.t); keepLoser.t = setTimeout(() => toast('Zwei Fassungen – die ältere liegt im Papierkorb'), 0); // ein Hinweis je Abgleich
+  // ein Hinweis je Abgleich
+  clearTimeout(keepLoser.t); keepLoser.t = setTimeout(() => toast('Zwei Fassungen – die ältere liegt im Papierkorb'), 0);
   return c;
 }
 async function applyRemote(updated, removed) {
   const cur = S.cur, onSheet = !!cur && S.stack.includes('entry');
-  // offenes Blatt ungespeichert, im Speichern oder gerade im Schreiben? Dann gewinnt die lokale Fassung. (_dirty = nur noch nicht hochgeladen: gilt die Regel „zuletzt geändert gewinnt“, Zeile ~104 filtert ältere Remote-Fassungen schon heraus.)
+  // offenes Blatt ungespeichert, im Speichern oder gerade im Schreiben? Dann gewinnt die lokale Fassung. (_dirty =
+  // nur noch nicht hochgeladen: gilt die Regel „zuletzt geändert gewinnt“, Zeile ~104 filtert ältere
+  // Remote-Fassungen schon heraus.)
   const busy = !!cur && !!cur.id && (isSaving(cur) || (cur._savedSig !== undefined && sigOf(cur) !== cur._savedSig) || (onSheet && typing()));
   const nb = cur && cur.id && !busy && (removed.includes(cur.id) || updated.some((r) => r.id === cur.id && r.deleted)) ? (adjacentOf(-1) || adjacentOf(1)) : null;
   const before = cur ? sigOf(cur) : '', put = []; let curGone = false;
@@ -230,10 +236,12 @@ async function applyRemote(updated, removed) {
       if (sigOf(cur) !== sigOf(r)) await keepLoser(r);
       cur._dirty = true; keep.push(cur); continue;
     }
-    if (old && old._dirty && sigOf(old) !== sigOf(r)) await keepLoser(old); // Fall A: fremde Fassung ist neuer, die lokale ungeladene bleibt im Papierkorb
+    // Fall A: fremde Fassung ist neuer, die lokale ungeladene bleibt im Papierkorb
+    if (old && old._dirty && sigOf(old) !== sigOf(r)) await keepLoser(old);
     r._dirty = false; r._savedSig = undefined;
     let t = r;
-    if (old && old === cur) { Object.assign(cur, r); delete cur.deleted; if (r.deleted) cur.deleted = r.deleted; t = cur; } // Identität behalten
+    // Identität behalten
+    if (old && old === cur) { Object.assign(cur, r); delete cur.deleted; if (r.deleted) cur.deleted = r.deleted; t = cur; }
     t._savedSig = sigOf(t);
     S.entries = S.entries.filter((x) => x.id !== r.id); S.trash = S.trash.filter((x) => x.id !== r.id);
     (t.deleted ? S.trash : S.entries).push(t);

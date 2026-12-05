@@ -1,5 +1,6 @@
 // bewegung-5 · Jahr öffnen/schließen als Welle (iPhone) und Schalter „Monate | Übersicht“ (iPhone + Mac):
-// (a) Woche und Monate überdecken sich nie: in keinem Bild steht eine Wochenzelle (Deckkraft > 0,3) an derselben x-Stelle wie eine sichtbare Monatsspalte (> 0,3) – beim Öffnen und beim Schließen
+// (a) Woche und Monate überdecken sich nie: in keinem Bild steht eine Wochenzelle (Deckkraft > 0,3) an derselben
+// x-Stelle wie eine sichtbare Monatsspalte (> 0,3) – beim Öffnen und beim Schließen
 // (b) Zählzeile auf einer Grundlinie: Zahl, „Tage“, beide Schalterwörter (± 0,5 px), Unterkante des Kalendersymbols (± 1 px)
 // (c) kupferner Punkt nach dem Umschalten mittig unter dem gewählten Wort (± 1 px), 5 px unter der Grundlinie
 // (d) Schalter waagerecht mittig (iPhone: Bildschirmmitte, Mac: Mitte der Kalenderkarte, ± 1 px)
@@ -111,7 +112,8 @@ export default (test, h) => {
     ok(g.pressed === 'false,true' && near(g.dotC, g.onC, 1), '(c) Punkt nach dem Umschalten nicht unter „Übersicht“: ' + JSON.stringify([g.pressed, g.dotC, g.onC]));
     ok(near(g.segC, g.mid, 1) && near(g.cnt, g.w2, 0.5), '(b/d) nach dem Umschalten: ' + JSON.stringify([g.segC, g.mid, g.cnt, g.w2]));
     await page.evaluate(() => [...document.querySelectorAll('.yseg [data-l="months"]')].find((b) => b.getBoundingClientRect().width > 0).click()); await page.waitForTimeout(1400);
-  }, ['iPhone', 'Mac'], null, { motion: true, light: 'tag' }); // feste Tagfarben – mit „Automatisch“ war der Test nach Einbruch der Dunkelheit rot
+  // feste Tagfarben – mit „Automatisch“ war der Test nach Einbruch der Dunkelheit rot
+  }, ['iPhone', 'Mac'], null, { motion: true, light: 'tag' });
 
   test('Jahr öffnen bei reduzierter Bewegung: sofort, ohne Reste', async ({ page }) => {
     await seed(page, many()); await page.waitForTimeout(1000);

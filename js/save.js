@@ -2,7 +2,8 @@
 'use strict';
 function writeAids() {
   const e = S.cur; if (!e) return;
-  if (AID.e !== e && !e.id && !hasContent(e)) { AID.e = e; AID.i = -1; $('eImp').dataset.for = ''; } // neues, leeres Blatt
+  // neues, leeres Blatt
+  if (AID.e !== e && !e.id && !hasContent(e)) { AID.e = e; AID.i = -1; $('eImp').dataset.for = ''; }
   const fresh = AID.e === e, empty = !hasContent(e);
   const box = $('eImp'), want = fresh && WS.imp;
   if (want && !IMP) loadImp();
@@ -14,7 +15,8 @@ const writeAidsSoon = writeAids;
 
 function draftFor(k) {
   const now = new Date(); let d;
-  if (k === dayKeyOf(now)) d = now; // heute (nach 4-Uhr-Grenze): created = echte Zeit, sekundengenau – mehrere Einträge am Tag bleiben richtig sortiert
+  // heute (nach 4-Uhr-Grenze): created = echte Zeit, sekundengenau – mehrere Einträge am Tag bleiben richtig sortiert
+  if (k === dayKeyOf(now)) d = now;
   else { d = parseKey(k); d.setHours(20, 0, 0, 0); }
   return { id: null, date: k, created: d.toISOString(), title: '', text: '', photos: [], source: 'app' };
 }
@@ -56,18 +58,23 @@ function onEdit() {
   if (!full.trim() && nl < 0) { const f = b.firstChild; if (!(b.childNodes.length === 1 && f.nodeName === 'DIV' && !f.textContent && !f.querySelector('img'))) { b.innerHTML = '<div><br></div>'; const r = document.createRange(); r.setStart(b.firstChild, 0); r.collapse(true); const sl = getSelection(); sl.removeAllRanges(); sl.addRange(r); } else f.className = ''; } else tidyBody(b);
   markMt(b);
   writeAidsSoon();
-  if (e.deleted) { delete e.deleted; S.trash = S.trash.filter((x) => x !== e); if (!S.entries.includes(e)) { S.entries.push(e); reindex(); } } // im Papierkorb weitergeschrieben: wieder lebendig
+  // im Papierkorb weitergeschrieben: wieder lebendig
+  if (e.deleted) { delete e.deleted; S.trash = S.trash.filter((x) => x !== e); if (!S.entries.includes(e)) { S.entries.push(e); reindex(); } }
   // nur die übernommene Anrede ist noch kein Eintrag
   if (!e.id && (e.text.trim() || (e.title.trim() && !/^Guten (Morgen|Tag|Abend)\.?$/.test(e.title.trim())))) { e.id = 'e' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6); S.entries.push(e); reindex(); }
   syncTrash();
-  if (e.id && had !== hasContent(e)) { reindex(); S.homeDirty = true; if (isDesktop()) { S.liveFlip = e.id; renderHomeSoon(); } } // schreiben-6: Karte erscheint/geht mit Gleiten (listFlipRun)
-  else liveRow(e); // Live-Zeile: der Kartentext schreibt mit // leer getippt: Karte und Kalenderpunkt verschwinden sofort (und kommen beim Weiterschreiben zurück)
+  // schreiben-6: Karte erscheint/geht mit Gleiten (listFlipRun)
+  if (e.id && had !== hasContent(e)) { reindex(); S.homeDirty = true; if (isDesktop()) { S.liveFlip = e.id; renderHomeSoon(); } }
+  // Live-Zeile: der Kartentext schreibt mit
+  // leer getippt: Karte und Kalenderpunkt verschwinden sofort (und kommen beim Weiterschreiben zurück)
+  else liveRow(e);
   if (e.id) saveMark('pending');
   clearTimeout(saveTimer); saveTimer = setTimeout(saveCur, 350);
 }
 // Mülleimer nur, wenn es wirklich etwas zu löschen gibt (gespeichert und nicht leer)
 const hasContent = (e) => !!(e && ((e.title || '').trim() || (e.text || '').trim() || (e.photos || []).length));
-function syncTrash() { const e = S.cur; $('entry').classList.toggle('has-id', !!(e && e.id)); } // premium-6: auch ein leerer, gespeicherter Eintrag (z. B. vom anderen Gerät) lässt sich löschen
+// premium-6: auch ein leerer, gespeicherter Eintrag (z. B. vom anderen Gerät) lässt sich löschen
+function syncTrash() { const e = S.cur; $('entry').classList.toggle('has-id', !!(e && e.id)); }
 const sigOf = (e) => (e.title || '') + '\u0001' + (e.text || '') + '\u0001' + (e.photos || []).join(',');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /* Speichern: _savedSig erst nach erfolgreichem DB.put; bis zu 3 neue Versuche (0,5 s, 1,5 s, 4 s), dann sichtbar melden.
@@ -84,8 +91,10 @@ function saveEntry(e, leave) {
       do {
         st.again = false;
         if (e.deleted) break;
-        if (st.leave) { st.leave = false; if (!hasContent(e)) { await trashEmpty(e); break; } } // leeres Blatt verlassen: letzte Fassung still in den Papierkorb
-        if (!hasContent(e)) break; // leer getippt: die gespeicherte Fassung nicht überschreiben – sie geht beim Verlassen in den Papierkorb
+        // leeres Blatt verlassen: letzte Fassung still in den Papierkorb
+        if (st.leave) { st.leave = false; if (!hasContent(e)) { await trashEmpty(e); break; } }
+        // leer getippt: die gespeicherte Fassung nicht überschreiben – sie geht beim Verlassen in den Papierkorb
+        if (!hasContent(e)) break;
         if (sigOf(e) === e._savedSig) break; // nichts geändert
         let done = false, full = false;
         for (let i = 0; i < 4 && !done && !full; i++) {
@@ -131,8 +140,10 @@ async function trashEmpty(e) { // leer verlassen: zuletzt gespeicherten Inhalt z
 }
 async function restoreEntry(e) { // aus dem Papierkorb zurück in die Liste
   delete e.deleted; e.modified = new Date().toISOString(); e._dirty = true;
-  if (e.source === 'konflikt') e.source = 'app'; // ältere Fassung aus einem Konflikt: wird ein eigener Eintrag desselben Tages
-  { const i = Sync.meta.deletes.indexOf(e.id); if (i >= 0) { Sync.meta.deletes.splice(i, 1); Sync.saveMeta(); } } // vorgemerkte Löschung für den Abgleich zurücknehmen
+  // ältere Fassung aus einem Konflikt: wird ein eigener Eintrag desselben Tages
+  if (e.source === 'konflikt') e.source = 'app';
+  // vorgemerkte Löschung für den Abgleich zurücknehmen
+  { const i = Sync.meta.deletes.indexOf(e.id); if (i >= 0) { Sync.meta.deletes.splice(i, 1); Sync.saveMeta(); } }
   S.trash = S.trash.filter((x) => x !== e); if (!S.entries.includes(e)) S.entries.push(e); reindex();
   S.homeDirty = true;
   try { const sig = sigOf(e); await DB.put('entries', e); e._savedSig = sig; } catch (err) { logErr(err); }
@@ -152,7 +163,8 @@ function renderTrash() {
 }
 let homeTimer = null;
 function renderHomeSoon() { clearTimeout(homeTimer); homeTimer = setTimeout(renderHome, 400); }
-function openEntry(e, dir) { const prev = S.cur; if (prev && prev !== e && prev.id && !hasContent(prev) && !prev.deleted) saveEntry(prev, true); // leeren Eintrag verlassen (Mac wechselt ohne „Zurück“): still in den Papierkorb bzw. weg
+// leeren Eintrag verlassen (Mac wechselt ohne „Zurück“): still in den Papierkorb bzw. weg
+function openEntry(e, dir) { const prev = S.cur; if (prev && prev !== e && prev.id && !hasContent(prev) && !prev.deleted) saveEntry(prev, true);
   S.cur = e; $('eTrouble').hidden = true; if (e._unsaved) showFull(); if (e._savedSig === undefined && !e._unsaved) e._savedSig = sigOf(e); renderEntry(dir); }
 function openEntryById(id) { const e = S.entries.find((x) => x.id === id); if (e) { go('entry'); openEntry(e); } }
 function openDay(k) {
@@ -163,7 +175,8 @@ function openDay(k) {
 }
 function newEntry() { // Plus / ⌘N: immer ein neues, leeres Blatt für heute – mehrere Einträge am Tag sind erlaubt
   const k = keyOf(today()), top = S.stack[S.stack.length - 1];
-  if (top === 'entry' && S.cur && !S.cur.id && S.cur.date === k) { focusEnd($('eBody')); return; } // steht schon ein leeres Blatt offen
+  // steht schon ein leeres Blatt offen
+  if (top === 'entry' && S.cur && !S.cur.id && S.cur.date === k) { focusEnd($('eBody')); return; }
   saveCur(true); S.navList = null;
   const open = () => { go('entry'); openEntry(draftFor(k)); focusEnd($('eBody')); };
   if (isDesktop() && top === 'entry') deskFade(open, 'new' + Date.now()); else open();
@@ -186,14 +199,17 @@ function adjacent(dir) { // dir -1 = older, +1 = newer
 }
 
 /* bewegung-3 · Mac: Eintrag wechseln in einem Zug (Erics Prototyp-Werte, Grundwerte × 1,35 – bewusst außerhalb von --t1…--t4).
-   Im Klick: dunkle Fläche gleitet zur neuen Karte, Ring gleitet im Kalender (nur gleiche Reihe), Tageszahl rollt als Zählwerk – alles 0,74 s --sheet.
+   Im Klick: dunkle Fläche gleitet zur neuen Karte, Ring gleitet im Kalender (nur gleiche Reihe), Tageszahl
+   rollt als Zählwerk – alles 0,74 s --sheet.
    Text wechselt an Ort und Stelle: alt 0,16 s aus (ease-in), Tausch, neu 0,38 s ein ab 0,15 s (letzter Teil 0,20 s). Was gleich bleibt
-   (Anrede, Wochentag, Monat, Jahr, Uhrzeit), wird weder aus- noch eingeblendet. Das Blatt selbst steht. Nur transform/opacity (+ Farbe der Kartentexte).
+   (Anrede, Wochentag, Monat, Jahr, Uhrzeit), wird weder aus- noch eingeblendet. Das Blatt selbst steht. Nur
+   transform/opacity (+ Farbe der Kartentexte).
    Im Klick erst alles messen (prep), dann alles schreiben (commit) – ein Layout, kein erzwungener Stil zwischendurch. */
 const SWD = 740, SWO = 160, SWI = 380;
 const SW = { timer: 0, open: null, t0: 0, target: null, outs: new Set(), ease: '', sheet: '' };
 const cssVar = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const ty = (el, pseudo) => { const m = getComputedStyle(el, pseudo || null).transform; if (!m || m === 'none') return [0, 0]; const v = m.match(/-?[\d.e]+/g).map(Number); return v.length === 6 ? [v[4], v[5]] : [v[12], v[13]]; }; // [x, y] der aktuellen Verschiebung (auch mitten in einer Animation)
+// [x, y] der aktuellen Verschiebung (auch mitten in einer Animation)
+const ty = (el, pseudo) => { const m = getComputedStyle(el, pseudo || null).transform; if (!m || m === 'none') return [0, 0]; const v = m.match(/-?[\d.e]+/g).map(Number); return v.length === 6 ? [v[4], v[5]] : [v[12], v[13]]; };
 function deskNext(id) { // welcher Eintrag nach dem Wechsel offen ist (für Richtung, Zählwerk und „was gleich bleibt“)
   if (!id) return null;
   const e = S.entries.find((x) => x.id === id); if (e) return e;
@@ -209,17 +225,21 @@ function partsOf(e) {
 }
 /* Tageszahl (Mac): je Ziffer ein Fach; geänderte Stellen rollen gleichzeitig hinaus und herein (ohne Deckkraft) */
 function dnSet(txt) {
-  const el = $('eDn'); if (el._run && el._run.txt === txt) return; // zahl-8: ein Lauf, der genau hierhin rollt, wird nicht abgeräumt (vorher nach ~160 ms durch renderEntry)
+  // zahl-8: ein Lauf, der genau hierhin rollt, wird nicht abgeräumt (vorher nach ~160 ms durch renderEntry)
+  const el = $('eDn'); if (el._run && el._run.txt === txt) return;
   if (el.dataset.n === txt && el.querySelector('.dg') && !el._run) return;
   dnRunEnd(el); clearTimeout(dnTidy.t); el.getAnimations({ subtree: true }).forEach((a) => a.cancel());
   el.innerHTML = txt.split('').map((c) => '<span class="dg"><b>' + c + '</b></span>').join(''); el.dataset.n = txt;
   el.classList.remove('roll'); el.style.minWidth = '';
 }
 /* zahl-8 (04.12.2026) · Tageszahl über mehrere Tage: Zählwerk je Ziffer (Erics Wahl aus dem Prototyp, Tempo „noch ruhiger“).
-   Je Stelle ein eigener senkrechter Streifen (.dcol), nur Stellen, deren Ziffer sich ändert, rollen; gleiche Ziffern in Folge sind ein Fach.
-   Ziffern sind verschieden breit: die Streifen rücken per translateX mit (Summe der Breiten links davon je Schritt), der letzte Schritt endet
+   Je Stelle ein eigener senkrechter Streifen (.dcol), nur Stellen, deren Ziffer sich ändert, rollen; gleiche
+   Ziffern in Folge sind ein Fach.
+   Ziffern sind verschieden breit: die Streifen rücken per translateX mit (Summe der Breiten links davon je
+   Schritt), der letzte Schritt endet
    auf der gemessenen Lage der Zielziffer (Ziel steht unsichtbar an seinem Platz). Fachhöhe mit getBoundingClientRect (Bruchteile).
-   Nur transform, ein Animationsobjekt je Streifen mit Keyframes je Schritt (dazwischen linear), Kurve über den ganzen Lauf. Ein Tag Abstand bleibt bei der Rolle je Ziffer. */
+   Nur transform, ein Animationsobjekt je Streifen mit Keyframes je Schritt (dazwischen linear), Kurve über den
+   ganzen Lauf. Ein Tag Abstand bleibt bei der Rolle je Ziffer. */
 const DN_EZ = 'cubic-bezier(0.42, 0, 0.12, 1)';
 const DN_SLOW = 1.5; // Tempo „noch ruhiger“ – Eric will es erstmal so testen; hier ändern
 function dnSeq(a, b) { // Tageszahlen von a nach b (Datumsschlüssel), beide einschließlich; null bei weniger als 2 Tagen Abstand. .keys = Datumsschlüssel je Zahl
@@ -230,7 +250,8 @@ function dnSeq(a, b) { // Tageszahlen von a nach b (Datumsschlüssel), beide ein
   return Object.assign(ds.map((d) => String(d.getDate())), { keys: ds.map(keyOf) });
 }
 const dnDur = (seq) => Math.min(1250, SWD + 110 * (seq.length - 2)) * DN_SLOW;
-const DNW = { fs: '', w: {} }; // Breite je Ziffer (einmal gemessen, neu bei anderer Schriftgröße bzw. nach dem Laden der Schriften)
+// Breite je Ziffer (einmal gemessen, neu bei anderer Schriftgröße bzw. nach dem Laden der Schriften)
+const DNW = { fs: '', w: {} };
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { DNW.fs = ''; });
 function dnWidths(el) {
   const fs = getComputedStyle(el).fontSize; if (DNW.fs === fs) return DNW.w;
@@ -264,7 +285,8 @@ function dnColumns(seq, d, txt, dur, ease, off) { // seq: Zahlen (Text) vom Star
     el.style.minWidth = wide + 'px'; el.classList.add('roll');
     const R = { txt, seq, n, cols: [], t: 0 };
     for (let i = 0; i < L; i++) {
-      if (i < first) { if (tslots[i]) tslots[i].classList.remove('hid'); continue; } // Stelle steht
+      // Stelle steht
+      if (i < first) { if (tslots[i]) tslots[i].classList.remove('hid'); continue; }
       const chars = cols[i], vals = [chars[0]], idx = [0];
       for (let k = 1; k <= n; k++) { if (chars[k] !== chars[k - 1]) vals.push(chars[k]); idx.push(vals.length - 1); }
       const Rn = vals.length, order = d > 0 ? vals : vals.slice().reverse(), col = document.createElement('span');
@@ -304,18 +326,21 @@ function dnPrep(txt, d, seq, key) {
     return dnColumns(seq, d, txt, dnDur(seq), DN_EZ, off);
   }
   if (!el.querySelector('.dg') || !el.getClientRects().length) return () => dnSet(txt);
-  let pre = 0; while (pre < cur.length && pre < txt.length && cur[pre] === txt[pre]) pre++; // gleiche Stellen von links (gleiche Lage) bleiben stehen
+  // gleiche Stellen von links (gleiche Lage) bleiben stehen
+  let pre = 0; while (pre < cur.length && pre < txt.length && cur[pre] === txt[pre]) pre++;
   const box = el.getBoundingClientRect(), slots = [...el.querySelectorAll(':scope > .dg')], mw = Math.max(box.width, parseFloat(el.style.minWidth) || 0);
   const H = slots.length ? slots[0].getBoundingClientRect().height : 0;
   const leave = slots.map((s, i) => { const b = s.querySelector(':scope > b'); return i < pre || !b ? null : { b, i, x: s.getBoundingClientRect().left - box.left, y: ty(b)[1] }; });
-  const copies = [...el.querySelectorAll(':scope > b.o')].map((b) => ({ b, i: +b.dataset.i, c: b.textContent, y: ty(b)[1] })); // Ziffern, die gerade hinausrollen
+  // Ziffern, die gerade hinausrollen
+  const copies = [...el.querySelectorAll(':scope > b.o')].map((b) => ({ b, i: +b.dataset.i, c: b.textContent, y: ty(b)[1] }));
   return () => {
     el.style.minWidth = mw + 'px'; el.classList.add('roll'); // Maske reicht über alte und neue Breite
     // Schnell hintereinander: was auf der Seite liegt, von der die neuen Ziffern kommen, darf ihnen nicht entgegenlaufen –
     // dieselbe Ziffer an derselben Stelle kehrt um (A → B → A rollt zurück), andere verschwinden dort, wo sie schon fast draußen sind
     const back = new Map();
     for (const o of copies) if (d * o.y > 0) { if (o.i >= pre && o.c === txt[o.i] && !back.has(o.i)) back.set(o.i, o); else { o.b.getAnimations().forEach((a) => a.cancel()); o.b.remove(); } }
-    const start = new Map(); // Startlage der neuen Ziffer je Fach: mindestens eine Fachhöhe hinter der Ziffer, die vor ihr hinausrollt
+    // Startlage der neuen Ziffer je Fach: mindestens eine Fachhöhe hinter der Ziffer, die vor ihr hinausrollt
+    const start = new Map();
     for (const o of leave) { if (!o) continue; const { b } = o;
       b.getAnimations().forEach((a) => a.cancel()); b.classList.add('o'); b.dataset.i = o.i; b.style.left = o.x + 'px'; el.appendChild(b); // alte Ziffer: bleibt an ihrer Stelle und rollt hinaus
       const a = b.animate([{ transform: 'translateY(' + o.y + 'px)' }, { transform: 'translateY(' + (-d * 100) + '%)' }], { duration: SWD, easing: SW.sheet, fill: 'forwards' });
@@ -342,7 +367,8 @@ function dtmSet(mo, yr, ti) { // Mac: „November\n2026 · 21:40“ in drei Teil
 const PL = { el: null, base: 0, row: null, t: 0, path: new Set() };
 function plateEnd() {
   clearTimeout(PL.t); const R = PL.row;
-  if (R && R.classList.contains('plt')) { R.style.transition = 'none'; R.classList.remove('plt'); void getComputedStyle(R).backgroundColor; R.style.transition = ''; } // die Karte übernimmt die Fläche im selben Bild
+  // die Karte übernimmt die Fläche im selben Bild
+  if (R && R.classList.contains('plt')) { R.style.transition = 'none'; R.classList.remove('plt'); void getComputedStyle(R).backgroundColor; R.style.transition = ''; }
   if (PL.el) { PL.el.getAnimations().forEach((a) => a.cancel()); PL.el.remove(); }
   document.querySelectorAll('#list .row.plo, #list .row.plt').forEach((r) => r.classList.remove('plo', 'plt'));
   PL.path.forEach((r) => r.classList.remove('plv')); PL.path.clear();
@@ -353,7 +379,8 @@ function rowPrep(next, anim) {
   const R0 = L.querySelector('.row.is-current'), R1 = next && next.id ? L.querySelector('.row[data-id="' + CSS.escape(next.id) + '"]') : null;
   if (R0 === R1 && R0) return null;
   const live = !!(PL.el && PL.el.isConnected && PL.row === R0);
-  const jump = () => { if (PL.el) plateEnd(); document.querySelectorAll('.row.is-current').forEach((r) => r.classList.remove('is-current')); if (R1) R1.classList.add('is-current'); }; // wie bisher: Auswahl springt
+  // wie bisher: Auswahl springt
+  const jump = () => { if (PL.el) plateEnd(); document.querySelectorAll('.row.is-current').forEach((r) => r.classList.remove('is-current')); if (R1) R1.classList.add('is-current'); };
   if (!(anim && R0 && R1) || R0.classList.contains('cont') || R1.classList.contains('cont') || Math.abs(R0.offsetHeight - R1.offsetHeight) > 0.5) return jump;
   const rows = [...L.querySelectorAll('.row')], i0 = rows.indexOf(R0), i1 = rows.indexOf(R1);
   if (Math.abs(i1 - i0) > 40) return jump;
@@ -364,7 +391,8 @@ function rowPrep(next, anim) {
     if (!live) { if (PL.el) plateEnd(); const p = document.createElement('i'); p.className = 'rplate'; p.setAttribute('aria-hidden', 'true');
       PL.base = y0; Object.assign(p.style, geo, { top: y0 + 'px' }); L.appendChild(p); PL.el = p; }
     else PL.el.getAnimations().forEach((a) => a.cancel());
-    for (let i = Math.min(i0, i1); i <= Math.max(i0, i1); i++) if (!PL.path.has(rows[i])) { rows[i].classList.add('plv'); PL.path.add(rows[i]); } // Karten auf dem Weg: Texte liegen über der Fläche
+    // Karten auf dem Weg: Texte liegen über der Fläche
+    for (let i = Math.min(i0, i1); i <= Math.max(i0, i1); i++) if (!PL.path.has(rows[i])) { rows[i].classList.add('plv'); PL.path.add(rows[i]); }
     R0.classList.remove('is-current', 'plt'); R0.classList.add('plo');
     R1.classList.remove('plo'); R1.classList.add('is-current', 'plt'); PL.row = R1;
     PL.el.style.transform = 'translateY(' + (y1 - PL.base) + 'px)';
@@ -372,11 +400,13 @@ function rowPrep(next, anim) {
     clearTimeout(PL.t); PL.t = setTimeout(plateEnd, (SW.rd || SWD) + 30);
   };
 }
-/* Ring im Kalender: gleitet nur in derselben Reihe (Woche fast immer), sonst wie bisher je Tag aus/ein; der kupferne Heute-Ring bewegt sich nie */
+/* Ring im Kalender: gleitet nur in derselben Reihe (Woche fast immer), sonst wie bisher je Tag aus/ein; der
+   kupferne Heute-Ring bewegt sich nie */
 function dayPrep(next, anim) {
   const tr = $('sctrack'); if (!tr || !next || !next.date) return null;
   const k = next.date, all = tr.querySelectorAll('.cell, .wday'), vis = tr.children[1];
-  if (![...all].some((c) => c.dataset.key === k)) return null; // anderer Zeitraum: renderEntry blättert (Daumenkino/Welle) wie bisher
+  // anderer Zeitraum: renderEntry blättert (Daumenkino/Welle) wie bisher
+  if (![...all].some((c) => c.dataset.key === k)) return null;
   const C0 = vis && vis.querySelector('.is-sel'), C1 = vis && vis.querySelector('[data-key="' + k + '"]');
   if (C0 === C1 && C0) return null;
   const flying = tr.querySelector('.rgl'), d0 = C0 && C0.querySelector('.dot'), d1 = C1 && C1.querySelector('.dot');
@@ -386,7 +416,8 @@ function dayPrep(next, anim) {
   const dx = glide ? r0.left + (C0.classList.contains('rgl') ? ty(d0, '::before')[0] : 0) - r1.left : 0;
   return () => {
     clearTimeout(dayPrep.t);
-    if (flying) { flying.querySelector('.dot').getAnimations({ subtree: true }).forEach((a) => a.cancel()); flying.classList.remove('rgl'); flying.classList.add('rgo'); } // Ring im Flug verschwindet an seiner Stelle, nicht am Start
+    // Ring im Flug verschwindet an seiner Stelle, nicht am Start
+    if (flying) { flying.querySelector('.dot').getAnimations({ subtree: true }).forEach((a) => a.cancel()); flying.classList.remove('rgl'); flying.classList.add('rgo'); }
     if (!glide) { all.forEach((c) => markSel(c, c.dataset.key === k)); dayPrep.t = setTimeout(() => tr.querySelectorAll('.rgo').forEach((c) => c.classList.remove('rgo')), 40); return; }
     C0.classList.add('rgo'); C1.classList.add('rgl');
     all.forEach((c) => markSel(c, c.dataset.key === k));
@@ -396,7 +427,8 @@ function dayPrep(next, anim) {
 }
 function deskPick(next, d, anim) { // Rückmeldung im selben Bild wie der Klick: erst messen, dann schreiben
   if (!SW.sheet) { SW.sheet = cssVar('--sheet'); SW.ease = cssVar('--ease'); }
-  const src = SW.timer && SW.target ? SW.target : S.cur, seq = anim && next && src ? dnSeq(src.date, next.date) : null; // mehrere Tage: Zahl rollt durch alle dazwischen, der Ring gleitet im selben Takt
+  // mehrere Tage: Zahl rollt durch alle dazwischen, der Ring gleitet im selben Takt
+  const src = SW.timer && SW.target ? SW.target : S.cur, seq = anim && next && src ? dnSeq(src.date, next.date) : null;
   SW.rd = seq ? dnDur(seq) : SWD; SW.re = seq ? DN_EZ : SW.sheet;
   const w = [rowPrep(next, anim), dayPrep(next, anim), anim && next ? dnPrep(partsOf(next).dn, d, seq, next.date) : null];
   return () => w.forEach((f) => f && f());
@@ -454,8 +486,10 @@ function deskFade(open, id, next) {
   // messen …
   const pick = deskPick(next, dirOf(from, next), true), want = next ? partsOf(next) : null, P = swParts(), plan = [];
   P.t.forEach(([k, x]) => plan.push([x, !(want && x.textContent === want[k]), opa(x)]));
-  P.lines.forEach((ln, i) => plan.push([ln, !(i === 0 && want && want.first && ln !== $('eBody') && ln.textContent === want.first), opa(ln)])); // gleiche Anrede bleibt stehen
-  if (!P.imp.hidden) plan.push([P.imp, true, +getComputedStyle(P.imp).opacity]); // Impuls kann nach dem Losschreiben gedämpft stehen (.wr)
+  // gleiche Anrede bleibt stehen
+  P.lines.forEach((ln, i) => plan.push([ln, !(i === 0 && want && want.first && ln !== $('eBody') && ln.textContent === want.first), opa(ln)]));
+  // Impuls kann nach dem Losschreiben gedämpft stehen (.wr)
+  if (!P.imp.hidden) plan.push([P.imp, true, +getComputedStyle(P.imp).opacity]);
   if (P.ph.childElementCount) plan.push([P.ph, true, opa(P.ph)]);
   // … dann schreiben: Fläche, Ring, Zählwerk im selben Bild wie der Klick, Text blendet aus
   pick(); SW.target = next; SW.t0 = performance.now(); SW.open = open;
@@ -470,7 +504,8 @@ function switchEntry(dir) { // mit kurzer Ausblende, dann blendet der neue Eintr
   if (isDesktop()) { // Mac: dieselbe Überblendung wie beim Klick auf eine Karte
     const c = S.cur, base = SW.timer && SW.target && SW.target.id ? SW.target : c; S.cur = base; const n = adjacentOf(dir); S.cur = c; // schnell hintereinander: vom Ziel aus weiter, nicht vom noch offenen Eintrag
     if (!n) return false;
-    if (el.style.transform || el.style.opacity) { el.style.transition = 'transform .28s var(--sheet), opacity .28s var(--sheet)'; el.style.transform = ''; el.style.opacity = ''; clearTimeout(switchEntry.t); switchEntry.t = setTimeout(() => { el.style.transition = ''; }, 340); } // Trackpad: das mitgezogene Blatt gleitet zurück, der Text wechselt an Ort und Stelle
+    // Trackpad: das mitgezogene Blatt gleitet zurück, der Text wechselt an Ort und Stelle
+    if (el.style.transform || el.style.opacity) { el.style.transition = 'transform .28s var(--sheet), opacity .28s var(--sheet)'; el.style.transform = ''; el.style.opacity = ''; clearTimeout(switchEntry.t); switchEntry.t = setTimeout(() => { el.style.transition = ''; }, 340); }
     deskFade(() => { saveCur(true); openEntry(n, dir < 0 ? -1 : 1); }, n.id || 'sw' + Date.now(), n); return true;
   }
   el.style.transition = 'transform .16s cubic-bezier(0.4, 0, 1, 1), opacity .16s linear';

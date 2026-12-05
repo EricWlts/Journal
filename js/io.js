@@ -60,7 +60,8 @@ function convertDayOne(entry) {
   while (lines.length && !lines[0].trim()) lines.shift();
   let title = '';
   if (lines.length && /^#{1,6}\s+/.test(lines[0])) { title = lines.shift().replace(/^#{1,6}\s+/, '').trim(); }
-  else if (lines.length > 1 && lines[0].trim().length <= 100) { title = lines.shift().replace(/[*_]{1,2}/g, '').trim(); } // Day One nutzt die erste Zeile als Titel
+  // Day One nutzt die erste Zeile als Titel
+  else if (lines.length > 1 && lines[0].trim().length <= 100) { title = lines.shift().replace(/[*_]{1,2}/g, '').trim(); }
   let body = lines.join('\n').replace(/\n{3,}/g, '\n\n').replace(/^\s+|\s+$/g, '');
   body = body.replace(/^#{1,6}\s+/gm, '').replace(/\*\*(.+?)\*\*/g, '$1').replace(/__(.+?)__/g, '$1');
   const lp = localParts(entry.creationDate, entry.timeZone);

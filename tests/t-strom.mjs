@@ -3,7 +3,8 @@
 export default (test, h) => {
   const { ok, seed } = h;
   const many = () => Array.from({ length: 24 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - i * 2); return { id: 's' + i, date: d.toLocaleDateString('sv-SE'), title: 'Tag ' + i, text: 'Text ' + i + ' lang genug für eine Karte am Deich.' }; });
-  // in der Seite: Animationen anhalten, bei Anteil k vergleichen: Wert mit Animation vs. Wert der CSS-Formel (Effekt kurz abgehängt, update() schreibt --p/--pt für dieselbe Stelle)
+  // in der Seite: Animationen anhalten, bei Anteil k vergleichen: Wert mit Animation vs. Wert der CSS-Formel
+  // (Effekt kurz abgehängt, update() schreibt --p/--pt für dieselbe Stelle)
   const compare = (page) => page.evaluate(async () => {
     const as = document.getAnimations().filter((a) => a.playState === 'running' && a.effect && a.effect.getComputedTiming().duration > 300);
     if (!as.length) return { err: 'keine laufende Animation' };
@@ -20,7 +21,8 @@ export default (test, h) => {
       const fx = as.map((a) => { const e = a.effect; a.effect = null; return e; });
       const B = read();
       as.forEach((a, i) => { a.effect = fx[i]; a.currentTime = k * dur; });
-      A.forEach(([ta, oa], i) => { const [tb, ob] = B[i]; const ma = num(ta), mb = num(tb), tr = (j) => ma.length === 6 ? j >= 4 : j >= 12 && j <= 14; // Verschiebung in px (Toleranz 0,6), Maßstab/Deckkraft (0,01)
+      // Verschiebung in px (Toleranz 0,6), Maßstab/Deckkraft (0,01)
+      A.forEach(([ta, oa], i) => { const [tb, ob] = B[i]; const ma = num(ta), mb = num(tb), tr = (j) => ma.length === 6 ? j >= 4 : j >= 12 && j <= 14;
         const d = Math.max(Math.abs(oa - ob) / 0.01, ...ma.map((x, j) => Math.abs(x - (mb.length === ma.length ? mb[j] : NaN)) / (tr(j) ? 0.6 : 0.01)));
         if (!(d <= worst)) { worst = isNaN(d) ? 99 : d; where = 'k=' + k + ' #' + i + ' ' + ta + '/' + oa + ' vs ' + tb + '/' + ob; } });
     }

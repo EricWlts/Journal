@@ -4,11 +4,14 @@
 const photoURLs = new Map();
 async function renderEntry(dir) {
   const e = S.cur; const c = new Date(e.created), d = e.date ? parseKey(e.date) : c; // Tag nach `date` (4-Uhr-Grenze), Uhrzeit echt
-  if (!isDesktop() && typeof sqKill === 'function') sqKill(); // eine laufende Öffnen-Folge (bewegung-4) gehört zum vorigen Inhalt
+  // eine laufende Öffnen-Folge (bewegung-4) gehört zum vorigen Inhalt
+  if (!isDesktop() && typeof sqKill === 'function') sqKill();
   $('eWd').textContent = WDLONG[d.getDay()];
   $('eDt').textContent = d.getDate() + '. ' + MONTHS[d.getMonth()] + ' ' + d.getFullYear();
-  $('eBody').setAttribute('aria-label', 'Eintrag vom ' + d.getDate() + '. ' + MONTHS[d.getMonth()]); // zugang-12: VoiceOver nennt das Blatt beim Namen
-  if (isDesktop()) { dnSet(String(d.getDate())); dtmSet(MONTHS[d.getMonth()], String(d.getFullYear()), pad(c.getHours()) + ':' + pad(c.getMinutes())); } // Mac: Randspalte – Tageszahl in Fächern (Zählwerk), Monat/Jahr/Uhrzeit einzeln (bewusst zwei Zeilen)
+  // zugang-12: VoiceOver nennt das Blatt beim Namen
+  $('eBody').setAttribute('aria-label', 'Eintrag vom ' + d.getDate() + '. ' + MONTHS[d.getMonth()]);
+  // Mac: Randspalte – Tageszahl in Fächern (Zählwerk), Monat/Jahr/Uhrzeit einzeln (bewusst zwei Zeilen)
+  if (isDesktop()) { dnSet(String(d.getDate())); dtmSet(MONTHS[d.getMonth()], String(d.getFullYear()), pad(c.getHours()) + ':' + pad(c.getMinutes())); }
   else { const n = $('eDn'); n.textContent = d.getDate(); delete n.dataset.n; $('eDtm').textContent = MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ' · ' + pad(c.getHours()) + ':' + pad(c.getMinutes()); }
   syncTrash(); saveMark(null);
   setBody(fullOf(e));
@@ -21,7 +24,8 @@ async function renderEntry(dir) {
     const img = new Image(); img.src = url; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async'; ph.appendChild(img);
   }
   const inner = $('entryInner'); inner.classList.remove('in-l', 'in-r'); void inner.offsetWidth;
-  if (dir && !isDesktop()) inner.classList.add(dir < 0 ? 'in-l' : 'in-r'); // Mac: nichts bewegt sich beim Wechseln (bewegung-3)
+  // Mac: nichts bewegt sich beim Wechseln (bewegung-3)
+  if (dir && !isDesktop()) inner.classList.add(dir < 0 ? 'in-l' : 'in-r');
   $('entry').scrollTop = 0; if (S.holdTop) S.holdTop(); // bleibt oben, auch wenn der Browser gleich zur Schreibmarke scrollen will
   if (isDesktop()) { const d0 = parseKey(e.date);
     updateSideSel(); markCurrentRow(); scrollListTo(e.id, !dir);
@@ -32,15 +36,18 @@ async function renderEntry(dir) {
 const fullOf = (e) => (e.title || '') && (e.text || '') ? e.title + '\n' + e.text : (e.title || e.text || '');
 function setBody(full) { // jede Zeile ein eigener Absatz (div) – so bekommen Absätze ihren Abstand
   const b = $('eBody'); b.textContent = '';
-  if (!full) { b.innerHTML = '<div><br></div>'; markMt(b); return; } // leeres Blatt: die erste Zeile gibt es trotzdem (Schreibmarke darin)
+  // leeres Blatt: die erste Zeile gibt es trotzdem (Schreibmarke darin)
+  if (!full) { b.innerHTML = '<div><br></div>'; markMt(b); return; }
   for (const ln of full.split('\n')) { const d = document.createElement('div');
     if (!ln) { d.appendChild(document.createElement('br')); d.className = 'bl'; }
-    else if (ln.includes('\u2028')) { const ps = ln.split('\u2028'); ps.forEach((t, i) => { if (i) d.appendChild(document.createElement('br')); if (t) d.appendChild(document.createTextNode(t)); }); if (!ps[ps.length - 1]) d.appendChild(document.createElement('br')); } // Umschalt+Enter: Zeilenumbruch im Absatz (U+2028); am Ende braucht die leere Zeile ein zweites <br>
+    // Umschalt+Enter: Zeilenumbruch im Absatz (U+2028); am Ende braucht die leere Zeile ein zweites <br>
+    else if (ln.includes('\u2028')) { const ps = ln.split('\u2028'); ps.forEach((t, i) => { if (i) d.appendChild(document.createElement('br')); if (t) d.appendChild(document.createTextNode(t)); }); if (!ps[ps.length - 1]) d.appendChild(document.createElement('br')); }
     else d.textContent = ln;
     b.appendChild(d); }
   markMt(b);
 }
-function markMt(b) { b.classList.toggle('mt', !b.textContent.replace(/[\u200b\s]/g, '') && !b.querySelector('img')); } // leer = Platzhalter/Vorschlag zeigen
+// leer = Platzhalter/Vorschlag zeigen
+function markMt(b) { b.classList.toggle('mt', !b.textContent.replace(/[\u200b\s]/g, '') && !b.querySelector('img')); }
 function bodyText(b) { // Text aus dem Feld lesen – unabhängig davon, wie der Browser Zeilen anlegt (div, br oder \n)
   const lines = []; let cur = null;
   const flush = () => { if (cur !== null) { lines.push(cur); cur = null; } };
@@ -49,10 +56,12 @@ function bodyText(b) { // Text aus dem Feld lesen – unabhängig davon, wie der
   const walk = (n, inBlock) => { for (const c of n.childNodes) {
     if (c.nodeType === 3) cur = (cur || '') + c.data;
     else if (c.nodeName === 'BR') {
-      if (inBlock) { if (lastIn(c)) { if (cur === null) cur = ''; } else cur = (cur || '') + '\u2028'; } // im Absatz: <br> = Umschalt+Enter (weicher Umbruch); das letzte <br> hält nur die Zeile offen
+      // im Absatz: <br> = Umschalt+Enter (weicher Umbruch); das letzte <br> hält nur die Zeile offen
+      if (inBlock) { if (lastIn(c)) { if (cur === null) cur = ''; } else cur = (cur || '') + '\u2028'; }
       else { if (cur === null) cur = ''; flush(); }
     }
-    else if (c.nodeType === 1) { if (/^(DIV|P|LI|H\d|BLOCKQUOTE|PRE|SECTION)$/.test(c.nodeName)) { flush(); walk(c, true); if (cur !== null) cur = cur.replace(/\n$/, '').replace(/\n/g, '\u2028'); flush(); } else walk(c, inBlock); } // Chrome legt Umschalt+Enter als „\n“ im Text an (am Absatzende plus ein Platzhalter-„\n“)
+    // Chrome legt Umschalt+Enter als „\n“ im Text an (am Absatzende plus ein Platzhalter-„\n“)
+    else if (c.nodeType === 1) { if (/^(DIV|P|LI|H\d|BLOCKQUOTE|PRE|SECTION)$/.test(c.nodeName)) { flush(); walk(c, true); if (cur !== null) cur = cur.replace(/\n$/, '').replace(/\n/g, '\u2028'); flush(); } else walk(c, inBlock); }
   } };
   walk(b, false); flush();
   return lines.join('\n').replace(/\u00a0/g, ' ').replace(/\u200b/g, '');
@@ -63,7 +72,9 @@ function tidyBody(b) { // erste Zeile in einen eigenen Absatz holen, sobald die 
     const d = document.createElement('div'); b.insertBefore(d, f);
     while (d.nextSibling && !(d.nextSibling.nodeType === 1 && /^(DIV|P)$/.test(d.nextSibling.nodeName))) { const n = d.nextSibling; d.appendChild(n); if (n.nodeName === 'BR') break; }
   }
-  for (const c of b.children) if (c.classList.contains('bl') && c.textContent.replace(/[​\s]/g, '')) c.classList.remove('bl'); // schreiben-6: `.bl` nur aus setBody (alte Leerzeilen), beim Tippen nie neu setzen – sonst rutscht ein neuer Absatz mit dem ersten Buchstaben nach
+  // schreiben-6: `.bl` nur aus setBody (alte Leerzeilen), beim Tippen nie neu setzen – sonst rutscht ein neuer
+  // Absatz mit dem ersten Buchstaben nach
+  for (const c of b.children) if (c.classList.contains('bl') && c.textContent.replace(/[​\s]/g, '')) c.classList.remove('bl');
 }
 
 /* ---------- Beim Schreiben: Tagesimpuls, Begrüßung ---------- */
@@ -104,5 +115,6 @@ function impNext() { // anderer Impuls: Wörter treten zurück, die neuen bauen 
   }, 200);
 }
 /* Haptik iPhone (iOS 18+, Regel 4): ein versteckter Schalter <input switch> gibt beim Umschalten ein leises Tippen. Scheitert leise. */
-function haptic() { try { if (isDesktop() || !matchMedia('(pointer:coarse)').matches) return; const l = $('hapL'); if (!l) return; const prev = document.activeElement; l.click(); const i = l.querySelector('input'); i.blur(); if (prev && prev !== document.body && prev !== i && prev.focus) prev.focus({ preventScroll: true }); } catch (e) {} } // Fokus nie behalten
+// Fokus nie behalten
+function haptic() { try { if (isDesktop() || !matchMedia('(pointer:coarse)').matches) return; const l = $('hapL'); if (!l) return; const prev = document.activeElement; l.click(); const i = l.querySelector('input'); i.blur(); if (prev && prev !== document.body && prev !== i && prev.focus) prev.focus({ preventScroll: true }); } catch (e) {} }
 $('hapL').addEventListener('click', (e) => e.stopPropagation());

@@ -49,7 +49,8 @@ test('löschen', async ({ page, device }) => {
   await newEntryViaUI(page, device); await typeEntry(page);
   const [e] = await waitSaved(page);
   const tap = (l) => (device === 'iPhone' ? l.tap() : l.click());
-  if (device === 'iPhone' && await page.locator('#doneBtn').isVisible()) { await tap(page.locator('#doneBtn')); await page.waitForTimeout(400); } // Tastatur zu, Mülleimer erscheint
+  // Tastatur zu, Mülleimer erscheint
+  if (device === 'iPhone' && await page.locator('#doneBtn').isVisible()) { await tap(page.locator('#doneBtn')); await page.waitForTimeout(400); }
   await tap(page.locator('#trashBtn'));
   const del = page.locator('#confirm [data-act=confirmdel]'); await del.waitFor({ state: 'visible' });
   await page.waitForTimeout(500); // Dialog-Einblendung
@@ -72,7 +73,8 @@ test('Suche', async ({ page, device }) => {
 test('Monat wechseln', async ({ page, device }) => {
   const title = () => page.evaluate(() => document.getElementById('homeTitle').textContent.replace(/\s+/g, ' ').trim());
   if (device === 'Mac') { await page.locator('#scMonth').click(); await page.waitForFunction(() => S.side.mode === 'month', null, { timeout: 3000 }); await page.waitForTimeout(1500); }
-  if (device === 'iPhone') { await page.evaluate(() => S.monthToggle()); await page.waitForFunction(() => S.mOpen && S.hp === 0, null, { timeout: 3000 }); } // iPhone startet als Woche: erst den Monat ausfahren, dann monatsweise wechseln
+  // iPhone startet als Woche: erst den Monat ausfahren, dann monatsweise wechseln
+  if (device === 'iPhone') { await page.evaluate(() => S.monthToggle()); await page.waitForFunction(() => S.mOpen && S.hp === 0, null, { timeout: 3000 }); }
   const t0 = await title();
   if (device === 'iPhone') await page.evaluate(() => weekMove(-1)); else await page.locator('[data-act=sideshift][data-dir="-1"]').click();
   await page.waitForFunction((t) => document.getElementById('homeTitle').textContent.replace(/\s+/g, ' ').trim() !== t, t0, { timeout: 4000 });
@@ -97,7 +99,8 @@ test('Abgleich', async ({ page, device, mock }) => {
   await newEntryViaUI(page, device); await typeEntry(page);
   const [e] = await waitSaved(page);
   const t = Date.now(); let f;
-  while (Date.now() - t < 9000) { f = mock.files().get('entries/' + e.id + '.json'); if (f) { const r = JSON.parse(f); if (r.title === 'Titelzeile' && r.text === 'Zweite Zeile Text') break; } await page.waitForTimeout(200); } // erst ein Zwischenstand kann schon oben sein – gewartet wird auf den fertigen
+  // erst ein Zwischenstand kann schon oben sein – gewartet wird auf den fertigen
+  while (Date.now() - t < 9000) { f = mock.files().get('entries/' + e.id + '.json'); if (f) { const r = JSON.parse(f); if (r.title === 'Titelzeile' && r.text === 'Zweite Zeile Text') break; } await page.waitForTimeout(200); }
   ok(f, 'Eintrag nicht im Mock');
   const r = JSON.parse(f); ok(r.title === 'Titelzeile' && r.text === 'Zweite Zeile Text', 'Inhalt im Mock abweichend');
   mock.put('entries/efremd1.json', JSON.stringify({ id: 'efremd1', date: '2026-11-01', created: '2026-11-01T09:00:00.000Z', modified: '2026-11-01T09:00:00.000Z', title: 'Fremd', text: 'vom anderen Gerät', photos: [], source: 'app' }));
@@ -122,7 +125,8 @@ for (const t of tests) {
     total++; const s = Date.now(); let err;
     const needsCdp = t.opts.cdp === true || (Array.isArray(t.opts.cdp) && t.opts.cdp.includes(device));
     if (needsCdp && !H.hasCDP) { skipped++; console.log(`- ${device} · ${t.name} übersprungen (CDP)`); continue; }
-    const env = await open(device, srv.url, { sync: t.name === 'Abgleich' || !!t.opts.sync, motion: !!t.opts.motion, light: t.opts.light }); // light: 'tag' | 'nacht' für Tests, die feste Farben prüfen (sonst gilt Automatisch = echte Uhrzeit)
+    // light: 'tag' | 'nacht' für Tests, die feste Farben prüfen (sonst gilt Automatisch = echte Uhrzeit)
+    const env = await open(device, srv.url, { sync: t.name === 'Abgleich' || !!t.opts.sync, motion: !!t.opts.motion, light: t.opts.light });
     try { await t.fn({ ...env, device }); } catch (e) { err = e.message.split('\n')[0]; }
     await env.ctx.close();
     const ms = Date.now() - s;

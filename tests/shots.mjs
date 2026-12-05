@@ -1,4 +1,5 @@
-// Bildvergleich: sechs Kernansichten × hell/Nacht = 12 Bilder, dazu Startseite Mac/iPhone mit Automatik um 16:00, 17:30, 20:30 (licht-9) = 18 Bilder.
+// Bildvergleich: sechs Kernansichten × hell/Nacht = 12 Bilder, dazu Startseite Mac/iPhone mit Automatik um 16:00,
+// 17:30, 20:30 (licht-9) = 18 Bilder.
 // node tests/shots.mjs            vergleicht mit tests/shots/<name>.png (webkit: tests/shots/webkit/)
 // node tests/shots.mjs --update   schreibt die Referenzen neu
 // Exit 0 = alle gleich, 1 = Abweichung/fehlende Referenz.
@@ -60,7 +61,8 @@ async function diff(a, b) { // PNG-Vergleich im Browser (Canvas), ohne Zusatzpak
 const srv = await startServer(); await launch();
 const cmpCtx = await (await import('./helpers.mjs')).newPlainContext(); const cmpPage = await cmpCtx.newPage(); await cmpPage.goto('about:blank');
 let ok = 0, total = 0;
-// licht-9: zusätzlich Startseite Mac und iPhone mit Automatik am 4. Dezember in Leer – 16:00 (Fläche halb dunkel), 17:30 (Fläche dunkel, Blatt Papier), 20:30 (Nacht)
+// licht-9: zusätzlich Startseite Mac und iPhone mit Automatik am 4. Dezember in Leer – 16:00 (Fläche halb dunkel),
+// 17:30 (Fläche dunkel, Blatt Papier), 20:30 (Nacht)
 const RUNS = [];
 for (const theme of ['tag', 'nacht']) for (const v of VIEWS) RUNS.push({ v, theme, name: `${v.n}-${theme}`, fixed: FIXED });
 const HOME = [{ n: 'startseite', dev: 'iPhone', go: async () => {} }, { n: 'mac-start', dev: 'Mac', go: async () => {} }];

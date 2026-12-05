@@ -176,7 +176,8 @@ export default (test, h) => {
 
   test('Zugang: jeder Tab-Halt zeigt einen Rahmen, Mausklick nicht', async ({ page, device }) => {
     await start(page);
-    // dokumentierter Ersatz für outline:none (styles.css): Schreibmarke, Linie unter dem Feld, Fläche im Menü, Rahmen um Monate | Übersicht, Rahmen ums Label
+    // dokumentierter Ersatz für outline:none (styles.css): Schreibmarke, Linie unter dem Feld, Fläche im Menü,
+    // Rahmen um Monate | Übersicht, Rahmen ums Label
     const RING = () => {
       const a = document.activeElement; if (!a || a === document.body) return 'body';
       const cs = getComputedStyle(a);

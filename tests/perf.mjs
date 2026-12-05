@@ -1,9 +1,13 @@
 // Messung „Messen statt schätzen“: node tests/perf.mjs [Filter] [--stack] [--rate=6] [--comp]
-// Playwright headless Chrome, CPU 4× gedrosselt (--rate=6 stellt Stromsparmodus nach), Bewegung an (reducedMotion aus), 45 Einträge über 3 Monate, je Ablauf 3 Wiederholungen.
-// Je Richtung (hin / zurück) ein Messfenster = Dauer der Bewegung + 100 ms. Ausgabe: Markdown-Tabelle (stdout) und tests/PERF.md (Abschnitt „Aktuell“ wird ersetzt;
+// Playwright headless Chrome, CPU 4× gedrosselt (--rate=6 stellt Stromsparmodus nach), Bewegung an (reducedMotion
+// aus), 45 Einträge über 3 Monate, je Ablauf 3 Wiederholungen.
+// Je Richtung (hin / zurück) ein Messfenster = Dauer der Bewegung + 100 ms. Ausgabe: Markdown-Tabelle (stdout) und
+// tests/PERF.md (Abschnitt „Aktuell“ wird ersetzt;
 // mit --save=vorher bzw. --save=nachher wird der gleichnamige Abschnitt geschrieben).
 //  · Layouts nach 1. Bild: Trace-Ereignisse „Layout“ (L) und „UpdateLayoutTree“ (S, Stil) NACH dem Ende des ersten Commit nach dem Auslöser
-//  · längstes Bild: größter rAF-Abstand nach dem ersten Bild; Bilder > 16,7 ms: Anzahl rAF-Abstände > 17,5 ms; Main-Aufgaben: RunTask (Hauptfaden: Skript+Stil+Layout+Paint-Aufzeichnung+Commit; ohne Raster/Compositor) > 16 ms, Anzahl und längste, nach dem 1. Bild
+// · längstes Bild: größter rAF-Abstand nach dem ersten Bild; Bilder > 16,7 ms: Anzahl rAF-Abstände > 17,5 ms;
+// Main-Aufgaben: RunTask (Hauptfaden: Skript+Stil+Layout+Paint-Aufzeichnung+Commit; ohne Raster/Compositor) > 16
+// ms, Anzahl und längste, nach dem 1. Bild
 //  · 1. Bild: Auslöser bis Ende des ersten Commit (gesamt) / davon Handler (synchron) / Stil / Layout
 //  · Wert = schlechtester von 3 Wiederholungen. --stack schreibt zu jedem späten Layout den Auslöser (JS-Stapel) aus dem Trace.
 import fs from 'node:fs';
@@ -11,7 +15,9 @@ import { startServer } from './server.mjs';
 import { launch, shutdown, open, seed } from './helpers.mjs';
 
 const args = process.argv.slice(2), FILTER = args.find((a) => !a.startsWith('--')) || '', STACK = args.includes('--stack');
-const COMP = args.includes('--comp'); // zusätzlich Kompositor-Bilder (DrawFrame) während der Bewegung: zeigt, ob die Bewegung selbst flüssig bleibt, auch wenn der Hauptfaden hängt
+// zusätzlich Kompositor-Bilder (DrawFrame) während der Bewegung: zeigt, ob die Bewegung selbst flüssig bleibt,
+// auch wenn der Hauptfaden hängt
+const COMP = args.includes('--comp');
 const SAVE = (args.find((a) => a.startsWith('--save=')) || '').slice(7), REPS = 3, RATE = +((args.find((a) => a.startsWith('--rate=')) || '').slice(7) || 4), OUT = new URL('./PERF.md', import.meta.url).pathname;
 
 import { entries, SC } from './ablaeufe.mjs';
@@ -24,7 +30,8 @@ for (const sc of SC) {
   if (FILTER && !(sc.n + ' ' + sc.dev).toLowerCase().includes(FILTER.toLowerCase())) continue;
   const env = await open(sc.dev, srv.url, { motion: true }); const { page, ctx } = env;
   await seed(page, entries(await page.evaluate(() => keyOf(today())))); await page.waitForTimeout(3000);
-  if (process.env.INJECT) await page.addStyleTag({ content: process.env.INJECT }); // Experiment: CSS zusätzlich einspielen
+  // Experiment: CSS zusätzlich einspielen
+  if (process.env.INJECT) await page.addStyleTag({ content: process.env.INJECT });
   if (sc.setup) { await page.evaluate(`(async()=>{${sc.setup}})()`); await page.waitForTimeout(2500); }
   const cdp = await ctx.newCDPSession(page); await cdp.send('Emulation.setCPUThrottlingRate', { rate: RATE });
   await page.evaluate(() => { window.__f = []; window.__on = false; let last = 0; const tick = (t) => { if (window.__on && last) window.__f.push([t, t - last]); last = t; requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
@@ -38,7 +45,8 @@ for (const sc of SC) {
     const frames = {};
     for (const [key, [code, ms, name]] of [['a', sc.a], ['b', sc.b]]) {
       const tag = key + rep;
-      if (sc.pre) { await page.evaluate(sc.pre[0]); await page.waitForTimeout(sc.pre[1]); } // z. B. Zeiger über dem Knopf (Mac) bzw. Finger auf dem Knopf vor dem Loslassen (iPhone)
+      // z. B. Zeiger über dem Knopf (Mac) bzw. Finger auf dem Knopf vor dem Loslassen (iPhone)
+      if (sc.pre) { await page.evaluate(sc.pre[0]); await page.waitForTimeout(sc.pre[1]); }
       const [p0, hand] = await page.evaluate(({ code, tag }) => { window.__f = []; window.__on = true; performance.mark(tag + '-start'); const p0 = performance.now();
         new Function(code)(); return [p0, performance.now() - p0]; }, { code, tag });
       await page.waitForTimeout(ms + 100);

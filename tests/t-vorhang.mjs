@@ -1,4 +1,5 @@
-// bewegung-2 · Monat ausfahren als Vorhang (iPhone): der Monat ist ein Block, bei p = 1 lugt nichts hervor, in Bewegung sind alle Zeilen voll da (.out .28),
+// bewegung-2 · Monat ausfahren als Vorhang (iPhone): der Monat ist ein Block, bei p = 1 lugt nichts hervor, in
+// Bewegung sind alle Zeilen voll da (.out .28),
 // geschlossen steht die gewählte Woche exakt auf der Wochenzeile – für sr = 0, sr = 2 und die letzte Zeile eines Monats mit 6 Zeilen.
 export default (test, h) => {
   const { ok } = h;

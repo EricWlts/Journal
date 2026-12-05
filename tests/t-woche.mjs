@@ -1,4 +1,5 @@
-// iPhone-Startseite „Woche zuerst“: Start eingeklappt, Titel-Tipp fährt den Monat aus/ein (unterbrechbar), Scrollen klappt nur ein, Kalendersymbol öffnet das Jahr
+// iPhone-Startseite „Woche zuerst“: Start eingeklappt, Titel-Tipp fährt den Monat aus/ein (unterbrechbar),
+// Scrollen klappt nur ein, Kalendersymbol öffnet das Jahr
 export default (test, h) => {
   const { ok, seed } = h;
   const many = () => Array.from({ length: 24 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - i); return { id: 'w' + i, date: d.toLocaleDateString('sv-SE'), title: 'Tag ' + i, text: 'Text ' + i + ' lang genug für eine Karte am Deich.' }; });
@@ -32,8 +33,11 @@ export default (test, h) => {
     await page.waitForTimeout(500);
     await page.evaluate(() => { window.__t = []; (function f(ts) { const r = document.querySelector('#home > .herorest'); /* bewegung-2: die Tage gleiten als Block (liegt heute in der ersten Zeile, bewegen sie sich kaum) – gemessen wird die untere Kante des Vorhangs (Zählzeile), sie hat den weitesten Weg */ window.__t.push(r && ts ? [ts, r.getBoundingClientRect().top] : null); /* Bildzeit des rAF (= Uhr der Animationen), nicht performance.now(): nach einer langen Aufgabe im Tipp lief der Rückruf sonst mit altem Bild und neuer Uhr – ein Schein-Sprung, auch auf v130 */ window.__r = requestAnimationFrame(f); })(); });
     await tapTitle(page); await page.waitForTimeout(200); await tapTitle(page); await page.waitForTimeout(900);
-    const t = await page.evaluate(() => window.__t.filter((x) => x != null)); let mx = 0, moved = 0; // nur Bildpaare mit normalem Takt (12–24 ms; bei kürzeren Abständen rundet der Zeitstempel die Geschwindigkeit hoch) zählen, ein verlorenes Bild ist kein Sprung
-    for (let i = 1; i < t.length; i++) { moved = Math.max(moved, Math.abs(t[i][1] - t[0][1])); const dt = t[i][0] - t[i - 1][0]; if (dt <= 24 && dt >= 12) mx = Math.max(mx, Math.abs(t[i][1] - t[i - 1][1]) / dt); } // Geschwindigkeit in px/ms (die Kurve ist am steilsten ≈ 2 px/ms); ein echter Sprung wäre ein Mehrfaches
+    // nur Bildpaare mit normalem Takt (12–24 ms; bei kürzeren Abständen rundet der Zeitstempel die Geschwindigkeit
+    // hoch) zählen, ein verlorenes Bild ist kein Sprung
+    const t = await page.evaluate(() => window.__t.filter((x) => x != null)); let mx = 0, moved = 0;
+    // Geschwindigkeit in px/ms (die Kurve ist am steilsten ≈ 2 px/ms); ein echter Sprung wäre ein Mehrfaches
+    for (let i = 1; i < t.length; i++) { moved = Math.max(moved, Math.abs(t[i][1] - t[0][1])); const dt = t[i][0] - t[i - 1][0]; if (dt <= 24 && dt >= 12) mx = Math.max(mx, Math.abs(t[i][1] - t[i - 1][1]) / dt); }
     ok(moved > 8, 'keine Bewegung: ' + moved); ok(mx < 3.2, 'Sprung ' + mx.toFixed(2) + ' px/ms');
     const s = await st(page); ok(!s.open && s.hp === 1, 'nicht zurück in der Woche: ' + JSON.stringify(s));
   }, ['iPhone'], null, M);
@@ -51,7 +55,8 @@ export default (test, h) => {
     await seed(page, many()); await page.waitForTimeout(400);
     await page.evaluate(() => { document.getElementById('home').scrollTop = 700; }); await page.waitForTimeout(300);
     const card = () => page.evaluate(() => { const r = [...document.querySelectorAll('#list .row')].find((x) => x.getBoundingClientRect().top > 330); return r ? r.dataset.id + '|' + Math.round(r.getBoundingClientRect().top) : null; });
-    const a = await card(); await page.evaluate(() => S.monthToggle()); await page.waitForTimeout(750); const b = await card(); // O: Titel-Tipp bei gescrollter Liste scrollt nach oben (eigener Test in t-kopf) – das Ausfahren weit unten bleibt als Code-Weg geprüft
+    // O: Titel-Tipp bei gescrollter Liste scrollt nach oben (eigener Test in t-kopf) – das Ausfahren weit unten bleibt als Code-Weg geprüft
+    const a = await card(); await page.evaluate(() => S.monthToggle()); await page.waitForTimeout(750); const b = await card();
     ok(a === b, 'Liste sprang: ' + a + ' → ' + b);
     let s = await st(page); ok(s.open && s.hp === 0, 'nicht offen: ' + JSON.stringify(s));
     await swipe(page, 200, 700, 300, 14); await page.waitForTimeout(900);
@@ -66,7 +71,8 @@ export default (test, h) => {
     ok(o.vis && o.below && o.t, 'An diesem Tag fehlt: ' + JSON.stringify(o));
     await page.locator('#home .calbtn').tap().catch(() => {}); await page.evaluate(() => { if (S.yr) document.getElementById('homeTitle').click(); }); await page.waitForTimeout(1500);
     s = await st(page); ok(!s.yr, 'Jahr nicht geschlossen');
-    ok(await page.evaluate(() => { const c = getComputedStyle(document.getElementById('otdY')); return c.display === 'none' || (c.visibility === 'hidden' && c.position === 'absolute'); }), 'An diesem Tag bleibt sichtbar'); // bewegung-5: außerhalb des Jahrs unsichtbar und ohne Platz (bleibt gebaut, damit es beim Öffnen einblenden kann)
+    // bewegung-5: außerhalb des Jahrs unsichtbar und ohne Platz (bleibt gebaut, damit es beim Öffnen einblenden kann)
+    ok(await page.evaluate(() => { const c = getComputedStyle(document.getElementById('otdY')); return c.display === 'none' || (c.visibility === 'hidden' && c.position === 'absolute'); }), 'An diesem Tag bleibt sichtbar');
   }, ['iPhone'], null, M);
   test('Woche zuerst: Suche klappt den offenen Monat ein (foldMonth), reduzierte Bewegung blendet nur ein', async ({ page, errors }) => {
     await page.waitForTimeout(400); await page.evaluate(() => S.monthToggle()); await page.waitForFunction(() => S.mOpen && S.hp === 0, null, { timeout: 3000 });
@@ -91,7 +97,8 @@ export default (test, h) => {
     ok(r.gap >= 3 && r.gap <= 6, 'Punkt sitzt nicht im Kreis (Abstand zur Ringinnenkante ' + r.gap + ' px, erwartet 3–6)');
     ok(r.nowO === 1 && /194, 122, 82/.test(r.nowRing) && /1\.5px/.test(r.nowRing), 'Heute ohne Kupferring: ' + r.nowRing + ' ' + r.nowO);
     ok(r.selO === 0, 'nicht gewählter Tag trägt Ring');
-    const fa = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--futa')) || 0.5); // licht-9: hebt sich beim Glühen im Kopf auf bis .7
+    // licht-9: hebt sich beim Glühen im Kopf auf bis .7
+    const fa = await page.evaluate(() => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--futa')) || 0.5);
     if (r.fut) { const a = +(r.fut.match(/[\d.]+/g)[3]); ok(/^rgba\(244, 239, 229, /.test(r.fut) && Math.abs(a - fa) < 0.02 && a >= .5 && a <= .7, 'Zukunft nicht Deckkraft .5 (bzw. --futa): ' + r.fut + ' / ' + fa); }
   }, ['iPhone', 'Mac']);
 

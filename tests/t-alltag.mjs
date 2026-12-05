@@ -1,4 +1,5 @@
-// G · Verlässlichkeit im Alltag: Abgleich-Zeichen, Speichern unsichtbar, Offline-Hinweis, 4-Uhr-Grenze, Rückgängig, Schreibmarke am Ende, Drücken gibt nach
+// G · Verlässlichkeit im Alltag: Abgleich-Zeichen, Speichern unsichtbar, Offline-Hinweis, 4-Uhr-Grenze,
+// Rückgängig, Schreibmarke am Ende, Drücken gibt nach
 export default (test, h) => {
   const { ok, newEntryViaUI, typeEntry, waitSaved, dbAll, seed, openNew } = h;
   const tap = (device, l) => (device === 'iPhone' ? l.tap() : l.click());
@@ -68,7 +69,8 @@ export default (test, h) => {
     ok(await page.evaluate(() => keyOf(today()) === '2026-11-28'), 'today() um 2:30 nicht der Vortag');
     await page.evaluate(() => { S.homeDirty = true; renderHome(); renderWeek(); if (isDesktop()) renderSide(); });
     ok(await page.evaluate(() => { const n = [...document.querySelectorAll('.is-now[data-key]')].map((x) => x.dataset.key); return n.length > 0 && n.every((k) => k === '2026-11-28'); }), 'Kalender-Heute nicht am 28.');
-    if (device === 'Mac') await page.evaluate(() => { openEntry(draftFor(keyOf(today()))); focusEnd(document.getElementById('eBody')); }); // das beim Start geöffnete Blatt trägt noch die echte Zeit
+    // das beim Start geöffnete Blatt trägt noch die echte Zeit
+    if (device === 'Mac') await page.evaluate(() => { openEntry(draftFor(keyOf(today()))); focusEnd(document.getElementById('eBody')); });
     else await openNew(page, device);
     await page.waitForTimeout(300);
     if (!(await page.evaluate(() => document.activeElement === document.getElementById('eBody')))) await page.locator('#eBody').tap();
@@ -155,8 +157,10 @@ export default (test, h) => {
       ok(Math.abs(s - want) < 0.005, sel + ': gedrückt ' + s + ' statt ' + want);
       ok(s2 === 1, sel + ': kehrt nicht zurück (' + s2 + ')');
     };
-    await probe('#list .row[data-id="epress1"]', device === 'iPhone' ? 0.96 : 0.98, null, device === 'iPhone' ? 380 : 300); // iPhone: gedrückt halten gibt bis .96 nach
-    if (device === 'iPhone') await probe('#home .mday .dot, #home .wday .dot', 0.92); // Mac: Tage geben bewusst nicht nach (Safari zeichnete sonst den Ring erst beim zweiten Klick)
+    // iPhone: gedrückt halten gibt bis .96 nach
+    await probe('#list .row[data-id="epress1"]', device === 'iPhone' ? 0.96 : 0.98, null, device === 'iPhone' ? 380 : 300);
+    // Mac: Tage geben bewusst nicht nach (Safari zeichnete sonst den Ring erst beim zweiten Klick)
+    if (device === 'iPhone') await probe('#home .mday .dot, #home .wday .dot', 0.92);
     await probe('#home .setbtn', 0.92);
     await probe(device === 'iPhone' ? '#home .searchbtn' : '#home .sctabs .tab', device === 'iPhone' ? 0.92 : 0.96);
   }, ['iPhone', 'Mac'], null, { cdp: ['iPhone'], core: false });

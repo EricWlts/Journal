@@ -1,13 +1,16 @@
 // E · Eröffnung – einmal am Tag beim ersten Öffnen (v128; Erics Wahl 01.12.2026 im Canvas „Journal – Eröffnung“: iPhone „5“, Mac „3j“)
 // Ablauf: warmes Licht steigt breit von unten, „Schön, dass du da bist.“ schreibt sich, darunter zieht der Strich (die Jahreslinie).
-// Dann löst sich der Gruß auf, der Kalender entsteht um den Strich (die echte Startseite, nur verschoben), fährt als Ganzes an seinen Platz,
+// Dann löst sich der Gruß auf, der Kalender entsteht um den Strich (die echte Startseite, nur verschoben), fährt
+// als Ganzes an seinen Platz,
 // die Karten klappen aus (Mac: das Blatt rechts öffnet sich wie eine Seite), der Grund wird über warmes Bernstein zu Papier.
-// Alles per Web Animations auf transform/opacity/filter → läuft auf dem Kompositor (Safari-Stromsparmodus, Chrome). Tippen/Klicken/Taste überspringt.
+// Alles per Web Animations auf transform/opacity/filter → läuft auf dem Kompositor (Safari-Stromsparmodus,
+// Chrome). Tippen/Klicken/Taste überspringt.
 'use strict';
 const Intro = (() => {
   const R = document.documentElement, st = document.getElementById('intro');
   if (!st || !R.classList.contains('intro-on')) return { on: false };
   const q = (s, p) => (p || st).querySelector(s);
+  // prettier-ignore
   const E = { ease: 'cubic-bezier(0.2, 0.7, 0.2, 1)', se: 'cubic-bezier(0.4, 0, 0.15, 1)', pen: 'cubic-bezier(0.65, 0, 0.35, 1)', wr: 'cubic-bezier(0.45, 0, 0.25, 1)',
     fold: 'cubic-bezier(0.3, 0.6, 0.15, 1)', flow: 'cubic-bezier(0.45, 0, 0.2, 1)', io: 'cubic-bezier(0.45, 0, 0.55, 1)', rise: 'cubic-bezier(0.3, 0.1, 0.25, 1)', cam: 'cubic-bezier(0.25, 0.5, 0.3, 1)' };
   const anims = [], timers = [], undo = []; let t0 = 0, fin = false, mac = false, T = 3.3, G = null;
@@ -32,7 +35,8 @@ const Intro = (() => {
     const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = getComputedStyle(R).getPropertyValue('--head').trim() || tc.content;
     const W = innerWidth, H = innerHeight, d = today();
     // Bühne nach der echten Jahreslinie ausrichten (Breite, Kupferanteil)
-    if (typeof updateYearLine === 'function') updateYearLine(); // Kupferanteil „bis heute“ steht sonst erst nach dem Start fest
+    // Kupferanteil „bis heute“ steht sonst erst nach dem Start fest
+    if (typeof updateYearLine === 'function') updateYearLine();
     const yl = document.querySelector(mac ? '#sidecal .yline' : '#yLineW .yline'), ry = rect(yl) || { left: 24, width: W - 48, top: 132 };
     const lw = mac ? Math.min(620, W - 160) : ry.width, lx = (W - lw) / 2;
     let ly;
@@ -89,7 +93,8 @@ const Intro = (() => {
 
   function phaseB() { try { phaseB_(); } catch (e) { if (typeof logErr === 'function') logErr(e); finish(true); } }
   function phaseB_() { // die echte Startseite: steht verschoben (Strich der Bühne = Jahreslinie), Inhalte blenden ein, dann fährt sie an ihren Platz
-    if (!ready()) { T += .1; later(phaseB, T - .4); return; } // App noch nicht so weit: Bühne hält einen Moment länger
+    // App noch nicht so weit: Bühne hält einen Moment länger
+    if (!ready()) { T += .1; later(phaseB, T - .4); return; }
     T = Math.max(T, (performance.now() - t0) / 1000 + .3);
     R.classList.add('intro-run');
     const root = getComputedStyle(R), mix = (fg, bg) => { // halbdurchsichtige Kartenfarbe deckend über Papier (im Dunkeln wären die Karten sonst grau)
@@ -115,7 +120,8 @@ const Intro = (() => {
     a(q('.i-line'), fadeOut, .3, HAND, 'linear');
     a(yl, fadeIn, .3, HAND, 'linear');
     // der ganze Bereich steht zuerst verschoben und fährt dann als Ganzes an seinen Platz
-    a(home, [{ translate: `${OX}px ${OY}px` }, { translate: '0px 0px' }], MV, T2, mac ? E.se : E.flow); // translate statt transform: am Mac ist #home transform:none !important
+    // translate statt transform: am Mac ist #home transform:none !important
+    a(home, [{ translate: `${OX}px ${OY}px` }, { translate: '0px 0px' }], MV, T2, mac ? E.se : E.flow);
     // Kalender-Inhalte blenden um den Strich ein
     const HDR = T + .5;
     if (mac) {
@@ -134,7 +140,8 @@ const Intro = (() => {
     } else {
       const parts = [document.querySelector('#home > .hero'), document.getElementById('stickyTitle'), document.getElementById('mwd'), document.getElementById('weekwrap'), document.querySelector('#home > .herorest')];
       parts.forEach((p, i) => a(p, i === 1 ? blurIn : fadeIn, i === 1 ? 1.0 : .7, HDR + (i === 1 ? -.1 : .1 + i * .05), E.ease));
-      later(() => R.classList.remove('intro-hg'), T2 + MV); // warmer Kopfverlauf erst, wenn der Kalender oben steht (keine Kante in der Mitte)
+      // warmer Kopfverlauf erst, wenn der Kalender oben steht (keine Kante in der Mitte)
+      later(() => R.classList.remove('intro-hg'), T2 + MV);
       a(list, fadeOut, 2.0, T2 + .55, E.io, '::after');
       a(list, fadeOut, 2.1, T2 + 1.5, E.io, '::before');
     }
@@ -172,7 +179,8 @@ const Intro = (() => {
     for (const u of undo.reverse()) { try { u(); } catch (e) {} }
     R.classList.remove('intro-run', 'intro-hair', 'intro-hg');
     void getComputedStyle(document.getElementById('app')).backgroundColor;
-    const done = () => { st.remove(); R.classList.remove('intro-on'); requestAnimationFrame(() => R.classList.remove('intro-end')); if (typeof setTheme === 'function') setTheme(); document.dispatchEvent(new Event('introdone')); }; // schreiben-6: danach steht die Schreibmarke im Blatt (start.js)
+    // schreiben-6: danach steht die Schreibmarke im Blatt (start.js)
+    const done = () => { st.remove(); R.classList.remove('intro-on'); requestAnimationFrame(() => R.classList.remove('intro-end')); if (typeof setTheme === 'function') setTheme(); document.dispatchEvent(new Event('introdone')); };
     if (quick) { const x = st.animate(fadeOut, { duration: 320, easing: E.ease, fill: 'forwards' }); x.onfinish = done; } else done();
   }
   function skip(ev) { if (ev && ev.type === 'keydown' && /^(Shift|Control|Alt|Meta)$/.test(ev.key)) return; finish(true); }

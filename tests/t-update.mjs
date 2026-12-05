@@ -51,7 +51,8 @@ export default (test, h) => {
       await page.evaluate(() => localStorage.setItem('journal.swtest', '1')); await page.reload(); await page.waitForFunction(() => typeof S !== 'undefined' && S.stack && DB.db);
       const s0 = await until(page, async () => { const r = await navigator.serviceWorker.getRegistration(); return r && r.active && navigator.serviceWorker.controller ? 1 : 0; });
       ok(s0, 'Fassung N: Service Worker nicht angemeldet');
-      await page.reload(); await page.waitForFunction(() => typeof S !== 'undefined' && S.stack && DB.db); // Seite gehört jetzt dem Service Worker
+      // Seite gehört jetzt dem Service Worker
+      await page.reload(); await page.waitForFunction(() => typeof S !== 'undefined' && S.stack && DB.db);
       let st = await swState(page);
       ok(st.ctl && st.caches.join() === 'journal-v' + n && st.css.endsWith('?v=' + n), 'Fassung N nicht eingerichtet: ' + JSON.stringify(st));
       // ungesicherter Entwurf: neues Blatt, tippen

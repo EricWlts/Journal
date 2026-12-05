@@ -78,7 +78,8 @@ export default (test, h) => {
   }, ['Mac'], null, { motion: true });
 
   test('Feinschliff: Tastatur-Fokusrahmen sichtbar (warm, nicht kupfer – Kupfer nur an drei Stellen), Maus ohne', async ({ page, device }) => {
-    await page.waitForTimeout(400); await page.evaluate(() => document.activeElement && document.activeElement.blur()); await page.mouse.click(4, 4); // schreiben-6: nach dem Start steht die Schreibmarke im Blatt – Tab-Reihenfolge wieder von oben
+    // schreiben-6: nach dem Start steht die Schreibmarke im Blatt – Tab-Reihenfolge wieder von oben
+    await page.waitForTimeout(400); await page.evaluate(() => document.activeElement && document.activeElement.blur()); await page.mouse.click(4, 4);
     await page.keyboard.press('Tab'); await page.waitForTimeout(100);
     const r = await page.evaluate(() => { const a = document.activeElement; const cs = getComputedStyle(a); return { tag: a.tagName + '#' + a.id + '.' + a.className, w: cs.outlineWidth, st: cs.outlineStyle, c: cs.outlineColor, o: cs.outlineOffset, fv: a.matches(':focus-visible') }; });
     ok(r.fv && r.st === 'solid' && /^1(\.5)?px$/.test(r.w) && r.o === '2px', 'Rahmen: ' + JSON.stringify(r));

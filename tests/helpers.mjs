@@ -1,5 +1,6 @@
 import fs from 'node:fs';
-const PW = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs')); // lokal/global installiert, sonst /opt
+// lokal/global installiert, sonst /opt
+const PW = await import('playwright').catch(() => import('/opt/npm-tools/node_modules/playwright/index.mjs'));
 const { chromium, webkit } = PW.chromium ? PW : PW.default;
 import { createMock } from './mock-github.mjs';
 
@@ -12,7 +13,8 @@ export const SYNC_CFG = '{"repo":"test/journal-daten","token":"test-dummy","bran
 let browser;
 // BROWSER=webkit -> WebKit (Playwright-Build, ohne executablePath); Standard: Chrome
 export const BROWSER = (process.env.BROWSER || 'chrome').toLowerCase();
-export const hasCDP = BROWSER !== 'webkit'; // CDP (Input.dispatchTouchEvent, Drosselung, Tracing) gibt es nur in Chromium
+// CDP (Input.dispatchTouchEvent, Drosselung, Tracing) gibt es nur in Chromium
+export const hasCDP = BROWSER !== 'webkit';
 export async function launch() {
   try {
     browser = BROWSER === 'webkit' ? await webkit.launch({ headless: true }) : await chromium.launch({ ...(fs.existsSync('/usr/bin/google-chrome') ? { executablePath: '/usr/bin/google-chrome' } : {}), headless: true, args: ['--no-sandbox'] });
@@ -25,7 +27,8 @@ export async function shutdown() { if (browser) await browser.close(); }
 
 // Frischer Kontext + Seite; opts: sync (bool) -> Abgleich mit Mock aktiv
 export async function open(device, url, opts = {}) {
-  const ctx = await browser.newContext({ ...DEVICES[device], ...(opts.dsf ? { deviceScaleFactor: opts.dsf } : {}), locale: 'de-DE', timezoneId: 'Europe/Berlin', reducedMotion: opts.motion ? 'no-preference' : 'reduce', serviceWorkers: opts.sw ? 'allow' : 'block' }); // opts.sw: Service Worker zulassen (nur t-version)
+  // opts.sw: Service Worker zulassen (nur t-version)
+  const ctx = await browser.newContext({ ...DEVICES[device], ...(opts.dsf ? { deviceScaleFactor: opts.dsf } : {}), locale: 'de-DE', timezoneId: 'Europe/Berlin', reducedMotion: opts.motion ? 'no-preference' : 'reduce', serviceWorkers: opts.sw ? 'allow' : 'block' });
   if (opts.fixedTime) await ctx.clock.setFixedTime(opts.fixedTime); // feste Uhr (Timer laufen weiter)
   if (opts.light) await ctx.addInitScript((l) => { try { localStorage.setItem('journal.light', l); } catch (e) {} }, opts.light);
   const mock = createMock(); const external = [];
