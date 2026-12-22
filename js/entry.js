@@ -32,13 +32,17 @@ async function renderEntry(dir, stay) {
     $('entry').scrollTop = 0;
     if (S.holdTop) S.holdTop(); // sofort oben – auch bevor Fotos geladen sind
   }
-  const ph = $('ePhotos');
+  if (!stay) renderAround(dir);
+  // Fotos zuletzt: sie brauchen Zeit (Datenbank, Abgleich). Ist inzwischen ein anderer Eintrag offen, gehören sie nicht mehr hierher
+  const ph = $('ePhotos'),
+    turn = (renderEntry.n = (renderEntry.n || 0) + 1);
   ph.innerHTML = '';
   for (const pid of e.photos || []) {
     let url = photoURLs.get(pid);
     if (!url) {
       let p = await DB.get('photos', pid);
       if (!p) p = await Sync.fetchPhoto(pid);
+      if (turn !== renderEntry.n) return;
       if (!p) continue;
       url = URL.createObjectURL(p.blob);
       photoURLs.set(pid, url);
@@ -50,7 +54,9 @@ async function renderEntry(dir, stay) {
     img.decoding = 'async';
     ph.appendChild(img);
   }
-  if (stay) return;
+}
+// Blatt nach oben, Kalender und Liste ziehen nach
+function renderAround(dir) {
   const inner = $('entryInner');
   inner.classList.remove('in-l', 'in-r');
   void inner.offsetWidth;
@@ -59,10 +65,10 @@ async function renderEntry(dir, stay) {
   $('entry').scrollTop = 0;
   if (S.holdTop) S.holdTop(); // bleibt oben, auch wenn der Browser gleich zur Schreibmarke scrollen will
   if (isDesktop()) {
-    const d0 = parseKey(e.date);
+    const d0 = parseKey(S.cur.date);
     updateSideSel();
     markCurrentRow();
-    scrollListTo(e.id, !dir);
+    scrollListTo(S.cur.id, !dir);
     if (S.side.mode === 'week' && weekOf(d0) !== S.side.w)
       flipTo({ w: weekOf(d0) }); // andere Woche gewählt: ab 3 Wochen Daumenkino, sonst eine Welle
     else if (S.side.mode === 'month' && (d0.getFullYear() !== S.side.y || d0.getMonth() !== S.side.m) && dir)

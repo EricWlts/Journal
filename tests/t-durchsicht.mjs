@@ -168,5 +168,38 @@ export default (test, h) => {
     null,
     { sync: true }
   );
+  test('Durchsicht: Fotos laden noch, schon weitergeklickt – sie landen nicht im nächsten Eintrag, nichts springt nach oben', async ({
+    page
+  }) => {
+    await seed(page, [
+      { id: 'ep1', date: day(1), title: 'Mit Foto', text: Array(60).fill('Zeile').join('\n') },
+      { id: 'ep2', date: day(2), title: 'Ohne', text: 'x' }
+    ]);
+    const r = await page.evaluate(async () => {
+      const blob = await (await fetch('icons/icon-192.png')).blob(),
+        o = DB.get.bind(DB),
+        w = (ms) => new Promise((r) => setTimeout(r, ms));
+      await DB.put('photos', { id: 'p1', type: 'image/png', blob });
+      DB.get = async (...a) => (await w(300), o(...a));
+      const a = S.entries.find((e) => e.id === 'ep1'),
+        b = S.entries.find((e) => e.id === 'ep2'),
+        n = () => document.querySelectorAll('#ePhotos img').length;
+      a.photos = ['p1'];
+      go('entry');
+      openEntry(a);
+      openEntry(b);
+      await w(500);
+      const falsch = n();
+      openEntry(a);
+      const v = document.getElementById('entry');
+      v.dispatchEvent(new WheelEvent('wheel'));
+      v.scrollTop = 200;
+      await w(500);
+      return { falsch, richtig: n(), y: v.scrollTop };
+    });
+    ok(r.falsch === 0, 'fremdes Foto im Eintrag');
+    ok(r.richtig === 1, 'Foto fehlt im eigenen Eintrag');
+    ok(r.y === 200, 'Blatt sprang nach oben, als das Foto kam: ' + r.y);
+  });
   //#next
 };
