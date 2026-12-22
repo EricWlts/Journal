@@ -2,6 +2,20 @@
 'use strict';
 /* ---------- rendering: entry ---------- */
 const photoURLs = new Map();
+async function photoURL(pid) {
+  const p = (await DB.get('photos', pid)) || (await Sync.fetchPhoto(pid));
+  if (!p) return null;
+  if (!photoURLs.has(pid)) photoURLs.set(pid, URL.createObjectURL(p.blob));
+  return photoURLs.get(pid);
+}
+function photoImg(url) {
+  const img = new Image();
+  img.src = url;
+  img.alt = '';
+  img.loading = 'lazy';
+  img.decoding = 'async';
+  return img;
+}
 // Uhrzeit im Kopf des Blatts (Mac: eigener Teil der Randspalte)
 function paintTime(e) {
   const c = new Date(e.created),
@@ -34,7 +48,12 @@ async function renderEntry(dir, stay) {
   saveMark(null);
   setBody(fullOf(e));
   writeAids();
-  if (!stay) renderAround(dir);
+  if (!stay) {
+    $('entry').classList.remove('wrote', 'mv');
+    bandDrop();
+    renderAround(dir);
+    bandSoon(isDesktop() ? 420 : 900);
+  }
   // Fotos zuletzt: sie brauchen Zeit (Datenbank, Abgleich). Ist inzwischen ein anderer Eintrag offen, gehören sie nicht mehr hierher
   const ph = $('ePhotos'),
     turn = (renderEntry.n = (renderEntry.n || 0) + 1);
@@ -42,19 +61,11 @@ async function renderEntry(dir, stay) {
   for (const pid of e.photos || []) {
     let url = photoURLs.get(pid);
     if (!url) {
-      let p = await DB.get('photos', pid);
-      if (!p) p = await Sync.fetchPhoto(pid);
+      url = await photoURL(pid);
       if (turn !== renderEntry.n) return;
-      if (!p) continue;
-      url = URL.createObjectURL(p.blob);
-      photoURLs.set(pid, url);
+      if (!url) continue;
     }
-    const img = new Image();
-    img.src = url;
-    img.alt = '';
-    img.loading = 'lazy';
-    img.decoding = 'async';
-    ph.appendChild(img);
+    ph.appendChild(photoImg(url));
   }
 }
 // Blatt nach oben, Kalender und Liste ziehen nach
@@ -67,21 +78,25 @@ function renderAround(dir) {
   $('entry').scrollTop = 0;
   if (S.holdTop) S.holdTop(); // bleibt oben, auch wenn der Browser gleich zur Schreibmarke scrollen will
   if (isDesktop()) {
-    const d0 = parseKey(S.cur.date);
     updateSideSel();
     markCurrentRow();
     scrollListTo(S.cur.id, !dir);
-    if (S.side.mode === 'week' && weekOf(d0) !== S.side.w)
-      flipTo({ w: weekOf(d0) }); // andere Woche gewählt: ab 3 Wochen Daumenkino, sonst eine Welle
-    else if (S.side.mode === 'month' && (d0.getFullYear() !== S.side.y || d0.getMonth() !== S.side.m) && dir)
-      sideJump({ y: d0.getFullYear(), m: d0.getMonth() });
+    sideFollow(S.cur, dir);
   }
+}
+// Mac: der Kalender zeigt den Zeitraum des Eintrags
+function sideFollow(e, dir) {
+  const d0 = parseKey(e.date);
+  if (S.side.mode === 'week' && weekOf(d0) !== S.side.w)
+    flipTo({ w: weekOf(d0) }); // andere Woche gewählt: ab 3 Wochen Daumenkino, sonst eine Welle
+  else if (S.side.mode === 'month' && (d0.getFullYear() !== S.side.y || d0.getMonth() !== S.side.m) && dir)
+    sideJump({ y: d0.getFullYear(), m: d0.getMonth() });
 }
 /* ---------- Blatt „Schlicht“: ein Feld, die erste Zeile ist der Titel (Datenmodell bleibt title + text) ---------- */
 const fullOf = (e) => ((e.title || '') && (e.text || '') ? e.title + '\n' + e.text : e.title || e.text || '');
-function setBody(full) {
+const setBody = (full) => fillBody($('eBody'), full);
+function fillBody(b, full) {
   // jede Zeile ein eigener Absatz (div) – so bekommen Absätze ihren Abstand
-  const b = $('eBody');
   b.textContent = '';
   // leeres Blatt: die erste Zeile gibt es trotzdem (Schreibmarke darin)
   if (!full) {
@@ -374,13 +389,19 @@ async function promptDrop() {
 /* Frage „Im Gespräch“ über dem Text: Die Quellenzeile steht fest, die Frage wächst nach oben (styles.css .ibox) – nichts rückt, nichts schrumpft.
    still: gespeicherte Frage steht einfach da; sonst bauen sich die Wörter gestaffelt auf (nur opacity/transform) */
 const promptKey = (p) => p.text + '|' + (p.source || '');
+const askWords = (t) =>
+  t
+    .split(' ')
+    .map((w, k) => '<span class="wq" style="--k:' + k + '">' + esc(w) + '</span>')
+    .join(' ');
+// auf dem Blatt nur der Name; das Werk („· Vom Spazierengehen“) bleibt im Eintrag und im Export
+const askName = (p) => (p.source || '').split(' · ')[0];
 function paintImp(p, still) {
   const box = $('eImp'),
     ws = p.text.split(' ');
   if (!still) box.classList.add('pre');
-  $('eImpT').innerHTML = ws.map((w, k) => '<span class="wq" style="--k:' + k + '">' + esc(w) + '</span>').join(' ');
-  // auf dem Blatt nur der Name; das Werk („· Vom Spazierengehen“) bleibt im Eintrag und im Export
-  $('eImpS').textContent = (p.source || '').split(' · ')[0];
+  $('eImpT').innerHTML = askWords(p.text);
+  $('eImpS').textContent = askName(p);
   $('eImpX').hidden = !p.day;
   box.style.setProperty('--n', ws.length);
   box.dataset.for = promptKey(p);

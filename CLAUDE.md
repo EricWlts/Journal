@@ -22,7 +22,7 @@ Diese Datei enthält nur, was heute gilt. Alles Weitere bei Bedarf nachschlagen,
 ## Dateien
 - `index.html` – Gerüst der Ansichten `#home`, `#entry`, `#settings`; Kopf-Skript fürs Licht (läuft vor dem ersten Bild)
 - `styles.css` – alle Stile; `fonts/` – Instrument Serif und Newsreader lokal (keine Anfrage an Google)
-- `js/` – core (Helfer, DB, Zustand `S`), home, calendar (Jahresansicht), side (Mac-Seitenleiste), entry, save, nav, ui, gestures, io (Import/Sicherung), sync, start, intro (Eröffnung)
+- `js/` – core (Helfer, DB, Zustand `S`), home, calendar (Jahresansicht), side (Mac-Seitenleiste), entry, save, nav, ui, gestures, band (ältere Tage unter dem Eintrag, Schluss), io (Import/Sicherung), sync, start, intro (Eröffnung)
 - `sw.js` – Service Worker (offline, Updates); `manifest.webmanifest`, `icons/`
 - `tests/` – Playwright mit Chrome: iPhone 390×844 mit Touch und Mac 1280×800, nachgebauter GitHub-Dienst, keine echten Schlüssel
 - `LIESMICH.md` – Anleitung für Eric
@@ -33,6 +33,8 @@ Diese Datei enthält nur, was heute gilt. Alles Weitere bei Bedarf nachschlagen,
 - Farben über Variablen: Blatt `--sheetbg`, Fläche `--ground`/`--paper`, Tinte `--ink`, Nebentext `--dimtext`, Linien `--line`, dunkler Kopf `--head`, heller Kopftext `--linen`. Kupfer nur für Schreibmarke, Ring um heute und die Jahreslinie. Kontrast: Haupttext ≥ 9:1, Nebentext ≥ 4,5:1 (`tests/t-licht.mjs`, `t-kontrast.mjs`).
 - Licht: Automatisch (stufenlos nach der Sonne, Nacht „Warme Kohle“) · Tag · Nacht. Einbruch der Nacht als Überblendung, auch beim Schreiben.
 - Frage über dem Text: Die Quellenzeile (mit dem Knopf „Andere Frage laden“ bzw. dem Strich) steht immer an derselben Stelle, die Frage wächst nach oben – beim Neuladen bewegt sich sonst nichts (`tests/t-frage.mjs`).
+- Ein Band: Unter dem offenen Eintrag laufen die älteren Tage zum Lesen weiter (js/band.js); das einzige Schreibfeld bleibt `#eBody`. Beim Schreiben und auf neuen Blättern ist kein Band da. Wer „den gerade gelesenen Tag“ braucht, nimmt `bandSeen()`, nicht `S.cur`.
+- Schluss: Haken oben rechts (iPhone schließt das Blatt, Mac nach dem Schreiben); im Kalender wird aus dem Haken an Ort und Stelle der Punkt. Nichts wandert, kein Hinweistext.
 - Kalender-Zeichen: Eintrag = kleiner Punkt im Tageskreis, heute = Kupferring, gewählter anderer Tag = heller Ring. Keine Serien, kein Druck („x/y Tage“).
 - Einstellungen bleiben kurz: Licht, Beim Schreiben, Abgleich, Deine Daten, unten Version und Fehlerprotokoll. Was fest entschieden ist, bekommt keinen Schalter.
 - Speichern bekommt man nicht mit (Zeichen nur bei Fehlern). Leere Einträge erscheinen nirgends.
@@ -68,6 +70,7 @@ Mond, Mondzeile, Sonnenzeiten, Ort und Wetter (kein Standort-Dienst, keine Anfra
 - Neue Version: Der Service Worker richtet sie im Hintergrund ein; neu geladen wird erst, wenn die App im Hintergrund ist, nie unter den Augen.
 
 ## Offen
+- band-18: Zahl „läuft mit“, eine Woche im Kalender und Schluss „Abgehakt“ sind nach Empfehlung eingebaut; Erics endgültige Entscheidung steht aus.
 - Eröffnung: Erics Rückmeldung zur Fassung „Jetzt, optimiert“ steht aus (Prototyp siehe Projekt-Dokumente).
 - Daten und Verlässlichkeit (mit Eric besprochen): Verschlüsselung vor dem Hochladen, automatische Sicherung, App-Sperre.
 - ⌘K-Befehlsmenü. (Fokusrahmen und VoiceOver-Beschriftungen seit zugang-12 geprüft, `tests/t-zugang.mjs`.)

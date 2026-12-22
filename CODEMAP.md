@@ -16,6 +16,7 @@ Stand: 2026-12-22 (v146). Seit lesbar-14 ist JavaScript mit Prettier gesetzt (ei
 - `js/nav.js`: Navigation (Stack), Karte wird Blatt, Aktionen, Löschen mit Rückgängig, Licht
 - `js/ui.js`: Mac-Scrollleiste, Fokus und Schreibmarke (`caretEnd`), Tastatur, Pull-to-refresh, Sticky-Titel, Monat/Woche-Umklappen (`monthSnap`), Drücken-Effekt (`press`)
 - `js/gestures.js`: Touch-Physik, Gedrückt halten, Seitenmodus, Trackpad und Tastatur
+- `js/band.js`: ältere Tage unter dem offenen Eintrag (Band), Schluss (Haken → Punkt im Kalender)
 - `js/io.js`: ZIP lesen und schreiben (`crc32`, `makeZip`), Day-One-Import, Sicherung, Markdown-Export, Fehlerprotokoll, Info
 - `js/sync.js`: Abgleich mit GitHub (Sync, Zustandsanzeige `syncHint`, `applyRemote`)
 - `js/start.js`: Start (läuft zuletzt)
@@ -293,3 +294,9 @@ Stand: 2026-12-22 (v146). Seit lesbar-14 ist JavaScript mit Prettier gesetzt (ei
 - index.html `#eImp` = `.ibox` (`#eImpT`) + `.isrc` (`.inext`, `.idash`, `#eImpS`, `#eImpX`). styles.css Abschnitt „Frage über dem Text – Im Gespräch“: `--ql` Zeilenhöhe, `.ibox` drei freie Zeilen, Text unten bündig; `.ig`/`.igs` Kopien fürs Zählwerk.
 - entry.js: `impGhost`, `impRoll(p)`, `impRest`, `IG` (Kopien im Lauf); `impNext`. `.itx`, `.hgt`, `.out` entfernt.
 - Fragen zurückholen: entry.js `ASK_FROM`/`ASK_TO`, `promptBackfill` (nach `Sync.cycle` bzw. 2,5 s nach dem Start ohne Abgleich), `promptDrop` (Aktion `impdrop`), `promptField` (für Abgleich/Entwurf). `prompt.day` = nachgetragen, `prompt.off` = entfernt. Das offene Blatt bleibt außen vor. `_dirty` ist `true` (eigene Änderung) oder `'frage'` (nur Frage nachgetragen/gerettet: hochladen, aber kein Konflikt) – im Abgleich über `ownChange` (sync.js) fragen.
+
+## band-18 (22.12.2026, v147)
+- index.html: `#sheetMove` umschließt `#entryInner` (offener Eintrag, einziges Schreibfeld) und `#band`. Wischen/Trackpad bewegen `#sheetMove`, nicht mehr `#entryInner`.
+- js/band.js: `BD` (Zustand: `on` = gelesener Tag oder null, `days`, `rest`), `bandSeen()` (gelesener Tag, sonst `S.cur` – für Auswahl, Nachbarn und Rückweg benutzen), `bandSoon`/`bandBuild`/`bandDrop` (aus `renderEntry`), `bandDay` (ein Tag), `bandMore` (nachladen), `bandSet`/`bandMark` (Kalender und Karte folgen), `bandOpen` (Tipp auf einen Tag), `bandAway` (Mac: Karte angeklickt, während unten gelesen wird), `bandSync` (Abgleich/Löschen), `wroteNow` (Klasse `wrote`: es wird geschrieben).
+- Schluss: `entryDone` (Aktion `done`), `tickDay(k, wait)`, `tickEnd`; Klassen `.tickd` (Kreis mit Haken), `.tk` (Punkt wartet).
+- entry.js: `fillBody(el, text)`, `askWords`, `askName`, `photoURL`, `photoImg`, `sideFollow` – gemeinsam für Blatt und Band. Tests: `tests/t-band.mjs`.

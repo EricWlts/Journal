@@ -56,7 +56,11 @@ function renderHome() {
   const q = S.dsearch ? $('dq').value.trim().toLowerCase() : '';
   // leer getippte Einträge erscheinen nie in der Liste (sie verschwinden beim Verlassen ganz)
   const shown = S.entries.filter((e) => hasContent(e));
-  const allHits = q ? shown.filter((e) => ((e.title || '') + '\n' + (e.text || '')).toLowerCase().includes(q)) : null;
+  const allHits = q
+    ? shown.filter((e) =>
+        ((e.title || '') + '\n' + (e.text || '') + '\n' + ((e.prompt && e.prompt.text) || '')).toLowerCase().includes(q)
+      )
+    : null;
   const prevDays = S.hitDays,
     prevList = S.hitList;
   initLit();
@@ -1086,8 +1090,9 @@ function liveRow(e) {
 function markCurrentRow() {
   document.querySelectorAll('.row.is-current').forEach((r) => r.classList.remove('is-current'));
   if (!isDesktop()) return;
-  if (S.cur && S.cur.id) {
-    const r = document.querySelector('#list .row[data-id="' + CSS.escape(S.cur.id) + '"]');
+  const e = bandSeen();
+  if (e && e.id) {
+    const r = document.querySelector('#list .row[data-id="' + CSS.escape(e.id) + '"]');
     if (r) r.classList.add('is-current');
   }
 }
@@ -1095,7 +1100,7 @@ function monthGridHTML(y, m, compact) {
   const first = new Date(y, m, 1);
   const lead = mondayIdx(first);
   const n = daysIn(y, m);
-  const selKey = S.cur ? S.cur.date : null;
+  const selKey = S.cur ? bandSeen().date : null;
   let h =
     '<div class="wdhead" aria-hidden="true">' +
     WD.map((w) => '<span>' + w + '</span>').join('') +

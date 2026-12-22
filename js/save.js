@@ -153,6 +153,7 @@ function onEdit(ev) {
   // Diktat, Autokorrektur, Akzent-Tasten: solange der Browser am Wort arbeitet, das Feld nicht umbauen (sonst reißt die Eingabe ab)
   const comp = !!(ev && ev.isComposing);
   S.typed = { e, t: performance.now() };
+  wroteNow();
   const had = hasContent(e),
     ask = promptOpen(e) ? promptNow() : null, // was gerade über dem leeren Blatt steht
     b = $('eBody');
@@ -494,11 +495,11 @@ function newEntry() {
 function navNeighbour(dir) {
   // innerhalb der Suchtreffer (neueste zuerst)
   const L = S.navList,
-    i = L ? L.indexOf(S.cur) : -1;
+    i = L ? L.indexOf(bandSeen()) : -1;
   return i < 0 ? undefined : L[i - dir] || null;
 }
 function adjacentOf(dir) {
-  const e = S.cur;
+  const e = bandSeen(); // im Band weitergelesen: von dort aus
   if (!e) return null;
   const nn = navNeighbour(dir);
   if (nn !== undefined) return nn;
@@ -1162,6 +1163,7 @@ function deskFade(open, id, next) {
     open();
     return;
   }
+  if (bandAway(open, next)) return;
   const curId = S.cur && (S.cur.id || 'draft' + S.cur.date);
   const el = $('entryInner'),
     rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1223,7 +1225,7 @@ function deskFade(open, id, next) {
 }
 function switchEntry(dir) {
   // mit kurzer Ausblende, dann blendet der neue Eintrag von der anderen Seite ein
-  const el = $('entryInner');
+  const el = $('sheetMove');
   if (!adjacentOf(dir)) {
     el.style.transition = 'transform .28s var(--sheet), opacity .28s var(--sheet)';
     el.style.transform = '';
@@ -1237,10 +1239,11 @@ function switchEntry(dir) {
   if (isDesktop()) {
     // Mac: dieselbe Überblendung wie beim Klick auf eine Karte
     const c = S.cur,
-      base = SW.timer && SW.target && SW.target.id ? SW.target : c;
-    S.cur = base;
+      on = BD.on;
+    // schnell hintereinander: vom Ziel aus weiter, nicht vom noch offenen Eintrag
+    if (SW.timer && SW.target && SW.target.id) [S.cur, BD.on] = [SW.target, null];
     const n = adjacentOf(dir);
-    S.cur = c; // schnell hintereinander: vom Ziel aus weiter, nicht vom noch offenen Eintrag
+    [S.cur, BD.on] = [c, on];
     if (!n) return false;
     // Trackpad: das mitgezogene Blatt gleitet zurück, der Text wechselt an Ort und Stelle
     if (el.style.transform || el.style.opacity) {

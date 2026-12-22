@@ -132,7 +132,7 @@ try { if (!sessionStorage.getItem('journal.introS') && (!navigator.webdriver || 
 <link rel="preload" href="fonts/instrument-serif-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/instrument-serif-latin-400-italic.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="fonts/fonts.css">
-<link rel="stylesheet" href="styles.css?v=146">
+<link rel="stylesheet" href="styles.css?v=147">
 </head>
 <body>
 <label class="hap" id="hapL" aria-hidden="true"><input type="checkbox" switch tabindex="-1"></label>
@@ -185,6 +185,7 @@ try { if (!sessionStorage.getItem('journal.introS') && (!navigator.webdriver || 
   <!-- Schreiben -->
   <div class="sf" id="sf" aria-hidden="true"><i class="sh"></i><div class="g"><i class="t"></i><i class="m"></i><i class="b"></i></div></div>
   <section class="view is-off" id="entry" aria-label="Eintrag">
+    <div id="sheetMove">
     <div class="entry" id="entryInner">
       <div class="enav">
         <div class="edate"><span class="wd" id="eWd"></span><span class="dn" id="eDn" aria-hidden="true"></span><span class="dt" id="eDt"></span><span class="dtm" id="eDtm" aria-hidden="true"></span><span class="savedot" id="saveDot" aria-hidden="true"></span></div>
@@ -198,6 +199,8 @@ try { if (!sessionStorage.getItem('journal.introS') && (!navigator.webdriver || 
       <div class="ebody" id="eBody" contenteditable="true" lang="de" role="textbox" aria-multiline="true" aria-label="Eintrag – die erste Zeile ist der Titel" data-ph="Was möchtest du festhalten?" spellcheck="true"></div>
       <div class="ephotos" id="ePhotos"></div>
       <div class="etrouble" id="eTrouble" role="status" hidden></div>
+    </div>
+    <div class="band" id="band"></div>
     </div>
     <button class="floatbtn" data-act="entryback" id="entryBtn" aria-label="Zurück"><svg class="i-back" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5.5M11 6l-6 6 6 6"/></svg></button>
   </section>
@@ -257,18 +260,19 @@ try { if (!sessionStorage.getItem('journal.introS') && (!navigator.webdriver || 
   <div class="cpanel" role="alertdialog" aria-modal="true" aria-labelledby="cTitle" aria-describedby="cText"><h2 id="cTitle">In den Papierkorb?</h2><p id="cText"></p>
     <button class="btn danger" data-act="confirmdel">In den Papierkorb</button><button class="btn ghost" data-act="canceldel">Abbrechen</button></div></div>
 
-<script src="js/core.js?v=146"></script>
-<script src="js/home.js?v=146"></script>
-<script src="js/calendar.js?v=146"></script>
-<script src="js/side.js?v=146"></script>
-<script src="js/entry.js?v=146"></script>
-<script src="js/save.js?v=146"></script>
-<script src="js/nav.js?v=146"></script>
-<script src="js/ui.js?v=146"></script>
-<script src="js/gestures.js?v=146"></script>
-<script src="js/io.js?v=146"></script>
-<script src="js/sync.js?v=146"></script>
-<script src="js/start.js?v=146"></script>
-<script src="js/intro.js?v=146"></script>
+<script src="js/core.js?v=147"></script>
+<script src="js/home.js?v=147"></script>
+<script src="js/calendar.js?v=147"></script>
+<script src="js/side.js?v=147"></script>
+<script src="js/entry.js?v=147"></script>
+<script src="js/save.js?v=147"></script>
+<script src="js/nav.js?v=147"></script>
+<script src="js/ui.js?v=147"></script>
+<script src="js/gestures.js?v=147"></script>
+<script src="js/band.js?v=147"></script>
+<script src="js/io.js?v=147"></script>
+<script src="js/sync.js?v=147"></script>
+<script src="js/start.js?v=147"></script>
+<script src="js/intro.js?v=147"></script>
 </body>
 </html>

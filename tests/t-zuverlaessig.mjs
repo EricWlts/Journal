@@ -388,7 +388,7 @@ export default (test, h) => {
         'Kopie nicht in IndexedDB'
       );
       await page.waitForFunction(
-        () => /Zwei Fassungen – die ältere liegt im Papierkorb/.test(document.getElementById('toast').textContent),
+        () => /Zwei Fassungen – die andere liegt im Papierkorb/.test(document.getElementById('toast').textContent),
         null,
         { timeout: 3000 }
       );

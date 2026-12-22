@@ -155,6 +155,8 @@ export default (test, h) => {
             (el0.closest('.sqc, .sqo, #eBody, #ePhotos, #eImp, .eact, #entryBtn') ||
               (e.pseudoElement && el0.classList.contains('enav')))
           );
+        // band-18: das Band blendet erst nach der Folge ein, das gehört nicht zum Öffnen
+        if (el0 && el0.closest && el0.closest('#band')) continue;
         // Dauerschleifen und das Licht (2,4 s) zählen nicht; die Folge beim Öffnen (bewegung-4) zählt eigens
         if (ct.iterations === Infinity || (ct.endTime > 2000 && !sq)) continue;
         if (sq) {

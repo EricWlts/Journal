@@ -227,3 +227,12 @@ Hinweis Prototyp: Den „kurzen Verlauf über der Zählzeile (::before)“ gibt 
 
 ## gespraech-17 · Neue Frage als Zählwerk (22.12.2026, v146)
 - Erics Wahl im Prototyp bei Tempo 1: je Zeile ein Fach; alte Zeile 0,34 s `cubic-bezier(.4,0,.6,1)` nach oben hinaus (Versatz 24 ms), neue 0,6 s `--sheet` von unten (ab 150 ms, Versatz 42 ms), Quelle als letztes Fach. WAAPI, nur `transform`/`opacity`, Kopien `.ig` mit fester Maske. Unterbrechbar: jede Zeile geht von ihrer Stelle weiter. Knopf, Quellenzeile und Text stehen. Losschreiben beendet den Lauf sofort. Der frühere Übergang auf `height` ist weg.
+
+## band-18 · Ein Band und der Schluss (22.12.2026, v147)
+| Übergang | Dauer, Kurve | Bemerkung |
+|---|---|---|
+| Band erscheint unter dem Eintrag | `--t3` `--ease`, nur opacity | erst, wenn das Öffnen fertig ist |
+| Gelesener Tag wird voll, andere treten zurück | `--t3` `--ease`, opacity 0,36 ⇄ 1 | ausgelöst vom IntersectionObserver, kein Skript je Bild |
+| Tipp auf einen Tag | 0,55 s `--sheet`, translateY auf `#sheetMove` und Kopien darüber | Weg genau so weit wie bis zum Ruheplatz; liegt er schon oben, bewegt sich nichts |
+| Mac: andere Karte, während unten gelesen wird | 0,16 s aus, 0,38 s ein | ganzes Blatt, weil das Zählwerk außerhalb des Bilds läge |
+| Haken → Punkt | 0,28 s ein, Halt bis 0,86 s, 0,62 s `cubic-bezier(.5,0,.1,1)` zum Punkt | Bezugspunkt so gerechnet, dass der Kreis auf dem Eintragspunkt endet (Prototyp „Abgehakt“) |

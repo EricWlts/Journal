@@ -251,7 +251,7 @@ async function exportBackup() {
     app: 'journal',
     version: 1,
     exported: new Date().toISOString(),
-    entries: S.entries,
+    entries: S.entries.concat(S.trash || []), // der Papierkorb gehört dazu (bleibt beim Laden Papierkorb)
     photos: out
   });
   const name = 'journal-sicherung-' + keyOf(new Date()) + '.json';

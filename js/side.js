@@ -470,7 +470,7 @@ function placeStat() {
   }
 }
 function updateSideSel() {
-  const k = S.cur && S.stack[S.stack.length - 1] === 'entry' ? S.cur.date : null;
+  const k = S.cur && S.stack[S.stack.length - 1] === 'entry' ? bandSeen().date : null;
   document.querySelectorAll('#sctrack .cell, #sctrack .wday').forEach((c) => markSel(c, c.dataset.key === k));
 }
 function sideTitleOf(st) {

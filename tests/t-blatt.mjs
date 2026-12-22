@@ -30,17 +30,16 @@ export default (test, h) => {
     inl: ['eBody', 'ePhotos', 'eImp', 'entryBtn']
       .filter((i) => document.getElementById(i).style.opacity !== '')
       .concat([...document.querySelectorAll('#entry .eact')].filter((e) => e.style.opacity !== '').map(() => 'eact')),
-    anims: document
-      .getAnimations()
-      .filter(
-        (a) =>
-          a.effect &&
-          a.effect.getComputedTiming().iterations !== Infinity &&
-          a.playState !== 'idle' &&
-          a.effect.target &&
-          a.effect.target.closest &&
-          a.effect.target.closest('#entry, #sf')
-      ).length,
+    anims: document.getAnimations().filter(
+      (a) =>
+        a.effect &&
+        a.effect.getComputedTiming().iterations !== Infinity &&
+        a.playState !== 'idle' &&
+        a.effect.target &&
+        a.effect.target.closest &&
+        !a.effect.target.closest('#band') && // band-18: kommt erst nach der Folge dazu
+        a.effect.target.closest('#entry, #sf')
+    ).length,
     sqk: !!document.querySelector('.enav.sqk'),
     on: SQ.on,
     wd: document.getElementById('eWd').textContent

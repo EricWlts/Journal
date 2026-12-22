@@ -1598,3 +1598,46 @@ html:not(.night) :is(.rail.legend,.rail.drag) .rail-t{background:color-mix(in sr
 ::view-transition-group(root){animation-duration:3.6s}
 ::view-transition-old(root){animation:vtOut 3.6s cubic-bezier(.4,0,.2,1) both;mix-blend-mode:normal}
 ::view-transition-new(root){animation:vtIn 3.6s cubic-bezier(.4,0,.2,1) both;mix-blend-mode:normal}
+
+/* band-18 · Ein Band (js/band.js): ältere Tage laufen unter dem offenen Eintrag weiter. Jeder Tag trägt sein Datum selbst (sticky innerhalb des Tages). */
+#entry.banded .entry{padding-bottom:0}
+.band{contain:style;opacity:0;transition:opacity var(--t3) var(--ease)}
+#entry.bandin .band{opacity:1}
+#entry.bandnow .band{transition:none}
+#entry.wrote .band{opacity:0;pointer-events:none;transition:opacity var(--t2) var(--ease)}
+.bday{cursor:pointer}
+.bday .ebody,.bday .ephotos{-webkit-user-select:text;user-select:text}
+.entry > :is(.eimp,.ebody,.ephotos){transition:opacity var(--t3) var(--ease)}
+.entry.far > :is(.eimp,.ebody,.ephotos){opacity:.36}
+.bopen{position:absolute;inset:-4px;border-radius:8px;cursor:pointer}
+.btail{height:40vh}
+.bghost{position:absolute !important;left:0;right:0;z-index:2;pointer-events:none}
+@media (max-width:959px){
+  #entry.banded .bday{padding-top:64px}
+  .bday .enav{margin-top:0}
+  #entry.fx .bday .enav{background:var(--sheetbg)}
+  #entry.fx.closing .band{opacity:0;transition:opacity var(--t1) var(--ease)}
+}
+@media (min-width:960px){
+  .edate > :is(.dn,.wd,.dtm){transition:opacity var(--t3) var(--ease)}
+  .entry.far .edate > :is(.dn,.wd,.dtm){opacity:.4}
+  .bday .ebody{min-height:0 !important}
+}
+@media (prefers-contrast:more){ .entry.far > :is(.eimp,.ebody,.ephotos),.entry.far .edate > *{opacity:.75} }
+/* Haken am Mac: nur nach dem Schreiben, neben dem Mülleimer; im Vollbild erst, wenn sich die Maus bewegt */
+@media (min-width:960px){
+  .done{display:flex}
+  #entry.is-typing:not(.wrote) .done,#entry:not(.wrote) .done{opacity:0;transform:scale(.6);pointer-events:none}
+  #entry.wrote .done{opacity:1;transform:none;pointer-events:auto}
+  #entry.wrote .entry .eact{opacity:1 !important}
+  #entry.wrote.has-id .trash{transform:translateX(-46px)}
+  .trash{transition:opacity var(--t2) var(--ease), transform var(--t3) var(--sheet), color var(--t1) var(--ease)}
+  .app.a4 #entry.wrote:not(.mv) .entry .eact{opacity:0 !important;pointer-events:none}
+  .app.a4 #entry.wrote.mv .entry .eact{pointer-events:auto}
+  .app.a4 #entry.wrote .trash{opacity:0;pointer-events:none}
+}
+/* Der Schluss: der Haken im Kreis des Tages zieht sich zum Eintragspunkt zusammen (js/band.js tickDay) */
+.tickd{position:absolute;left:50%;top:50%;width:36px;height:36px;margin:-18px;z-index:3;display:grid;place-items:center;pointer-events:none}
+.tickd i{position:absolute;inset:0;border-radius:50%;background:var(--linen)}
+.tickd svg{position:relative;color:var(--night)}
+.tk .dot::after{opacity:0 !important;transition:none}

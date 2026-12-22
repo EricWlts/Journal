@@ -509,7 +509,7 @@ async function keepLoser(e) {
   Sync.saveMeta();
   // ein Hinweis je Abgleich
   clearTimeout(keepLoser.t);
-  keepLoser.t = setTimeout(() => toast('Zwei Fassungen – die ältere liegt im Papierkorb'), 0);
+  keepLoser.t = setTimeout(() => toast('Zwei Fassungen – die andere liegt im Papierkorb'), 0);
   return c;
 }
 /* frage-15 · „Ich habe getippt“ oder „von außen geändert“? Allein die Schreibmarke im Blatt zählt nicht als Schreiben (am Mac steht sie immer
@@ -608,6 +608,7 @@ async function applyRemote(updated, removed) {
       if (S.stack[S.stack.length - 1] === 'entry') back();
     }
   } else if (fresh && S.stack.includes('entry')) refreshSheet();
+  bandSync();
   S.homeDirty = true;
   renderHome();
   await Promise.all(jobs);

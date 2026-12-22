@@ -103,7 +103,7 @@ function back() {
   // Bewegung abbrechen, Blatt schließt dann wie früher
   if (S.stack[S.stack.length - 1] === 'entry' && SF.on && !SF.closing) sfReset();
   const leaving = S.stack.pop(),
-    leftDate = leaving === 'entry' && S.cur ? S.cur.date : null;
+    leftDate = leaving === 'entry' && S.cur ? (BD.on || S.cur).date : null;
   if (leaving === 'entry') {
     if (document.activeElement) document.activeElement.blur();
     saveCur(true);
@@ -345,7 +345,8 @@ function sfClose() {
     sf = $('sf'),
     app = $('app'),
     H = app.clientHeight,
-    e = S.cur;
+    e = S.cur,
+    away = bandSeen() !== e; // im Band weitergelesen: das Blatt gleitet nach unten, nicht zurück in die Karte von oben
   if (SF.closing || isDesktop() || S.stack[S.stack.length - 1] !== 'entry') return;
   if (typing()) document.activeElement.blur();
   if (!sfMotion()) {
@@ -379,7 +380,7 @@ function sfClose() {
     SF.row = null;
   }
   const view = $(S.stack[S.stack.length - 1]);
-  let card = e && e.id ? view.querySelector('#list .row[data-id="' + CSS.escape(e.id) + '"]') : null,
+  let card = e && e.id && !away ? view.querySelector('#list .row[data-id="' + CSS.escape(e.id) + '"]') : null,
     fr = null;
   if (card) {
     const p = sfRel(card, view);
@@ -972,15 +973,8 @@ document.addEventListener('click', (ev) => {
       }
     } else if (!isDesktop() && S.stack[S.stack.length - 1] === 'entry') sfClose();
     else back();
-  } else if (a === 'done') {
-    if (document.activeElement) document.activeElement.blur();
-    if (S.cur && hasContent(S.cur)) haptic();
-    saveCur();
-    if (isDesktop()) {
-      renderHome();
-      toast('Gespeichert');
-    }
-  } else if (a === 'back') back();
+  } else if (a === 'done') entryDone();
+  else if (a === 'back') back();
   else if (a === 'syncnow') {
     const t = $('syncToken').value.trim();
     if (t) Sync.connect($('syncRepo').value, t);
@@ -1199,6 +1193,7 @@ async function deleteEntry(id) {
     }
   }
   if (S.navList) S.navList = S.navList.filter((x) => x !== e);
+  bandSync();
   renderHome();
   toast('Gelöscht · ', { act: 'Rückgängig', ms: 5000, fn: () => undoDelete(e) });
 }

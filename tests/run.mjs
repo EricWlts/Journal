@@ -90,10 +90,9 @@ test(
     await typeEntry(page);
     const [e] = await waitSaved(page);
     if (device === 'iPhone') {
-      if (await page.locator('#doneBtn').isVisible()) {
-        await page.locator('#doneBtn').tap();
-        await page.waitForTimeout(400);
-      }
+      // Tastatur zu (System-Taste), dann der Pfeil; der Haken schließt selbst (t-band)
+      await page.evaluate(() => document.activeElement.blur());
+      await page.waitForTimeout(400);
       await page.locator('#entryBtn').tap();
       await page.waitForFunction(() => S.stack[S.stack.length - 1] === 'home', null, { timeout: 4000 });
     } else await page.locator('#home').waitFor();
@@ -114,8 +113,8 @@ test(
     const [e] = await waitSaved(page);
     const tap = (l) => (device === 'iPhone' ? l.tap() : l.click());
     // Tastatur zu, Mülleimer erscheint
-    if (device === 'iPhone' && (await page.locator('#doneBtn').isVisible())) {
-      await tap(page.locator('#doneBtn'));
+    if (device === 'iPhone') {
+      await page.evaluate(() => document.activeElement.blur());
       await page.waitForTimeout(400);
     }
     await tap(page.locator('#trashBtn'));

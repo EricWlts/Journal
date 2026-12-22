@@ -70,7 +70,7 @@
     } else if (mode === 'entry') {
       const blocked = (dx < 0 && !canNext) || (dx > 0 && !canPrev);
       const x = blocked ? rubber(dx, 40) : dx * 0.55;
-      const el = $('entryInner');
+      const el = $('sheetMove');
       el.style.transform = 'translate3d(' + x + 'px,0,0)';
       el.style.opacity = blocked ? '' : String(1 - Math.min(Math.abs(dx) / W, 0.6));
     }
@@ -139,7 +139,7 @@
           }
           if (mode === 'track') track.style.transition = 'none';
           if (mode === 'entry') {
-            $('entryInner').style.transition = 'none';
+            $('sheetMove').style.transition = 'none';
             canNext = !!adjacentOf(1);
             canPrev = !!adjacentOf(-1);
           }
@@ -301,7 +301,7 @@
         );
       }
     } else if (m === 'entry') {
-      const el = $('entryInner');
+      const el = $('sheetMove');
       const dir = dx < 0 ? 1 : -1;
       const ok = dir > 0 ? canNext : canPrev;
       el.style.transition = 'transform .28s var(--sheet), opacity .28s var(--sheet)';
@@ -1049,7 +1049,7 @@ function caretPoint(rg) {
       return;
     }
     if (g.area !== 'entry') return;
-    const el = $('entryInner');
+    const el = $('sheetMove');
     el.style.transition = 'transform .28s var(--sheet), opacity .28s var(--sheet)';
     el.style.transform = '';
     el.style.opacity = '';
@@ -1104,7 +1104,7 @@ function caretPoint(rg) {
           g.has = !!adjacentOf(dir);
         }
         const has = g.has,
-          el = $('entryInner'),
+          el = $('sheetMove'),
           a = Math.abs(g.acc);
         const x = has ? -dir * Math.min(90, a * 0.5) : -dir * 18 * (1 - 1 / (a / 60 + 1));
         if (!g.raf)
