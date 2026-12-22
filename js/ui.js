@@ -366,7 +366,8 @@ function caretEnd() {
 }
 // Fokus ohne Zeigen/Tippen (Tab, Programm): Schreibmarke ans Ende, falls sie am Anfang des Textes stünde
 {
-  let ptr = 0;
+  let ptr = 0,
+    away = false;
   const b = $('eBody');
   b.addEventListener(
     'pointerdown',
@@ -375,8 +376,14 @@ function caretEnd() {
     },
     true
   );
+  // Fenster oder App gewechselt: das Feld bleibt activeElement, der Browser stellt die Marke selbst wieder her – nicht anfassen
+  b.addEventListener('blur', () => {
+    away = document.activeElement === b;
+  });
   b.addEventListener('focus', () => {
-    if (Date.now() - ptr < 600) return;
+    const back = away;
+    away = false;
+    if (back || Date.now() - ptr < 600) return;
     Promise.resolve().then(() => {
       const s = getSelection();
       if (document.activeElement !== b || !s.rangeCount || !s.isCollapsed || !b.textContent) return;
@@ -387,6 +394,8 @@ function caretEnd() {
   });
 }
 $('eBody').addEventListener('input', onEdit);
+// Diktat/Akzent fertig: jetzt darf aufgeräumt werden
+$('eBody').addEventListener('compositionend', () => setTimeout(onEdit, 0));
 $('eBody').addEventListener('paste', (e) => {
   // nur reiner Text
   e.preventDefault();
@@ -414,7 +423,8 @@ $('eBody').addEventListener('beforeinput', (e) => {
 // ordnen, sobald nicht mehr geschrieben wird (Initiale braucht eine erste Zeile)
 $('eBody').addEventListener('blur', () => {
   const b = $('eBody');
-  if (b.firstChild && b.firstChild.nodeType === 3) setBody(bodyText(b));
+  // nur beim echten Verlassen: bei Fenster- oder App-Wechsel stünde die Marke danach am Anfang
+  if (document.activeElement !== b && b.firstChild && b.firstChild.nodeType === 3) setBody(bodyText(b));
 });
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) saveCur(true);
@@ -444,7 +454,8 @@ for (const v of VIEWS)
 /* Schreib-Modus: Knopf zeigt Haken statt Pfeil; Knopf bleibt über der Tastatur */
 // Fokus nicht vorzeitig verlieren
 for (const ev of ['pointerdown', 'mousedown'])
-  for (const id of ['entryBtn', 'doneBtn']) $(id).addEventListener(ev, (e) => e.preventDefault());
+  for (const el of [$('entryBtn'), $('doneBtn'), $('eImp').querySelector('.inext')])
+    el.addEventListener(ev, (e) => e.preventDefault());
 {
   $('eBody').addEventListener('focus', () => $('entry').classList.add('is-typing'));
   $('eBody').addEventListener('blur', () =>

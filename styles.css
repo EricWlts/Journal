@@ -1007,31 +1007,36 @@ html.night .ebody{color:#ddd4c6}
 
 /* Tagesimpuls (premium-6): Motto über dem Blatt wie in einem Buch – natürliche Höhe, keine Kopfzeile, keine Linie.
    Beim Losschreiben bleibt alles an seinem Platz; der Impuls tritt nur farblich zurück (kein Schrumpfen, kein Springen). */
-.eimp{margin:30px 0 0;max-width:30em;transition:opacity var(--t4) var(--ease)}
+.eimp{position:relative;margin:46px 0 0;max-width:30em}
 .eimp[hidden]{display:none}
-.eimp.hgt{overflow:hidden;transition:height var(--t3) var(--sheet), opacity var(--t4) var(--ease)}
+.itx.hgt{overflow:hidden;transition:height var(--t3) var(--sheet)}
 .iq{margin:0;max-width:14em;font-family:var(--serif);font-style:italic;font-weight:400;font-size:28px;line-height:1.1;letter-spacing:-.005em;color:var(--ink);text-wrap:balance;
   font-variant-numeric:oldstyle-nums proportional-nums} /* schreiben-6: der Impuls ist die Überschrift des Blatts (Instrument Serif kursiv, Mac 36px) */
 .wq{display:inline-block;transition:opacity var(--t3) var(--ease) calc(var(--k,0) * 32ms), transform var(--t3) var(--sheet) calc(var(--k,0) * 32ms)}
 .eimp.pre .wq{opacity:0;transform:translateY(5px);transition:none}
 .eimp.out .wq{opacity:0;transform:translateY(-3px);transition:opacity var(--t1) var(--ease), transform var(--t1) var(--ease)}
-.isrc{display:flex;align-items:center;gap:8px;margin-top:10px;min-height:22px;font-size:11px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--dimtext);
+.isrc{margin:10px 0 0;font-size:11px;line-height:1.5;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--dimtext);
   transition:opacity var(--t3) var(--ease) calc(var(--n,6) * 32ms + 120ms)}
-.isrc:has(#eImpS:empty) #eImpS{display:none}
+.isrc:empty{display:none}
 .eimp:is(.pre,.out) .isrc{opacity:0;transition:opacity var(--t1) var(--ease)}
-.inext{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin:-2px 0;border-radius:50%;color:var(--dimtext);opacity:.8;
+/* frage-15: „Andere Frage laden“ hängt an der Oberkante der Frage, linksbündig mit dem Text – dort ändert sich nie etwas, egal wie lang Frage
+   und Quelle sind. Tippfläche 44 × 44, das Zeichen selbst bleibt klein (15 px, linke Kante = Textkante). */
+.inext{position:absolute;left:-14.5px;top:-46px;z-index:1;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;color:var(--dimtext);opacity:.8;
   transition:opacity var(--t3) var(--ease), transform var(--t3) var(--sheet)}
 .inext svg{transition:transform var(--t3) var(--sheet)}
 .inext:active svg{transform:rotate(-180deg)}
 @media (hover:hover){ .inext:hover{opacity:1;color:var(--ink)} .inext:hover svg{transform:rotate(-90deg)} }
-/* beim Schreiben: der Impuls tritt nur zurück (Deckkraft), der Knopf blendet aus – Lage und Größe bleiben exakt gleich */
-.eimp.wr{opacity:.42}
-.eimp.wr .inext{opacity:0;pointer-events:none;transform:scale(.8)}
+/* Sobald etwas geschrieben ist, gehört die Frage zum Eintrag: sie wird eine Spur leiser, bleibt aber gut lesbar (≥ 4,5:1, t-frage), der
+   Knopf blendet aus – Lage und Größe bleiben exakt gleich, auch beim Wiederöffnen */
+.iq{transition:opacity var(--t4) var(--ease)}
+.eimp.wr .iq{opacity:.74}
+.eimp.wr .inext{opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--t2) var(--ease), visibility 0s linear var(--t2)}
+.eimp.still :is(.iq,.inext){transition:none}
 .eimp:not([hidden]) + .ebody{margin-top:36px}
 @media (min-width:960px){
   .eimp{grid-column:2;margin:0}
   .iq{font-size:36px}
-  .isrc{margin-top:12px}
+  .isrc{margin-top:14px}
   .eimp:not([hidden]) + .ebody{margin-top:46px}
 }
 /* Einstellungen › Beim Schreiben: Federschalter */

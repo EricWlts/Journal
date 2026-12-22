@@ -1,6 +1,6 @@
 # CODEMAP
 
-Stand: 2026-12-05 (v144). Seit lesbar-14 ist JavaScript mit Prettier gesetzt (eine Anweisung je Zeile) – Funktionsnamen wie bisher per `grep -n`. Bewusst ohne Zeilennummern – sie waren nach jeder Änderung falsch. Stellen mit `grep -n "name" js/*.js styles.css index.html` suchen. Skript-Reihenfolge: `<script src>` in index.html: core, home, calendar, side, entry, save, nav, ui, gestures, io, sync, start, intro.
+Stand: 2026-12-22 (v145). Seit lesbar-14 ist JavaScript mit Prettier gesetzt (eine Anweisung je Zeile) – Funktionsnamen wie bisher per `grep -n`. Bewusst ohne Zeilennummern – sie waren nach jeder Änderung falsch. Stellen mit `grep -n "name" js/*.js styles.css index.html` suchen. Skript-Reihenfolge: `<script src>` in index.html: core, home, calendar, side, entry, save, nav, ui, gestures, io, sync, start, intro.
 
 ## Dateien
 - `index.html`: HTML-Gerüst, Ansichten (Start, Eintrag, Einstellungen), Kopf-Skript `lightStage`, Skript-Einbindung
@@ -274,3 +274,11 @@ Stand: 2026-12-05 (v144). Seit lesbar-14 ist JavaScript mit Prettier gesetzt (ei
 ## lesbar-14 (05.12.2026, v144)
 - `.prettierrc.json`, `.prettierignore`, `.git-blame-ignore-revs`; Befehl in `tests/README.md` („Setzen“), Prüfung in `tests/t-version.mjs`.
 - `// prettier-ignore`: core.js (`MONTHS`, `MSHORT`, `WD`, `WDLONG`), intro.js (`E`), nav.js (`SQC`), calendar.js (`mv` in den Jahres-Keyframes).
+
+## frage-15 (22.12.2026, v145)
+- **Frage gehört zum Eintrag:** Feld `prompt: { text, source }`. entry.js: `promptNow` (Wortlaut der gezeigten Frage), `promptOpen(e)` (noch wählbar: neues, leeres Blatt), `promptOf(e)` (geprüftes Feld), `promptKey`, `paintImp(p, still)`; save.js: `writeAids` zeigt wählbare Frage oder `promptOf(S.cur)`, `onEdit` setzt `e.prompt` mit dem ersten Zeichen, `keepDraft`/`restoreDraft`; sync.js: `cleanEntry`, `applyRemote` (fehlt das Feld in einer fremden Fassung, bleibt es und geht wieder hoch); io.js: `promptMd`; nav.js `sqStart` blendet die Frage beim Öffnen am iPhone mit ein. `sigOf` bewusst unverändert.
+- **Knopf:** index.html `#eImp` = `.inext` + `.itx` (`#eImpT`, `#eImpS`); styles.css `.inext` hängt absolut über der Frage (44 × 44, linke Kante = Textkante), Höhe gleitet nur noch an `.itx.hgt`; `impNext`/`impRest` (mehrere Klicks: die zuletzt gewählte kommt, kein Stau). pointerdown/mousedown auf dem Knopf nimmt der Schreibmarke den Fokus nicht (ui.js).
+- **Tageszahl:** save.js `DN_MIN` 750, `DN_MAX` 1000, `dnDur`; `DN_SLOW` entfernt. `dnPrep` gibt mitten im Lauf Dauer und Kurve an Fläche und Ring weiter (`SW.rd`/`SW.re`).
+- **Schreibmarke:** gestures.js `caretPoint(range)` – wo der nächste Buchstabe erscheint; genutzt von `softCaret` (`rectAt`), `typewriter` (`lineOf`) und `caret` (iPhone, ohne weiches Scrollen). ui.js: Fokus-Zuhörer erkennt Fensterwechsel (`away`), Blur baut das Feld nur beim echten Verlassen um, `compositionend` räumt nach Diktat auf. save.js: `onEdit(ev)` mit `S.typed`, `onEdit.hole` (Rückgängig nach „Alles löschen“).
+- **Abgleich beim Schreiben:** sync.js `isWriting`, `WRITE_MS`, `applyRemote` neu (ein Zug ohne Warten, Objekte behalten ihre Identität); entry.js `caretMark`/`caretBack`/`refreshSheet`, `renderEntry(dir, stay)`.
+- Tests: `tests/t-cursor.mjs`, `tests/t-frage.mjs`; angepasst `t-brief` (Frage .74 statt .42), `t-wechsel` (neue Dauern).

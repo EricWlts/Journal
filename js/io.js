@@ -352,6 +352,11 @@ async function makeZip(files) {
   e.setUint32(16, off, true);
   return new Blob([...parts, ...cen, e], { type: 'application/zip' });
 }
+// Frage des Eintrags als Zitat über dem Text (Quelle auf eigener Zeile)
+const promptMd = (e) => {
+  const p = promptOf(e);
+  return p ? '> *' + p.text + '*' + (p.source ? '  \n> – ' + p.source : '') + '\n\n' : '';
+};
 async function exportMarkdown() {
   const note = $('noteMd');
   note.textContent = 'Erstelle Markdown …';
@@ -386,6 +391,7 @@ async function exportMarkdown() {
         ' ' +
         day.getFullYear() +
         '\n\n' +
+        promptMd(e) +
         fullOf(e).replace(/\u2028/g, '  \n'); // Umschalt+Enter = harter Zeilenumbruch in Markdown
       const lines = [];
       for (const pid of e.photos || []) {

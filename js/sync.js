@@ -31,6 +31,7 @@ const cleanEntry = (e) =>
     },
     e.wx ? { wx: e.wx } : {},
     e.sun ? { sun: e.sun } : {},
+    promptOf(e) ? { prompt: promptOf(e) } : {},
     e.deleted ? { deleted: e.deleted } : {}
   );
 const deviceName = () =>
@@ -482,78 +483,80 @@ async function keepLoser(e) {
   keepLoser.t = setTimeout(() => toast('Zwei Fassungen – die ältere liegt im Papierkorb'), 0);
   return c;
 }
+/* frage-15 · „Ich habe getippt“ oder „von außen geändert“? Allein die Schreibmarke im Blatt zählt nicht als Schreiben (am Mac steht sie immer
+   dort – früher verlor deshalb die neuere Fassung vom iPhone gegen das nur offen stehende Blatt).
+   Es schreibt, wer Ungespeichertes hat, gerade speichert oder in den letzten Sekunden getippt hat. */
+const WRITE_MS = 5000;
+const isWriting = (e) =>
+  isSaving(e) ||
+  !!e._unsaved ||
+  (e._savedSig !== undefined && sigOf(e) !== e._savedSig) ||
+  (e === S.cur && !!S.typed && S.typed.e === e && performance.now() - S.typed.t < WRITE_MS);
 async function applyRemote(updated, removed) {
-  const cur = S.cur,
-    onSheet = !!cur && S.stack.includes('entry');
-  // offenes Blatt ungespeichert, im Speichern oder gerade im Schreiben? Dann gewinnt die lokale Fassung. (_dirty =
-  // nur noch nicht hochgeladen: gilt die Regel „zuletzt geändert gewinnt“, Zeile ~104 filtert ältere
-  // Remote-Fassungen schon heraus.)
-  const busy =
-    !!cur &&
-    !!cur.id &&
-    (isSaving(cur) || (cur._savedSig !== undefined && sigOf(cur) !== cur._savedSig) || (onSheet && typing()));
-  const nb =
-    cur && cur.id && !busy && (removed.includes(cur.id) || updated.some((r) => r.id === cur.id && r.deleted))
-      ? adjacentOf(-1) || adjacentOf(1)
-      : null;
-  const before = cur ? sigOf(cur) : '',
-    put = [];
-  let curGone = false;
-  const keep = [];
+  /* Alles, was Zustand und Blatt betrifft, läuft in einem Zug ohne Warten: Dazwischen kann kein Buchstabe fallen, der danach als fremde Änderung
+     gelten würde. Erst danach wird gespeichert. */
+  const put = [],
+    jobs = [],
+    del = [];
+  let fresh = false,
+    gone = false;
   for (const r of updated) {
     const old = Sync.find(r.id);
-    if (old && old === cur && busy) {
+    if (old && isWriting(old)) {
       // lokale Fassung bleibt, lädt erneut hoch; die fremde bei verschiedenem Inhalt in den Papierkorb
-      if (sigOf(cur) !== sigOf(r)) await keepLoser(r);
-      cur._dirty = true;
-      keep.push(cur);
+      if (sigOf(old) !== sigOf(r)) jobs.push(keepLoser(r));
+      old._dirty = true;
+      if (!old._unsaved) put.push(old);
       continue;
     }
-    // Fall A: fremde Fassung ist neuer, die lokale ungeladene bleibt im Papierkorb
-    if (old && old._dirty && sigOf(old) !== sigOf(r)) await keepLoser(old);
-    r._dirty = false;
-    r._savedSig = undefined;
-    let t = r;
-    // Identität behalten
-    if (old && old === cur) {
-      Object.assign(cur, r);
-      delete cur.deleted;
-      if (r.deleted) cur.deleted = r.deleted;
-      t = cur;
-    }
+    const before = old ? sigOf(old) : '';
+    // Fall A: fremde Fassung ist neuer, die lokale ungeladene bleibt im Papierkorb (keepLoser kopiert sofort)
+    if (old && old._dirty && before !== sigOf(r)) jobs.push(keepLoser(old));
+    // Identität behalten: offenes Blatt, Suchtreffer und Liste zeigen weiter auf dasselbe Objekt
+    const t = old ? Object.assign(old, r) : r;
+    if (!r.deleted) delete t.deleted;
+    // eine ältere App-Fassung kennt das Feld `prompt` nicht und lässt es weg: die Frage bleibt und geht wieder mit hoch
+    t._dirty = !!(promptOf(t) && !promptOf(r));
     t._savedSig = sigOf(t);
-    S.entries = S.entries.filter((x) => x.id !== r.id);
-    S.trash = S.trash.filter((x) => x.id !== r.id);
+    S.entries = S.entries.filter((x) => x !== t);
+    S.trash = S.trash.filter((x) => x !== t);
     (t.deleted ? S.trash : S.entries).push(t);
     put.push(t);
-    if (t === cur && t.deleted) curGone = true;
+    if (t === S.cur) {
+      gone = !!t.deleted;
+      fresh = !gone && before !== t._savedSig;
+    }
   }
-  for (const e of keep) put.push(e);
-  if (put.length) await DB.putMany('entries', put);
   for (const id of removed) {
-    if (cur && cur.id === id && busy) {
-      cur._dirty = true;
-      await DB.put('entries', cur);
+    const old = Sync.find(id);
+    if (old && isWriting(old)) {
+      old._dirty = true;
+      put.push(old);
       continue;
     }
-    if (cur && cur.id === id) curGone = true;
+    if (old && old === S.cur) gone = true;
     S.entries = S.entries.filter((x) => x.id !== id);
     S.trash = S.trash.filter((x) => x.id !== id);
-    await DB.del('entries', id);
+    del.push(id);
   }
   reindex();
   if (S.navList) S.navList = S.navList.filter((x) => !x.deleted && S.entries.includes(x));
-  S.homeDirty = true;
-  renderHome();
-  if (!cur) return;
-  if (curGone) {
-    // der offene Eintrag wurde anderswo gelöscht
+  if (gone) {
+    // der offene Eintrag wurde anderswo gelöscht: Mac zum Nachbarn, iPhone zurück zur Liste
     if (isDesktop()) {
+      const had = document.activeElement === $('eBody'),
+        nb = adjacentOf(-1) || adjacentOf(1);
       S.cur = null;
       openEntry(nb || draftFor(keyOf(today())));
+      if (had) caretEnd();
     } else {
       S.cur = null;
       if (S.stack[S.stack.length - 1] === 'entry') back();
     }
-  } else if (cur.id && S.entries.includes(cur) && sigOf(cur) !== before && S.stack.includes('entry')) openEntry(cur);
+  } else if (fresh && S.stack.includes('entry')) refreshSheet();
+  S.homeDirty = true;
+  renderHome();
+  await Promise.all(jobs);
+  if (put.length) await DB.putMany('entries', put);
+  for (const id of del) await DB.del('entries', id);
 }

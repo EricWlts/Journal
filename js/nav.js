@@ -679,6 +679,9 @@ function sqStart(kd) {
         sqA(el, { opacity: [0, 1] }, { duration: 900, delay: 920, easing: SQC.pen }, { opacity: '1' });
       end = Math.max(end, 1820);
     } else {
+      // Frage des Eintrags kommt mit der ersten Zeile, als Ganzes
+      if (!$('eImp').hidden)
+        sqA($('eImp'), { opacity: [0, 1] }, { duration: 900, delay: 920, easing: SQC.pen }, { opacity: '1' });
       const S2 = sqStrips();
       sqA(b, { opacity: [0, 0] }, { duration: SQ_LAND, fill: 'none' }, { opacity: '1' }, null);
       if (S2.c) {

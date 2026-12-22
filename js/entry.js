@@ -2,7 +2,8 @@
 'use strict';
 /* ---------- rendering: entry ---------- */
 const photoURLs = new Map();
-async function renderEntry(dir) {
+async function renderEntry(dir, stay) {
+  // stay: derselbe Eintrag, nur neuer Inhalt vom Abgleich – nichts scrollt, nichts blendet
   const e = S.cur;
   const c = new Date(e.created),
     d = e.date ? parseKey(e.date) : c; // Tag nach `date` (4-Uhr-Grenze), Uhrzeit echt
@@ -27,8 +28,10 @@ async function renderEntry(dir) {
   saveMark(null);
   setBody(fullOf(e));
   writeAids();
-  $('entry').scrollTop = 0;
-  if (S.holdTop) S.holdTop(); // sofort oben – auch bevor Fotos geladen sind
+  if (!stay) {
+    $('entry').scrollTop = 0;
+    if (S.holdTop) S.holdTop(); // sofort oben – auch bevor Fotos geladen sind
+  }
   const ph = $('ePhotos');
   ph.innerHTML = '';
   for (const pid of e.photos || []) {
@@ -47,6 +50,7 @@ async function renderEntry(dir) {
     img.decoding = 'async';
     ph.appendChild(img);
   }
+  if (stay) return;
   const inner = $('entryInner');
   inner.classList.remove('in-l', 'in-r');
   void inner.offsetWidth;
@@ -99,6 +103,82 @@ function setBody(full) {
 // leer = Platzhalter/Vorschlag zeigen
 function markMt(b) {
   b.classList.toggle('mt', !b.textContent.replace(/[\u200b\s]/g, '') && !b.querySelector('img'));
+}
+/* Schreibmarke über einen Neuaufbau retten (Abgleich bringt neuen Inhalt in das offene Blatt): gemerkt wird Zeile und Stelle darin, danach
+   wandert sie mit ihrem Text – auch wenn davor Zeilen dazugekommen sind. */
+const lenOf = (n) =>
+  n.nodeType === 3 ? n.length : n.nodeName === 'BR' ? 1 : [...n.childNodes].reduce((a, c) => a + lenOf(c), 0);
+function caretMark(b) {
+  const s = getSelection();
+  if (document.activeElement !== b || !s.rangeCount) return null;
+  const r = s.getRangeAt(0);
+  if (!b.contains(r.startContainer)) return null;
+  const lines = bodyText(b).split('\n');
+  if (r.startContainer === b) return { i: Math.min(r.startOffset, lines.length - 1), o: 0, lines };
+  let d = r.startContainer;
+  while (d.parentNode !== b) d = d.parentNode;
+  const q = document.createRange();
+  q.setStart(d, 0);
+  q.setEnd(r.startContainer, r.startOffset);
+  return { i: [...b.childNodes].indexOf(d), o: lenOf(q.cloneContents()), lines };
+}
+function caretBack(b, m) {
+  const A = m.lines,
+    B = bodyText(b).split('\n'),
+    same = (x, y) => {
+      let k = 0;
+      while (k < x.length && k < y.length && x[k] === y[k]) k++;
+      return k;
+    },
+    rev = (x) => [...x].reverse();
+  let i = m.i,
+    o = m.o;
+  const pre = same(A, B);
+  if (i >= pre) {
+    // die Zeile mit den meisten gemeinsamen Zeichen (Anfang + Ende), sonst dieselbe Nummer
+    const x = A[i] || '',
+      like = (y) => {
+        const p = same(x, y);
+        return p + (p === x.length || p === y.length ? 0 : same(rev(x), rev(y)));
+      };
+    let best = 0;
+    i = Math.min(i, B.length - 1);
+    for (let k = pre; k < B.length; k++) if (like(B[k]) > best) [best, i] = [like(B[k]), k];
+    const y = B[i];
+    if (o > same(x, y) && x.length - o <= same(rev(x), rev(y))) o = y.length - (x.length - o);
+    o = Math.max(0, Math.min(o, y.length));
+  }
+  const r = document.createRange(),
+    d = b.childNodes[i];
+  if (!d) return;
+  r.setStart(d, 0);
+  for (const c of d.childNodes) {
+    const l = lenOf(c);
+    if (c.nodeType === 3 && o <= l) {
+      r.setStart(c, o);
+      break;
+    }
+    if (o < l) {
+      r.setStartBefore(c);
+      break;
+    }
+    o -= l;
+    r.setStartAfter(c);
+  }
+  r.collapse(true);
+  const s = getSelection();
+  s.removeAllRanges();
+  s.addRange(r);
+}
+// offenes Blatt zeigt den neuen Inhalt von S.cur: Scrollstand und Schreibmarke bleiben, wo sie waren
+function refreshSheet() {
+  const b = $('eBody'),
+    v = $('entry'),
+    y = v.scrollTop,
+    m = caretMark(b);
+  renderEntry(0, true);
+  if (m) caretBack(b, m);
+  v.scrollTop = y;
 }
 function bodyText(b) {
   // Text aus dem Feld lesen – unabhängig davon, wie der Browser Zeilen anlegt (div, br oder \n)
@@ -187,7 +267,7 @@ function toggleW(k) {
     localStorage.setItem('journal.write', JSON.stringify({ greet: WS.greet, imp: WS.imp }));
   } catch (e) {}
   markW();
-  if (k === 'greet') writeAids();
+  writeAids(); // gleich anwenden – sonst verschwände die Frage erst mit dem ersten Buchstaben und der Text spränge
 }
 let IMP = null;
 function loadImp() {
@@ -204,7 +284,7 @@ function loadImp() {
       loadImp.p = null;
     });
 }
-const AID = { e: null, i: -1 }; // das neue Blatt, für das der Impuls gilt; i < 0 = Impuls des Tages
+const AID = { e: null, i: -1 }; // das neue Blatt, für das eine Frage zur Wahl steht; i < 0 = Frage des Tages
 const doyOf = (k) => {
   const d = parseKey(k);
   return Math.round((d - new Date(d.getFullYear(), 0, 1)) / 864e5) + 1;
@@ -215,56 +295,75 @@ const typo = (t) =>
     .replace(/ - /g, ' – ')
     .replace(/\.\.\./g, '…');
 const impIdx = () => (AID.i >= 0 ? AID.i : (doyOf(S.cur.date) - 1) % IMP.length);
-/* Tagesimpuls als Motto über dem Blatt (wie in einem Buch): natürliche Höhe, keine feste Zeilenzahl.
-   Beim Losschreiben bleibt er genau an seinem Platz und tritt nur farblich zurück – nichts rückt, nichts schrumpft. */
-function paintImp(soft) {
-  // Wörter bauen sich gestaffelt auf (nur opacity/transform)
-  const e = S.cur,
-    i = impIdx(),
-    c = IMP[i],
-    box = $('eImp'),
-    q = $('eImpT');
-  const ws = typo(c.t).split(' ');
-  box.classList.add('pre');
+/* frage-15 · Die Frage gehört zum Eintrag: Feld `prompt: { text, source }` – der Wortlaut, wie er auf dem Blatt stand, keine Nummer
+   (impulse.json darf sich ändern). Gesetzt wird es mit dem ersten geschriebenen Zeichen, danach nie mehr geraten oder ergänzt. */
+const promptNow = () => {
+  const c = IMP[impIdx()];
+  return Object.assign({ text: typo(c.t) }, c.q ? { source: typo(c.q) } : {});
+};
+// noch wählbar: neues Blatt, noch leer, Tagesimpuls an und geladen
+const promptOpen = (e) => AID.e === e && !hasContent(e) && WS.imp && !!IMP;
+// nur saubere Felder weitergeben (Abgleich, Entwurf)
+const promptOf = (e) => {
+  const p = e.prompt;
+  if (!p || typeof p.text !== 'string' || !p.text) return null;
+  return Object.assign({ text: p.text }, typeof p.source === 'string' && p.source ? { source: p.source } : {});
+};
+/* Frage als Motto über dem Blatt (wie in einem Buch): natürliche Höhe, keine feste Zeilenzahl.
+   Beim Losschreiben bleibt sie genau an ihrem Platz und wird nur eine Spur leiser – nichts rückt, nichts schrumpft.
+   still: gespeicherte Frage steht einfach da; sonst bauen sich die Wörter gestaffelt auf (nur opacity/transform) */
+const promptKey = (p) => p.text + '|' + (p.source || '');
+function paintImp(p, still) {
+  const box = $('eImp'),
+    ws = p.text.split(' ');
+  if (!still) box.classList.add('pre');
   box.classList.remove('out');
-  q.innerHTML = ws.map((w, k) => '<span class="wq" style="--k:' + k + '">' + esc(w) + '</span>').join(' ');
-  $('eImpS').textContent = c.q ? '– ' + typo(c.q) : '';
+  $('eImpT').innerHTML = ws.map((w, k) => '<span class="wq" style="--k:' + k + '">' + esc(w) + '</span>').join(' ');
+  $('eImpS').textContent = p.source ? '– ' + p.source : '';
   box.style.setProperty('--n', ws.length);
-  box.dataset.for = e.created + '|' + i;
+  box.dataset.for = promptKey(p);
   void box.offsetWidth;
   box.classList.remove('pre');
 }
 function impNext() {
-  // anderer Impuls: Wörter treten zurück, die neuen bauen sich auf; die Höhe gleitet, statt zu springen
-  if (!IMP || !S.cur || $('eImp').classList.contains('wr')) return;
+  // andere Frage: Wörter treten zurück, die neuen bauen sich auf; die Höhe darunter gleitet. Der Knopf selbst steht fest.
+  if (!S.cur || !promptOpen(S.cur)) return;
   const box = $('eImp'),
+    itx = box.querySelector('.itx'),
     cur = impIdx();
   let ni = cur;
   while (ni === cur) ni = Math.floor(Math.random() * IMP.length);
   AID.i = ni;
-  clearTimeout(impNext.t);
+  // schnell hintereinander: die alte Frage geht gerade – es kommt gleich die zuletzt gewählte, nichts staut sich
+  if (impNext.t) return;
   clearTimeout(impNext.h);
-  const h0 = box.getBoundingClientRect().height;
   box.classList.remove('pre');
   box.classList.add('out');
+  const e = S.cur;
   impNext.t = setTimeout(() => {
-    box.style.height = h0 + 'px';
-    paintImp();
-    box.style.height = 'auto';
-    const h1 = box.getBoundingClientRect().height;
-    box.style.height = h0 + 'px';
-    void box.offsetWidth;
-    if (Math.abs(h1 - h0) < 1) {
-      box.style.height = '';
-      return;
-    }
-    box.classList.add('hgt');
-    box.style.height = h1 + 'px';
-    impNext.h = setTimeout(() => {
-      box.classList.remove('hgt');
-      box.style.height = '';
-    }, 600);
+    impNext.t = 0;
+    // inzwischen losgeschrieben oder das Blatt gewechselt
+    if (S.cur !== e || !promptOpen(e)) return;
+    const h0 = itx.getBoundingClientRect().height;
+    itx.classList.remove('hgt');
+    itx.style.height = 'auto';
+    paintImp(promptNow());
+    const h1 = itx.getBoundingClientRect().height;
+    itx.style.height = '';
+    if (Math.abs(h1 - h0) < 1) return;
+    itx.style.height = h0 + 'px';
+    void itx.offsetWidth;
+    itx.classList.add('hgt');
+    itx.style.height = h1 + 'px';
+    impNext.h = setTimeout(impRest, 600);
   }, 200);
+}
+function impRest() {
+  // Höhe wieder frei
+  const itx = $('eImp').querySelector('.itx');
+  clearTimeout(impNext.h);
+  itx.classList.remove('hgt');
+  itx.style.height = '';
 }
 /* Haptik iPhone (iOS 18+, Regel 4): ein versteckter Schalter <input switch> gibt beim Umschalten ein leises Tippen. Scheitert leise. */
 // Fokus nie behalten

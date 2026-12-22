@@ -280,21 +280,19 @@ export default (test, h) => {
       // Runterziehen: Blatt und Startseite ohne filter, dunkle Ebene statt brightness
       await page.evaluate(() => {
         const f = (x, y, t) =>
-          document
-            .getElementById('entry')
-            .dispatchEvent(
-              new TouchEvent(t, {
-                bubbles: true,
-                cancelable: true,
-                touches:
-                  t === 'touchend'
-                    ? []
-                    : [new Touch({ identifier: 1, target: document.getElementById('entry'), clientX: x, clientY: y })],
-                changedTouches: [
-                  new Touch({ identifier: 1, target: document.getElementById('entry'), clientX: x, clientY: y })
-                ]
-              })
-            );
+          document.getElementById('entry').dispatchEvent(
+            new TouchEvent(t, {
+              bubbles: true,
+              cancelable: true,
+              touches:
+                t === 'touchend'
+                  ? []
+                  : [new Touch({ identifier: 1, target: document.getElementById('entry'), clientX: x, clientY: y })],
+              changedTouches: [
+                new Touch({ identifier: 1, target: document.getElementById('entry'), clientX: x, clientY: y })
+              ]
+            })
+          );
         window.__pull = (y, t) => f(200, y, t);
       });
       await page.evaluate(() => {

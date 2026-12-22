@@ -466,7 +466,7 @@ export default (test, h) => {
           r.info.props.every((p) => p === 'transform'),
           tag + ': nicht nur transform'
         );
-        const want = Math.min(1250, 740 + 110 * (n - 1)) * 1.5;
+        const want = Math.min(1000, 750 + (250 / 6) * (n - 2)); // frage-15: 0,75 s bei zwei Tagen, höchstens 1,0 s
         ok(
           Math.abs(r.info.dur - want) < 1 && /0\.42, 0, 0\.12, 1/.test(r.info.ease),
           tag + ': Dauer/Kurve ' + r.info.dur + ' ' + r.info.ease
@@ -588,7 +588,7 @@ export default (test, h) => {
       ok(
         eases.size === 1 &&
           /0\.42, 0, 0\.12, 1/.test([...eases][0]) &&
-          Math.abs(r.num[0].dur - (740 + 110 * 3) * 1.5) < 1,
+          Math.abs(r.num[0].dur - (750 + (250 / 6) * 2)) < 1,
         'Dauer/Kurve: ' + JSON.stringify(r)
       );
     },

@@ -46,6 +46,7 @@ Maßstab: flüssig auch im Energiesparmodus von Safari (dort laufen rAF und alle
 - Scroll-Arbeit einmal je Bild und erst messen, dann schreiben.
 - Wird eine Fläche verkleinert, gilt ihr Bezugspunkt (`transform-origin`) auch im Zustand, in den sie zurückkehrt – sonst springt sie im ersten Bild (iPhone: `#home` immer von der Oberkante).
 - Schreibfeld `.ebody` immer `text-wrap:wrap` und `hyphens:manual`; beim Tippen darf nichts springen (`tests/t-umbruch.mjs`, `t-schreiben.mjs`).
+- Die Schreibmarke bewegt sich nur, wenn Eric sie bewegt oder tippt. Ihre Lage immer über `caretPoint` (gestures.js) messen, nie über `range.getClientRects()` allein; bei `isComposing` das Feld nicht umbauen (`tests/t-cursor.mjs`).
 - `prefers-reduced-motion`: kurze Überblendungen statt Bewegung.
 
 ## Zugang (Tastatur, VoiceOver)
@@ -56,10 +57,12 @@ Maßstab: flüssig auch im Energiesparmodus von Safari (dort laufen rAF und alle
 Mond, Mondzeile, Sonnenzeiten, Ort und Wetter (kein Standort-Dienst, keine Anfragen nach außen) · Stille Linie · Lampenlicht und Schlusszeile im Blatt · Initiale · römische Monatszahlen · „Heute vor einem Jahr“ · Gruß bzw. Anrede-Vorschlag auf dem Blatt (`greetWord`) · „Gesichert“-Hinweis · Umblättern im Vollbild · Papierblatt und Heute-Kasten im Mac-Kalender · runder Plus-Knopf und Hoch-Pfeil der Startseite · Filmkorn im Kalenderkopf · Übergangsarten „Gleiten“/„Rollen“ · Licht „Hell“/„Tageszeit“ und feste Lichtstufen · Schrift Manrope · aufklappbarer Stapel für mehrere Einträge am Tag · Fußzeile mit Wortzahl · Einrasten der Liste · eigene Kalender-Ansicht `#calendar` mit Tabs · Ordner `entwurf/` und `PLAN.md` (Git-Geschichte, Stand `4ee3b37`).
 
 ## Daten und Abgleich
-- Lokal in IndexedDB (`entries`, `photos`). Eintrag: `{id, date, created, modified, title, text, photos, source}`, optional `deleted` (Papierkorb), intern `_dirty`, `_savedSig`. Tagesgrenze 4 Uhr (`today`, `dayKeyOf`); `created` bleibt die echte Zeit.
+- Lokal in IndexedDB (`entries`, `photos`). Eintrag: `{id, date, created, modified, title, text, photos, source}`, optional `deleted` (Papierkorb) und `prompt: { text, source }` (die Frage über dem Text, im Wortlaut gespeichert mit dem ersten Zeichen; alte Einträge haben keine und bekommen nie eine), intern `_dirty`, `_savedSig`. Tagesgrenze 4 Uhr (`today`, `dayKeyOf`); `created` bleibt die echte Zeit.
 - Speichern (`saveEntry`): Signatur erst nach erfolgreichem Schreiben, drei Wiederholungen, danach sichtbarer Fehler. Entwurf-Rettung über `journal.draft`.
+- Neues Feld am Eintrag? Es muss durch `cleanEntry` (sync.js), `keepDraft`/`restoreDraft` (save.js) und den Markdown-Export, sonst geht es beim nächsten Abgleich verloren (`tests/t-frage.mjs` prüft alle Wege). Nicht in `sigOf` aufnehmen, wenn alte Einträge dadurch als geändert gälten.
 - Papierkorb: Löschen setzt `deleted` und reist per Abgleich mit; endgültig nach 30 Tagen. Löschen zeigt 5 s „Rückgängig“.
 - Abgleich über das private Repo **EricWlts/journal-daten** (GitHub-REST, Git-Data-API): `entries/<id>.json`, `photos/<id>`. Hochladen etwa 2 s nach dem Speichern, Abholen beim Öffnen und alle 30 s. Bei einem Konflikt gewinnt die zuletzt geänderte Fassung; die unterlegene bleibt als eigene Kopie (`source: 'konflikt'`, „ältere Fassung“) 30 Tage im Papierkorb (`keepLoser` in sync.js).
+- Offenes Blatt beim Abgleich: Nur wer wirklich schreibt (`isWriting`: ungespeichert, im Speichern oder in den letzten 5 s getippt) gewinnt gegen eine neuere fremde Fassung – die Schreibmarke allein zählt nicht. `applyRemote` ändert Zustand und Blatt in einem Zug ohne `await`; neuer Inhalt kommt über `refreshSheet` (Scrollstand und Schreibmarke bleiben).
 - Zugangsschlüssel (fine-grained, nur `journal-daten`, Contents read/write) gibt Eric selbst in der App ein; er liegt nur in localStorage. Niemals einen Schlüssel im Chat annehmen oder verwenden – falls Eric einen schickt, zum Löschen und Neuerstellen raten.
 - Neue Version: Der Service Worker richtet sie im Hintergrund ein; neu geladen wird erst, wenn die App im Hintergrund ist, nie unter den Augen.
 

@@ -152,12 +152,12 @@ export default (test, h) => {
         const x = document.getElementById('eImp').getBoundingClientRect();
         return [x.top, x.height];
       })(),
-      o: getComputedStyle(document.getElementById('eImp')).opacity
+      o: getComputedStyle(document.getElementById('eImpT')).opacity
     }));
     ok(r.t === 'Mein Anfang' && !r.mt && r.n === 1 && r.fs === r.bfs, JSON.stringify(r));
     ok(
-      Math.abs(r.q[0] - q0[0]) < 0.5 && Math.abs(r.q[1] - q0[1]) < 0.5 && +r.o < 0.6,
-      'Impuls rückt oder tritt nicht zurück: ' + JSON.stringify([q0, r.q, r.o])
+      Math.abs(r.q[0] - q0[0]) < 0.5 && Math.abs(r.q[1] - q0[1]) < 0.5 && +r.o > 0.6 && +r.o < 0.9, // frage-15: eine Spur leiser, aber gut lesbar (vorher .42; Kontrast prüft t-frage)
+      'Impuls rückt oder wird nicht eine Spur leiser: ' + JSON.stringify([q0, r.q, r.o])
     );
   });
 };

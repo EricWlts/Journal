@@ -831,17 +831,99 @@ $('home')
     true
   );
 })();
+/* frage-15 · Wo erscheint der nächste Buchstabe? Eine Messung für alle drei Nutzer: gezeichnete Marke (Mac), Schreibmaschine (Mac), Scrollen (iPhone).
+   Die Range selbst reicht nicht: Nach Umschalt+Enter meldet sie nichts, und am weichen Umbruch das Ende der Zeile davor (Safari und Chrome).
+   Darum zählt zuerst der Buchstabe hinter der Marke, dann die Range, dann das Zeichen davor.
+   Ergebnis { x, top, h, el } oder null (nur in einer leeren Zeile, die nichts zu messen hat). */
+function caretPoint(rg) {
+  let n = rg.startContainer,
+    o = rg.startOffset;
+  const ok = (r) => (r && r.height ? r : null);
+  const chars = (node, a, z) => {
+    const q = document.createRange();
+    q.setStart(node, a);
+    q.setEnd(node, z);
+    return ok([...q.getClientRects()].find((r) => r.height));
+  };
+  const at = (r, x, el) => ({ x, top: r.top, h: r.height, el });
+  // in den Absatz bzw. an den Text heran
+  while (n.nodeType === 1) {
+    const kid = n.childNodes[o],
+      pre = n.childNodes[o - 1];
+    if (kid && kid.nodeName !== 'BR') [n, o] = [kid, 0];
+    else if (pre && pre.nodeType === 3 && pre.length) [n, o] = [pre, pre.length];
+    else break;
+  }
+  const box = n.nodeType === 3 ? n.parentElement : n,
+    lineH = () => {
+      const cs = getComputedStyle(box);
+      return parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.6;
+    };
+  // Lage eines <br>: es sitzt am Ende seiner Zeile; misst der Browser es nicht, von der letzten messbaren Zeile davor weiterzählen
+  const brAt = (br) => {
+    const r = ok(br.getBoundingClientRect());
+    if (r) return at(r, r.left, box);
+    let k = 0,
+      p = br.previousSibling;
+    for (; p; p = p.previousSibling) {
+      if (p.nodeName === 'BR') k++;
+      else if (p.nodeType === 3 && p.length) {
+        const q = chars(p, p.length - 1, p.length);
+        return q
+          ? { x: k ? box.getBoundingClientRect().left : q.right, top: q.top + k * lineH(), h: q.height, el: box }
+          : null;
+      }
+    }
+    return null;
+  };
+  if (n.nodeType === 1) {
+    const kid = n.childNodes[o] || n.childNodes[o - 1];
+    // <div><br></div> bleibt der leeren Zeile überlassen (sitzt dort exakt wie eine Zeile mit Text)
+    return kid && kid.nodeName === 'BR' && n.childNodes.length > 1 ? brAt(kid) : null;
+  }
+  const d = n.data,
+    next = d[o] || '',
+    before = n.previousSibling,
+    prev = o ? d[o - 1] : !before ? '' : before.nodeName === 'BR' ? '\n' : (before.data || '').slice(-1);
+  if (next && !/\s/.test(next)) {
+    const r = chars(n, o, o + (d.codePointAt(o) > 0xffff ? 2 : 1));
+    if (r) return at(r, r.left, box);
+  }
+  if (prev === '\n') {
+    // Anfang einer neuen Zeile im Absatz
+    const r = next && chars(n, o, o + 1);
+    if (r) return at(r, r.left, box);
+    if (!next && n.nextSibling && n.nextSibling.nodeName === 'BR') return brAt(n.nextSibling);
+    const p = o && chars(n, o - 1, o);
+    if (p) return { x: box.getBoundingClientRect().left, top: p.top + lineH(), h: p.height, el: box };
+  }
+  const r = ok(rg.getClientRects()[0]);
+  if (r) return at(r, Math.min(r.left, box.getBoundingClientRect().right), box);
+  const p = o && chars(n, o - 1, o);
+  return p ? at(p, p.right, box) : null;
+}
+/* iPhone: Schreibzeile über der Tastatur halten. Ohne weiches Scrollen: das liefe bei jedem Buchstaben neu an, und Safari zeichnet seine
+   Marke währenddessen an der alten Stelle. So rückt das Blatt nur beim Zeilenwechsel – um genau eine Zeile. */
 (function caret() {
   const vv = window.visualViewport;
   if (!vv) return;
   function keep() {
     if (isDesktop() || !typing() || S.stack[S.stack.length - 1] !== 'entry') return; // Mac: Schreibmaschine übernimmt
     const sel = getSelection();
-    if (!sel.rangeCount) return;
-    const r = sel.getRangeAt(0).getBoundingClientRect();
-    if (!r || (!r.top && !r.bottom)) return;
-    const limit = vv.height - 36;
-    if (r.bottom > limit) $('entry').scrollBy({ top: r.bottom - limit, behavior: 'smooth' });
+    if (!sel.rangeCount || !$('eBody').contains(sel.getRangeAt(0).startContainer)) return;
+    const rg = sel.getRangeAt(0),
+      p = caretPoint(rg);
+    let end = p && p.top + p.h;
+    if (!p) {
+      // leere Zeile
+      const n = rg.startContainer,
+        el = n.nodeType === 3 ? n.parentElement : n.childNodes[rg.startOffset] || n;
+      const r = (el.nodeName === 'BR' ? el.parentElement : el).getBoundingClientRect();
+      if (el === $('eBody') || !r.height) return;
+      end = r.bottom;
+    }
+    const limit = vv.offsetTop + vv.height - 36;
+    if (end > limit + 1) $('entry').scrollTop += Math.ceil(end - limit);
   }
   vv.addEventListener('resize', () => setTimeout(keep, 60));
   $('eBody').addEventListener('input', () => requestAnimationFrame(keep));
@@ -896,11 +978,10 @@ $('home')
     while (blk !== b && blk.parentElement !== b) blk = blk.parentElement;
     const cs = getComputedStyle(blk),
       lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.6;
-    const rs = rg.getClientRects(),
-      r = rs.length ? rs[rs.length - 1] : null;
+    const r = caretPoint(rg);
     let mid;
-    if (r && r.height) mid = r.top + r.height / 2;
-    // leere Zeile (nach Enter) bzw. hinter einem <br>
+    if (r) mid = r.top + r.h / 2;
+    // leere Zeile (nach Enter)
     else {
       const q = blk.getBoundingClientRect();
       mid = blk.textContent ? q.bottom - lh / 2 : q.top + lh / 2;
@@ -1129,20 +1210,20 @@ $('home')
     return m;
   }
   function rectAt(rg) {
-    // Lage der Schreibmarke: erst die Range selbst, sonst die leere Zeile (div mit <br>) als Ganzes
-    let r = rg.getClientRects()[0];
-    if (r && (r.height || r.top)) {
-      const el = rg.startContainer.nodeType === 3 ? rg.startContainer.parentElement : rg.startContainer,
+    // Lage der Schreibmarke: dort, wo der nächste Buchstabe erscheint (caretPoint), sonst die leere Zeile (div mit <br>) als Ganzes
+    const r = caretPoint(rg);
+    if (r) {
+      const el = r.el,
         cs = getComputedStyle(el),
         fs = parseFloat(cs.fontSize);
-      if (fs && r.height && el !== b) {
+      if (fs && el !== b) {
         const lh = parseFloat(cs.lineHeight) || fs * 1.6,
           top0 = el.getBoundingClientRect().top + (parseFloat(cs.paddingTop) || 0),
           n = Math.max(0, Math.round((r.top - top0) / lh));
         // Glyphenfläche und Lage in der Zeile merken – damit leere Zeilen exakt gleich sitzen
-        K.set(cs.fontFamily + cs.fontStyle + fs, { k: r.height / fs, o: r.top - top0 - n * lh });
+        K.set(cs.fontFamily + cs.fontStyle + fs, { k: r.h / fs, o: r.top - top0 - n * lh });
       }
-      return { x: r.left, top: r.top, h: r.height, el };
+      return r;
     }
     let n = rg.startContainer;
     if (n.nodeType === 3) n = n.parentElement;

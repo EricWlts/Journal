@@ -40,8 +40,8 @@ export default (test, h) => {
     ],
     [/\.row\.snap::after/, 'Löschen-Fläche einer Zeile, absolut, nur beim Zuschnappen'],
     [
-      /\.eimp|\.pbox|\.isrc|\.irl|\.emem/,
-      'Tagesimpuls: Höhe gleitet nur beim Tipp auf „Anderer Impuls“ (vor dem Schreiben), sonst steht er fest'
+      /\.eimp|\.itx|\.pbox|\.isrc|\.irl|\.emem/,
+      'Tagesimpuls: Höhe gleitet nur beim Tipp auf „Andere Frage laden“ (vor dem Schreiben), sonst steht er fest'
     ],
     [/\.ylay \.yh/, 'unsichtbare Trefferfläche (nur Hintergrundfarbe)'],
     [/\.view|\.sctabs|\.dsearch/, 'reduced-motion-Liste / Sammelregel']

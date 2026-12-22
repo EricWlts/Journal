@@ -25,6 +25,22 @@ export default (test, h) => {
       document.getElementById('home').scrollTop = s;
     }, y);
     await page.waitForTimeout(110);
+    // der Kopf folgt einmal je Bild: erst messen, wenn die Lage steht (auf langsamen Rechnern sonst noch die vorige)
+    await page.evaluate(async () => {
+      const wk = document.getElementById('weekwrap'),
+        at = () =>
+          wk.getBoundingClientRect().height +
+          '|' +
+          S.hp +
+          '|' +
+          document.getElementById('list').getBoundingClientRect().top;
+      for (let i = 0, same = 0, a = at(); i < 60 && same < 3; i++) {
+        await new Promise((r) => requestAnimationFrame(r));
+        const b = at();
+        same = a === b ? same + 1 : 0;
+        a = b;
+      }
+    });
   };
   const hideRail = (page) => page.addStyleTag({ content: '.rail,.scrub{display:none!important}' });
   // Bildpunkte: Screenshot-Ausschnitt in einer leeren Zweitseite per Canvas dekodieren (keine Zusatzpakete)
@@ -147,7 +163,7 @@ export default (test, h) => {
     },
     ['iPhone'],
     null,
-    { ...M, cdp: true }
+    { ...M, cdp: true, light: 'tag' } // feste Farben: nachmittags im Winter ändert „Automatisch“ die Helligkeit des Kopfs
   );
 
   test(
@@ -688,6 +704,9 @@ export default (test, h) => {
       await check('Woche in 2 Wochen');
       await page.locator('#scMonth').click();
       await page.waitForTimeout(900);
+      // zwei Wochen weiter kann schon der nächste Monat sein (ab etwa dem 18.) – erst zurück zu heute, dann einen Monat zurück
+      await page.evaluate(() => sideToday());
+      await page.waitForTimeout(1200);
       await page.locator('[data-act=sideshift][data-dir="-1"]').click();
       await check('Monat zurück');
       await page.locator('#scYear').click();

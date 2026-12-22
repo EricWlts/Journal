@@ -9,14 +9,22 @@ function writeAids() {
     AID.i = -1;
     $('eImp').dataset.for = '';
   }
-  const fresh = AID.e === e,
-    empty = !hasContent(e);
+  // leeres neues Blatt: Frage zur Wahl. Sonst: die Frage, die zum Eintrag gehört (auch bei ausgeschaltetem Tagesimpuls) – oder keine
+  if (AID.e === e && !hasContent(e) && WS.imp && !IMP) loadImp();
   const box = $('eImp'),
-    want = fresh && WS.imp;
-  if (want && !IMP) loadImp();
-  box.hidden = !(want && IMP);
-  box.classList.toggle('wr', !empty); // beim Schreiben tritt der Impuls nur zurück (Farbe), die Lage bleibt
-  if (!box.hidden && box.dataset.for !== e.created + '|' + impIdx()) paintImp();
+    live = promptOpen(e),
+    p = live ? promptNow() : promptOf(e);
+  if (p && box.dataset.for !== promptKey(p)) {
+    clearTimeout(impNext.t);
+    impNext.t = 0;
+    impRest();
+    box.classList.toggle('still', !live);
+    box.hidden = false;
+    box.classList.toggle('wr', !live);
+    paintImp(p, !live);
+  }
+  box.hidden = !p;
+  box.classList.toggle('wr', !live);
   $('eBody').dataset.ph = 'Was möchtest du festhalten?';
 }
 const writeAidsSoon = writeAids;
@@ -51,7 +59,8 @@ function keepDraft(e) {
         title: e.title,
         text: e.text,
         photos: e.photos || [],
-        source: e.source || 'app'
+        source: e.source || 'app',
+        prompt: promptOf(e) || undefined
       })
     );
   } catch (x) {}
@@ -79,6 +88,7 @@ async function restoreDraft() {
     old.title = d.title;
     old.text = d.text;
     old.photos = d.photos;
+    if (promptOf(d)) old.prompt = promptOf(d);
   }
   e._dirty = true;
   e.modified = d.modified;
@@ -136,19 +146,39 @@ function saveMark(st) {
   clearTimeout(saveMark.t);
   d.className = st === 'error' ? 'savedot error' : 'savedot';
 }
-function onEdit() {
+function onEdit(ev) {
   const e = S.cur;
   if (!e) return;
-  const had = hasContent(e);
-  const b = $('eBody'),
-    full = bodyText(b),
+  // Diktat, Autokorrektur, Akzent-Tasten: solange der Browser am Wort arbeitet, das Feld nicht umbauen (sonst reißt die Eingabe ab)
+  const comp = !!(ev && ev.isComposing);
+  S.typed = { e, t: performance.now() };
+  const had = hasContent(e),
+    ask = promptOpen(e) ? promptNow() : null, // was gerade über dem leeren Blatt steht
+    b = $('eBody');
+  // „Alles löschen“ zurückgenommen: der Browser holt die Zeilen zurück, die von uns eingesetzte leere erste Zeile bliebe sonst davor stehen
+  const hole = onEdit.hole;
+  if (
+    hole &&
+    ev &&
+    /^history/.test(ev.inputType) &&
+    hole.parentNode === b &&
+    !hole.textContent &&
+    b.childNodes.length > 1
+  )
+    hole.remove();
+  const full = bodyText(b),
     nl = full.indexOf('\n');
   e.title = nl < 0 ? full : full.slice(0, nl);
   e.text = nl < 0 ? '' : full.slice(nl + 1); // erste Zeile = Titel, der Rest = Text
-  if (!full.trim() && nl < 0) {
+  // erstes geschriebenes Zeichen: die sichtbare Frage gehört ab jetzt zum Eintrag
+  if (ask && hasContent(e)) e.prompt = ask;
+  if (comp) {
+    // Aufräumen folgt mit compositionend
+  } else if (!full.trim() && nl < 0) {
     const f = b.firstChild;
     if (!(b.childNodes.length === 1 && f.nodeName === 'DIV' && !f.textContent && !f.querySelector('img'))) {
       b.innerHTML = '<div><br></div>';
+      onEdit.hole = b.firstChild;
       const r = document.createRange();
       r.setStart(b.firstChild, 0);
       r.collapse(true);
@@ -198,6 +228,7 @@ function syncTrash() {
   const e = S.cur;
   $('entry').classList.toggle('has-id', !!(e && e.id));
 }
+// Bewusst ohne `prompt`: Die Frage entsteht nur zusammen mit Text – so gelten alte Einträge nie als geändert
 const sigOf = (e) => (e.title || '') + '\u0001' + (e.text || '') + '\u0001' + (e.photos || []).join(',');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 /* Speichern: _savedSig erst nach erfolgreichem DB.put; bis zu 3 neue Versuche (0,5 s, 1,5 s, 4 s), dann sichtbar melden.
@@ -545,7 +576,7 @@ function dnSet(txt) {
   el.classList.remove('roll');
   el.style.minWidth = '';
 }
-/* zahl-8 (04.12.2026) · Tageszahl über mehrere Tage: Zählwerk je Ziffer (Erics Wahl aus dem Prototyp, Tempo „noch ruhiger“).
+/* zahl-8 (04.12.2026) · Tageszahl über mehrere Tage: Zählwerk je Ziffer (Erics Wahl aus dem Prototyp, Tempo seit frage-15 zügiger).
    Je Stelle ein eigener senkrechter Streifen (.dcol), nur Stellen, deren Ziffer sich ändert, rollen; gleiche
    Ziffern in Folge sind ein Fach.
    Ziffern sind verschieden breit: die Streifen rücken per translateX mit (Summe der Breiten links davon je
@@ -554,7 +585,6 @@ function dnSet(txt) {
    Nur transform, ein Animationsobjekt je Streifen mit Keyframes je Schritt (dazwischen linear), Kurve über den
    ganzen Lauf. Ein Tag Abstand bleibt bei der Rolle je Ziffer. */
 const DN_EZ = 'cubic-bezier(0.42, 0, 0.12, 1)';
-const DN_SLOW = 1.5; // Tempo „noch ruhiger“ – Eric will es erstmal so testen; hier ändern
 function dnSeq(a, b) {
   // Tageszahlen von a nach b (Datumsschlüssel), beide einschließlich; null bei weniger als 2 Tagen Abstand. .keys = Datumsschlüssel je Zahl
   if (!a || !b || a === b) return null;
@@ -571,7 +601,10 @@ function dnSeq(a, b) {
     { keys: ds.map(keyOf) }
   );
 }
-const dnDur = (seq) => Math.min(1250, SWD + 110 * (seq.length - 2)) * DN_SLOW;
+// frage-15: Eric fand 1,3–1,9 s zu langsam. Zwei Tage 0,75 s (wie ein Tag), je Schritt etwas mehr, höchstens 1,0 s (acht Schritte)
+const DN_MIN = 750,
+  DN_MAX = 1000;
+const dnDur = (seq) => Math.min(DN_MAX, DN_MIN + ((DN_MAX - DN_MIN) / 6) * (seq.length - 3));
 // Breite je Ziffer (einmal gemessen, neu bei anderer Schriftgröße bzw. nach dem Laden der Schriften)
 const DNW = { fs: '', w: {} };
 if (document.fonts && document.fonts.ready)
@@ -735,7 +768,10 @@ function dnPrep(txt, d, seq, key) {
       const d2 = key && now.key && key !== now.key ? (key < now.key ? 1 : -1) : d,
         multi = s2.length > 2;
       if (!s2.keys) s2.keys = [now.key, key || now.key];
-      return dnColumns(s2, d2, txt, multi ? dnDur(s2) : SWD, multi ? DN_EZ : SW.sheet, now.off);
+      // Fläche und Ring übernehmen Dauer und Kurve der Zahl (sie rechneten sonst vom vorigen Ziel aus)
+      SW.rd = multi ? dnDur(s2) : SWD;
+      SW.re = multi ? DN_EZ : SW.sheet;
+      return dnColumns(s2, d2, txt, SW.rd, SW.re, now.off);
     }
     dnRunEnd(el);
   }

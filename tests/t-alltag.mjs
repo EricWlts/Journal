@@ -156,6 +156,8 @@ export default (test, h) => {
     await page.clock.setFixedTime(new Date('2026-11-29T02:30:00+01:00'));
     ok(await page.evaluate(() => keyOf(today()) === '2026-11-28'), 'today() um 2:30 nicht der Vortag');
     await page.evaluate(() => {
+      // der Test springt mit der Uhr: gezeigten Monat mitnehmen (sonst nur im November grün)
+      S.hm = { y: 2026, m: 10, sel: '2026-11-28' };
       S.homeDirty = true;
       renderHome();
       renderWeek();
