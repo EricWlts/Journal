@@ -1071,16 +1071,17 @@ function listFlipRun(L, fl) {
   }
 }
 function liveRow(e) {
-  // Text der Karte im Schreiben nachführen (nur dieser eine Knoten, keine Messung)
-  if (!isDesktop() || !e || !e.id) return;
+  // Text der Karte im Schreiben nachführen (nur dieser eine Knoten, keine Messung); true = die Karte ist da und stimmt
+  if (!isDesktop() || !e || !e.id) return false;
   const r = document.querySelector('#list .row[data-id="' + CSS.escape(e.id) + '"] .ex');
-  if (!r) return;
+  if (!r) return false;
   const x = cardExcerpt(e);
   if (r.textContent !== x.t) {
     r.textContent = x.t;
     r.closest('.row').setAttribute('aria-label', rowLabel(e, x.t));
   }
   r.classList.toggle('sal', !!x.sal);
+  return true;
 }
 function markCurrentRow() {
   document.querySelectorAll('.row.is-current').forEach((r) => r.classList.remove('is-current'));

@@ -304,7 +304,8 @@ function saveEntry(e, leave) {
         if (S.cur === e && !st.again) saveMark('saved');
         Sync.soon();
         S.homeDirty = true;
-        if (isDesktop()) renderHomeSoon();
+        // Beim Schreiben hat liveRow die eine Karte schon nachgeführt – die ganze Liste (und den Kalender) nicht nach jeder Pause neu bauen
+        if (isDesktop() && !(e === S.cur && !S.dsearch && liveRow(e))) renderHomeSoon();
       } while (st.again);
     } catch (err) {
       logErr(err);

@@ -324,5 +324,47 @@ export default (test, h) => {
     await at('2027-02-02T20:00:00+01:00');
     ok((await sheet()) === '2027-02-01 21:40', 'fertiger Eintrag wanderte: ' + (await sheet()));
   });
+  test(
+    'Durchsicht: Schreibpause – die Liste wird nicht jedes Mal neu gebaut, die eigene Karte stimmt trotzdem',
+    async ({ page }) => {
+      await seed(
+        page,
+        Array.from({ length: 40 }, (_, i) => ({ id: 'el' + i, date: day(i + 1), title: 'Tag ' + i, text: 'x' }))
+      );
+      await newEntryViaUI(page, 'Mac');
+      await page.keyboard.type('Guten Abend');
+      await page.keyboard.press('Enter');
+      await page.keyboard.type('Eins.');
+      await page.waitForTimeout(1300);
+      await page.evaluate(() => {
+        const o = renderHome;
+        window.__n = 0;
+        renderHome = (...a) => (window.__n++, o(...a));
+        document.querySelector('#list .row[data-id="el3"]').__same = true;
+      });
+      for (const t of [' Zwei.', ' Drei.']) {
+        await page.keyboard.type(t);
+        await page.waitForTimeout(1200);
+      }
+      const r = await page.evaluate(() => ({
+        n: window.__n,
+        same: !!document.querySelector('#list .row[data-id="el3"]').__same,
+        ex: document.querySelector('#list .row .ex').textContent
+      }));
+      ok(r.n === 0 && r.same, 'Liste neu gebaut: ' + r.n + '×');
+      ok(r.ex === 'Eins. Zwei. Drei.', 'Karte veraltet: ' + r.ex);
+      ok(
+        (await dbAll(page)).some((e) => /Drei/.test(e.text)),
+        'nicht gespeichert'
+      );
+      // danach baut ein echter Neuaufbau dieselbe Karte
+      await page.evaluate(() => renderHome());
+      ok(
+        (await page.evaluate(() => document.querySelector('#list .row .ex').textContent)) === r.ex,
+        'Neuaufbau weicht ab'
+      );
+    },
+    ['Mac']
+  );
   //#next
 };
