@@ -110,5 +110,63 @@ export default (test, h) => {
       'Ansehen änderte den Eintrag: ' + a.modified + ' → ' + b.modified
     );
   });
+  test(
+    'Durchsicht: Abgleich – scheitert das Speichern einer fremden Fassung, kommt sie beim nächsten Mal',
+    async ({ page, mock }) => {
+      await run(page);
+      mock.put(
+        'entries/efremd.json',
+        JSON.stringify({
+          id: 'efremd',
+          date: day(1),
+          created: day(1) + 'T10:00:00.000Z',
+          modified: day(1) + 'T10:00:00.000Z',
+          title: 'Vom iPhone',
+          text: 'x',
+          photos: [],
+          source: 'app'
+        })
+      );
+      await page.evaluate(() => {
+        const o = DB.putMany;
+        let n = 0;
+        DB.putMany = (...a) => (n++ ? o(...a) : Promise.reject(new Error('Test')));
+      });
+      await run(page);
+      await run(page);
+      ok(
+        (await dbAll(page)).some((e) => e.id === 'efremd'),
+        'Fassung vom anderen Gerät fehlt in der Datenbank'
+      );
+    },
+    ['Mac'],
+    null,
+    { sync: true }
+  );
+
+  test(
+    'Durchsicht: Abgleich – antwortet GitHub nie, wird abgebrochen und später neu versucht',
+    async ({ page }) => {
+      await run(page);
+      await page.evaluate(() => {
+        window.__f = window.fetch;
+        Sync.waitMs = [300, 300];
+        window.fetch = (u, o) =>
+          new Promise((_, rej) => o.signal.addEventListener('abort', () => rej(new DOMException('x', 'AbortError'))));
+        Sync.run();
+      });
+      await page.waitForTimeout(700);
+      ok(await page.evaluate(() => !Sync.busy), 'Abgleich hängt fest');
+      await page.evaluate(() => {
+        window.fetch = window.__f;
+        Sync.waitMs = [60000, 180000];
+      });
+      await run(page);
+      ok(await page.evaluate(() => !Sync.meta.err), 'erholt sich nicht');
+    },
+    ['Mac'],
+    null,
+    { sync: true }
+  );
   //#next
 };

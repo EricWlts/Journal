@@ -150,10 +150,22 @@ const Sync = {
     clearTimeout(this.timer);
     this.timer = setTimeout(() => this.run(), ms == null ? 2500 : ms);
   },
+  // Antwortet GitHub gar nicht, wird abgebrochen (60 s, beim Hochladen 3 min) – sonst bliebe der Abgleich bis zum Neuladen „beschäftigt“
+  waitMs: [60000, 180000],
   async api(path, opts = {}) {
+    const ac = new AbortController(),
+      t = setTimeout(() => ac.abort(), this.waitMs[opts.body ? 1 : 0]);
+    try {
+      return await this.ask(path, opts, ac.signal);
+    } finally {
+      clearTimeout(t);
+    }
+  },
+  async ask(path, opts, signal) {
     const r = await fetch('https://api.github.com/repos/' + this.cfg.repo + path, {
       method: opts.method || 'GET',
       cache: 'no-store',
+      signal,
       headers: Object.assign(
         {
           Authorization: 'Bearer ' + this.cfg.token,
@@ -172,7 +184,7 @@ const Sync = {
       } catch (e) {}
       throw err;
     }
-    return r.status === 204 ? null : r.json();
+    return r.status === 204 ? null : await r.json();
   },
   kindOf(e) {
     return !navigator.onLine || e instanceof TypeError
@@ -341,7 +353,8 @@ const Sync = {
     for (const [path, sha] of this.remote)
       if (path.startsWith('entries/') && path.endsWith('.json') && this.meta.shas[path] !== sha)
         changed.push([path, sha]);
-    const updated = [];
+    const updated = [],
+      seen = []; // erst als bekannt merken, wenn der Inhalt wirklich gespeichert ist – sonst käme eine verpasste Fassung nie wieder
     let done = 0;
     await pool(changed, 6, async ([path, sha]) => {
       const b = await this.api('/git/blobs/' + sha);
@@ -350,7 +363,7 @@ const Sync = {
       if (!(local && local._dirty && (local.modified || '') >= (r.modified || ''))) updated.push(r);
       // Fall B: eigene Fassung ist neuer und wird gleich hochgeladen – die fremde bei verschiedenem Inhalt in den Papierkorb
       else if (sigOf(local) !== sigOf(r)) await keepLoser(r);
-      this.meta.shas[path] = sha;
+      seen.push([path, sha]);
       if (++done % 25 === 0) this.status('Lade Einträge … ' + done + ' von ' + changed.length);
     });
     const removed = [],
@@ -371,10 +384,11 @@ const Sync = {
       );
       toast('Im Daten-Repository fehlten Einträge – sie werden wieder hochgeladen', { ms: 5200 });
     }
+    if (updated.length || removed.length) await applyRemote(updated, removed);
     for (const path of lost) delete this.meta.shas[path];
+    for (const [path, sha] of seen) this.meta.shas[path] = sha;
     this.meta.head = h.commit;
     this.saveMeta();
-    if (updated.length || removed.length) await applyRemote(updated, removed);
   },
   async push(h) {
     const dirty = this.all().filter((e) => e._dirty);
