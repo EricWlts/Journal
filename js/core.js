@@ -158,8 +158,18 @@ const DB = {
       r.onerror = () => rej(r.error);
     });
   },
+  /* Safari trennt die Datenbank manchmal, während die App im Hintergrund liegt. Danach scheiterte jedes Speichern bis zum Neuladen –
+     jetzt einmal neu verbinden und wiederholen. */
+  live(job) {
+    const cut = (e) =>
+      !DB.db || (e && (/^(InvalidStateError|UnknownError)$/.test(e.name) || /connection/i.test(e.message)));
+    return new Promise((res, rej) => job(res, rej)).catch((e) => {
+      if (!cut(e)) throw e;
+      return DB.open().then(() => new Promise((res, rej) => job(res, rej)));
+    });
+  },
   tx(store, mode, fn) {
-    return new Promise((res, rej) => {
+    return DB.live((res, rej) => {
       const t = DB.db.transaction(store, mode);
       const s = t.objectStore(store);
       let out;
@@ -172,14 +182,14 @@ const DB = {
     });
   },
   all(store) {
-    return new Promise((res, rej) => {
+    return DB.live((res, rej) => {
       const r = DB.db.transaction(store).objectStore(store).getAll();
       r.onsuccess = () => res(r.result);
       r.onerror = () => rej(r.error);
     });
   },
   get(store, id) {
-    return new Promise((res, rej) => {
+    return DB.live((res, rej) => {
       const r = DB.db.transaction(store).objectStore(store).get(id);
       r.onsuccess = () => res(r.result);
       r.onerror = () => rej(r.error);

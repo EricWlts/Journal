@@ -44,5 +44,18 @@ export default (test, h) => {
     null,
     { sync: true }
   );
+  test('Durchsicht: Datenbank-Verbindung getrennt (Safari nach dem Hintergrund) – Speichern verbindet sich neu', async ({
+    page,
+    device
+  }) => {
+    await newEntryViaUI(page, device);
+    await page.evaluate(() => DB.db.close());
+    await page.keyboard.type('Bleibt da');
+    await page.waitForTimeout(1200);
+    const a = await dbAll(page);
+    ok(a.length === 1 && a[0].title === 'Bleibt da', 'nicht gespeichert: ' + JSON.stringify(a));
+    await page.evaluate(() => DB.db.close());
+    ok((await page.evaluate(() => DB.all('entries').then((x) => x.length))) === 1, 'Lesen verbindet sich nicht neu');
+  });
   //#next
 };
