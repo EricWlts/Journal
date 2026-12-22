@@ -439,10 +439,11 @@ function renderHomeSoon() {
   clearTimeout(homeTimer);
   homeTimer = setTimeout(renderHome, 400);
 }
-// leeren Eintrag verlassen (Mac wechselt ohne „Zurück“): still in den Papierkorb bzw. weg
+// Eintrag verlassen (Mac wechselt ohne „Zurück“): letzte Zeichen sofort sichern – der Speicher-Timer kennt danach nur noch das neue Blatt;
+// leer: still in den Papierkorb bzw. weg
 function openEntry(e, dir) {
   const prev = S.cur;
-  if (prev && prev !== e && prev.id && !hasContent(prev) && !prev.deleted) saveEntry(prev, true);
+  if (prev && prev !== e && prev.id && !prev.deleted) saveEntry(prev, true);
   S.cur = e;
   $('eTrouble').hidden = true;
   if (e._unsaved) showFull();

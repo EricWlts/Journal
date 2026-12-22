@@ -57,5 +57,24 @@ export default (test, h) => {
     await page.evaluate(() => DB.db.close());
     ok((await page.evaluate(() => DB.all('entries').then((x) => x.length))) === 1, 'Lesen verbindet sich nicht neu');
   });
+  test(
+    'Durchsicht: tippen und sofort eine andere Karte anklicken – die letzten Zeichen sind gespeichert',
+    async ({ page }) => {
+      await seed(page, [
+        { id: 'ew1', date: day(1), title: 'Eins', text: 'a' },
+        { id: 'ew2', date: day(2), title: 'Zwei', text: 'b' }
+      ]);
+      await page.locator('#list .row[data-id="ew1"]').click();
+      await page.waitForTimeout(900);
+      await page.keyboard.type(' WICHTIG');
+      await page.evaluate(() => document.querySelector('#list .row[data-id="ew2"]').click());
+      await page.waitForTimeout(900);
+      const e = (await dbAll(page)).find((x) => x.id === 'ew1');
+      ok(e.text === 'a WICHTIG' && e._dirty, 'nicht gespeichert: ' + JSON.stringify(e));
+    },
+    ['Mac'],
+    null,
+    { motion: true }
+  );
   //#next
 };
