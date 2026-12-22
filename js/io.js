@@ -199,24 +199,27 @@ $('fileDayOne').addEventListener('change', async (ev) => {
       batch.push(e);
       nEntries++;
     }
-    for (const b of batch) {
-      b._dirty = true;
-      b.modified = b.modified || b.created;
-    }
-    await DB.putMany('entries', batch);
-    Sync.soon(500);
-    const ids = new Set(batch.map((b) => b.id));
-    S.entries = S.entries.filter((x) => !ids.has(x.id)).concat(batch);
-    reindex();
-    renderHome();
-    S.homeDirty = false;
+    await saveCur();
+    // schon importiert und danach hier geändert oder gelöscht: nicht mit dem alten Stand überschreiben
+    const mine = (b) => {
+      const l = Sync.find(b.id);
+      return !!l && (!!l.deleted || (l.modified || l.created) > b.created);
+    };
+    const take = batch.filter((b) => !mine(b)),
+      kept = batch.length - take.length;
+    nEntries -= kept;
+    for (const b of take) b.modified = b.modified || b.created;
+    await takeAll(take);
     note.textContent =
       nEntries +
       (nEntries === 1 ? ' Eintrag' : ' Einträge') +
       ' und ' +
       nPhotos +
       (nPhotos === 1 ? ' Foto' : ' Fotos') +
-      ' übernommen.';
+      ' übernommen.' +
+      (kept
+        ? ' ' + kept + (kept === 1 ? ' Eintrag' : ' Einträge') + ' von dir geändert oder gelöscht – so gelassen.'
+        : '');
     renderAbout();
     toast('Import fertig');
   } catch (err) {
@@ -556,6 +559,7 @@ $('fileBackup').addEventListener('change', async (ev) => {
     if (data.app !== 'journal' || !Array.isArray(data.entries))
       throw Object.assign(new Error('Das ist keine Sicherung dieser App.'), { wrong: true });
     note.textContent = 'Lade Sicherung …';
+    await saveCur(); // gerade Geschriebenes zählt mit seiner echten Zeit
     const local = new Map();
     for (const x of S.entries.concat(Array.isArray(S.trash) ? S.trash : [])) local.set(x.id, x);
     const take = [];
@@ -603,14 +607,7 @@ $('fileBackup').addEventListener('change', async (ev) => {
       for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
       await DB.put('photos', { id: p.id, type: p.type, blob: new Blob([u], { type: p.type }) });
     }
-    for (const b of take) b._dirty = true;
-    await DB.putMany('entries', take);
-    Sync.soon(500);
-    const ids = new Set(take.map((e) => e.id));
-    S.entries = S.entries.filter((x) => !ids.has(x.id)).concat(take.filter((e) => !e.deleted));
-    if (Array.isArray(S.trash)) S.trash = S.trash.filter((x) => !ids.has(x.id)).concat(take.filter((e) => e.deleted));
-    reindex();
-    renderHome();
+    await takeAll(take);
     note.textContent = take.length + (take.length === 1 ? ' Eintrag' : ' Einträge') + ' übernommen.';
     toast('Sicherung geladen');
     renderAbout();

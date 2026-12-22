@@ -201,5 +201,89 @@ export default (test, h) => {
     ok(r.richtig === 1, 'Foto fehlt im eigenen Eintrag');
     ok(r.y === 200, 'Blatt sprang nach oben, als das Foto kam: ' + r.y);
   });
+  const file = (page, id, name, data) =>
+    page.evaluate(
+      ([id, name, data]) => {
+        askBackupConfirm = async () => true;
+        const dt = new DataTransfer(),
+          f = document.getElementById(id);
+        dt.items.add(new File([typeof data === 'string' ? data : new Uint8Array(data)], name));
+        f.files = dt.files;
+        f.dispatchEvent(new Event('change'));
+      },
+      [id, name, data]
+    );
+  test('Durchsicht: Sicherung laden bei offenem Eintrag – das Blatt zeigt die neuere Fassung, Weiterschreiben überschreibt sie nicht', async ({
+    page
+  }) => {
+    await seed(page, [{ id: 'es1', date: day(3), title: 'Alt', text: 'alt' }]);
+    await page.evaluate(() => {
+      go('entry');
+      openEntry(S.entries.find((e) => e.id === 'es1'));
+    });
+    const neu = {
+      id: 'es1',
+      date: day(3),
+      created: day(3) + 'T10:00:00.000Z',
+      modified: day(1) + 'T10:00:00.000Z',
+      title: 'Neu',
+      text: 'neuere Fassung',
+      photos: [],
+      source: 'app'
+    };
+    await file(page, 'fileBackup', 's.json', JSON.stringify({ app: 'journal', entries: [neu], photos: [] }));
+    await page.waitForFunction(() => /übernommen/.test(document.getElementById('noteBackup').textContent));
+    ok(
+      await page.evaluate(
+        () => S.entries.includes(S.cur) && /neuere Fassung/.test(document.getElementById('eBody').textContent)
+      ),
+      'Blatt zeigt noch die alte Fassung oder hängt am alten Objekt'
+    );
+    await page.evaluate(() => {
+      focusEnd(document.getElementById('eBody'));
+      document.execCommand('insertText', false, '!');
+    });
+    await page.waitForTimeout(800);
+    const e = (await dbAll(page)).find((x) => x.id === 'es1');
+    ok(e.text === 'neuere Fassung!', 'geladene Fassung überschrieben: ' + e.text);
+  });
+
+  test('Durchsicht: Day One noch einmal importieren – eigene Änderungen und Gelöschtes bleiben', async ({ page }) => {
+    const zip = await page.evaluate(async () => {
+      const js = JSON.stringify({
+        entries: ['U1', 'U2', 'U3'].map((uuid) => ({
+          uuid,
+          creationDate: '2026-10-01T10:00:00Z',
+          text: 'Titel\nOriginal'
+        }))
+      });
+      const z = await makeZip([
+        { name: 'Journal.json', data: new TextEncoder().encode(js), date: new Date(), deflate: false }
+      ]);
+      return [...new Uint8Array(await z.arrayBuffer())];
+    });
+    const imp = async () => {
+      await page.evaluate(() => (document.getElementById('noteDayOne').textContent = ''));
+      await file(page, 'fileDayOne', 'd.zip', zip);
+      await page.waitForFunction(() => /übernommen/.test(document.getElementById('noteDayOne').textContent));
+    };
+    await imp();
+    await page.evaluate(async () => {
+      const e = Sync.find('dayone-U1');
+      e.text = 'Von mir ergänzt';
+      await saveEntry(e);
+      await trashEntry(Sync.find('dayone-U2'));
+    });
+    await imp();
+    const r = await page.evaluate(() => ({
+      a: Sync.find('dayone-U1').text,
+      b: !!Sync.find('dayone-U2').deleted,
+      c: Sync.find('dayone-U3').text,
+      n: document.getElementById('noteDayOne').textContent
+    }));
+    ok(r.a === 'Von mir ergänzt', 'Änderung überschrieben: ' + r.a);
+    ok(r.b, 'Gelöschtes kam zurück');
+    ok(r.c === 'Original' && /1 Eintrag .*2 Einträge von dir/.test(r.n), 'Meldung: ' + JSON.stringify(r));
+  });
   //#next
 };

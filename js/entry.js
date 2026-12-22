@@ -28,10 +28,6 @@ async function renderEntry(dir, stay) {
   saveMark(null);
   setBody(fullOf(e));
   writeAids();
-  if (!stay) {
-    $('entry').scrollTop = 0;
-    if (S.holdTop) S.holdTop(); // sofort oben – auch bevor Fotos geladen sind
-  }
   if (!stay) renderAround(dir);
   // Fotos zuletzt: sie brauchen Zeit (Datenbank, Abgleich). Ist inzwischen ein anderer Eintrag offen, gehören sie nicht mehr hierher
   const ph = $('ePhotos'),

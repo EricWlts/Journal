@@ -517,6 +517,38 @@ const isWriting = (e) =>
   !!e._unsaved ||
   (e._savedSig !== undefined && sigOf(e) !== e._savedSig) ||
   (e === S.cur && !!S.typed && S.typed.e === e && performance.now() - S.typed.t < WRITE_MS);
+// Eine Fassung von außen (Abgleich, Sicherung, Import) übernehmen. Das Objekt behält seine Identität: offenes Blatt, Suchtreffer und Liste
+// zeigen weiter auf denselben Eintrag – sonst schriebe das offene Blatt danach in eine abgehängte, alte Fassung
+function takeIn(r, dirty) {
+  const old = Sync.find(r.id),
+    before = old ? sigOf(old) : '',
+    t = old ? Object.assign(old, r) : r;
+  if (!r.deleted) delete t.deleted;
+  delete t._unsaved;
+  t._dirty = dirty;
+  t._savedSig = sigOf(t);
+  S.entries = S.entries.filter((x) => x !== t);
+  S.trash = S.trash.filter((x) => x !== t);
+  (t.deleted ? S.trash : S.entries).push(t);
+  return { t, changed: before !== t._savedSig };
+}
+// Sicherung und Import: übernehmen, speichern, offenes Blatt nachziehen; geht als eigene Änderung mit hoch
+async function takeAll(list) {
+  const got = list.map((r) => takeIn(r, true)),
+    cur = got.find((x) => x.t === S.cur);
+  reindex();
+  if (cur && cur.t.deleted) {
+    S.cur = null;
+    if (isDesktop()) openEntry(draftFor(keyOf(today())));
+  } else if (cur && cur.changed && S.stack.includes('entry')) refreshSheet();
+  S.homeDirty = true;
+  renderHome();
+  await DB.putMany(
+    'entries',
+    got.map((x) => x.t)
+  );
+  Sync.soon(500);
+}
 async function applyRemote(updated, removed) {
   /* Alles, was Zustand und Blatt betrifft, läuft in einem Zug ohne Warten: Dazwischen kann kein Buchstabe fallen, der danach als fremde Änderung
      gelten würde. Erst danach wird gespeichert. */
@@ -534,22 +566,15 @@ async function applyRemote(updated, removed) {
       if (!old._unsaved) put.push(old);
       continue;
     }
-    const before = old ? sigOf(old) : '';
     // Fall A: fremde Fassung ist neuer, die lokale ungeladene bleibt im Papierkorb (keepLoser kopiert sofort)
-    if (old && old._dirty && before !== sigOf(r)) jobs.push(keepLoser(old));
-    // Identität behalten: offenes Blatt, Suchtreffer und Liste zeigen weiter auf dasselbe Objekt
-    const t = old ? Object.assign(old, r) : r;
-    if (!r.deleted) delete t.deleted;
+    if (old && old._dirty && sigOf(old) !== sigOf(r)) jobs.push(keepLoser(old));
     // eine ältere App-Fassung kennt das Feld `prompt` nicht und lässt es weg: die Frage bleibt und geht wieder mit hoch
-    t._dirty = !!(promptOf(t) && !promptOf(r));
-    t._savedSig = sigOf(t);
-    S.entries = S.entries.filter((x) => x !== t);
-    S.trash = S.trash.filter((x) => x !== t);
-    (t.deleted ? S.trash : S.entries).push(t);
+    const lacks = !!(old && promptOf(old) && !promptOf(r)),
+      { t, changed } = takeIn(r, lacks);
     put.push(t);
     if (t === S.cur) {
       gone = !!t.deleted;
-      fresh = !gone && before !== t._savedSig;
+      fresh = !gone && changed;
     }
   }
   for (const id of removed) {
