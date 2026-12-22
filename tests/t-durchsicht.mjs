@@ -366,5 +366,4 @@ export default (test, h) => {
     },
     ['Mac']
   );
-  //#next
 };

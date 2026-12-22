@@ -282,3 +282,9 @@ Stand: 2026-12-22 (v145). Seit lesbar-14 ist JavaScript mit Prettier gesetzt (ei
 - **Schreibmarke:** gestures.js `caretPoint(range)` – wo der nächste Buchstabe erscheint; genutzt von `softCaret` (`rectAt`), `typewriter` (`lineOf`) und `caret` (iPhone, ohne weiches Scrollen). ui.js: Fokus-Zuhörer erkennt Fensterwechsel (`away`), Blur baut das Feld nur beim echten Verlassen um, `compositionend` räumt nach Diktat auf. save.js: `onEdit(ev)` mit `S.typed`, `onEdit.hole` (Rückgängig nach „Alles löschen“).
 - **Abgleich beim Schreiben:** sync.js `isWriting`, `WRITE_MS`, `applyRemote` neu (ein Zug ohne Warten, Objekte behalten ihre Identität); entry.js `caretMark`/`caretBack`/`refreshSheet`, `renderEntry(dir, stay)`.
 - Tests: `tests/t-cursor.mjs`, `tests/t-frage.mjs`; angepasst `t-brief` (Frage .74 statt .42), `t-wechsel` (neue Dauern).
+
+## durchsicht-16 (22.12.2026, v145)
+- core.js `DB.live` (einmal neu verbinden und wiederholen); save.js `splitEntries` setzt `_savedSig` frisch, `openEntry` sichert den vorigen Eintrag immer; `saveEntry` ruft `renderHomeSoon` nur, wenn `liveRow` (jetzt mit Rückgabewert) die Karte nicht schon nachgeführt hat.
+- sync.js `takeIn(r, dirty)` (eine Fassung von außen übernehmen, Identität bleibt) – genutzt von `applyRemote` und `takeAll(list)` (Sicherung, Day One in io.js); `Sync.pull`: `wiped`, `seen`; `Sync.api` = Zeitlimit (`waitMs`) um `Sync.ask`.
+- entry.js `renderEntry` (Fotos zuletzt, `renderEntry.n`), `renderAround(dir)` (oben, Kalender, Liste), `paintTime(e)`; start.js `newDay` (Tageswechsel bei offener App, jede Minute und beim Zurückkommen).
+- Tests: `tests/t-durchsicht.mjs`; `mock-github.mjs` kann `remove(path)`.
