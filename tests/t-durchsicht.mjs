@@ -76,5 +76,39 @@ export default (test, h) => {
     null,
     { motion: true }
   );
+  test('Durchsicht: Eintrag nach dem Neuladen nur ansehen – gilt nicht als geändert, kein falscher Speicher-Hinweis', async ({
+    page,
+    device
+  }) => {
+    await newEntryViaUI(page, device);
+    // einmal voller Speicher, danach klappt es wieder
+    await page.evaluate(() => {
+      const o = DB.put.bind(DB);
+      let n = 0;
+      DB.put = (s, v) =>
+        s === 'entries' && n++ < 1
+          ? Promise.reject(Object.assign(new Error('quota'), { name: 'QuotaExceededError' }))
+          : o(s, v);
+    });
+    await page.keyboard.type('Hallo');
+    await page.waitForTimeout(700);
+    await page.keyboard.type(' Welt');
+    await page.waitForTimeout(900);
+    const [a] = await dbAll(page);
+    await page.reload();
+    await page.waitForFunction(() => typeof S !== 'undefined' && S.entries.length === 1 && S.ready);
+    await page.evaluate(() => {
+      go('entry');
+      openEntry(S.entries[0]);
+    });
+    ok(await page.evaluate(() => document.getElementById('eTrouble').hidden), 'Hinweis „Speicher voll“ ohne Grund');
+    await page.evaluate(() => saveCur(true));
+    await page.waitForTimeout(400);
+    const [b] = await dbAll(page);
+    ok(
+      a.title === 'Hallo Welt' && a.modified === b.modified,
+      'Ansehen änderte den Eintrag: ' + a.modified + ' → ' + b.modified
+    );
+  });
   //#next
 };

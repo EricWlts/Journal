@@ -316,6 +316,12 @@ function saveEntry(e, leave) {
 /* ---------- Papierkorb ---------- */
 const TRASH_DAYS = 30;
 function splitEntries(all) {
+  // frisch aus der Datenbank: der gespeicherte Stand ist der Vergleichsstand. (Die mitgespeicherte Signatur ist die von davor – ein Eintrag galt
+  // nach dem Neuladen beim bloßen Ansehen als geändert.)
+  for (const e of all) {
+    e._savedSig = sigOf(e);
+    delete e._unsaved;
+  }
   S.entries = all.filter((e) => !e.deleted);
   S.trash = all.filter((e) => e.deleted);
   reindex();
