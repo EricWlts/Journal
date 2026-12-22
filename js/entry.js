@@ -332,6 +332,8 @@ const ASK_FROM = '2026-11-27T20:50:00.000Z',
   ASK_TO = '2026-12-23T03:00:00.000Z';
 async function promptBackfill() {
   if (!IMP || !WS.imp) return 0;
+  // das offene Blatt bleibt, wie es ist (sonst rutscht der Text beim Lesen nach unten); es kommt beim nächsten Mal dran
+  const open = isDesktop() || S.stack[S.stack.length - 1] === 'entry' ? S.cur : null;
   const L = S.entries.filter(
     (e) =>
       e.id &&
@@ -340,13 +342,14 @@ async function promptBackfill() {
       e.created >= ASK_FROM &&
       e.created < ASK_TO &&
       hasContent(e) &&
+      e !== open &&
       !isWriting(e)
   );
   if (!L.length) return 0;
   for (const e of L) {
     const c = IMP[(doyOf(e.date) - 1) % IMP.length];
     e.prompt = Object.assign({ text: typo(c.t) }, c.q ? { source: typo(c.q) } : {}, { day: true });
-    e._dirty = true; // `modified` bleibt: am Text hat sich nichts geändert
+    e._dirty = e._dirty || 'frage'; // `modified` bleibt: am Text hat sich nichts geändert (siehe ownChange)
   }
   await DB.putMany('entries', L);
   if (L.includes(S.cur)) writeAids();

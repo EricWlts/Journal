@@ -361,7 +361,7 @@ const Sync = {
       const b = await this.api('/git/blobs/' + sha);
       const r = JSON.parse(new TextDecoder().decode(b64ToBytes(b.content)));
       const local = this.find(r.id);
-      if (!(local && local._dirty && (local.modified || '') >= (r.modified || ''))) updated.push(r);
+      if (!(local && ownChange(local) && (local.modified || '') >= (r.modified || ''))) updated.push(r);
       // Fall B: eigene Fassung ist neuer und wird gleich hochgeladen – die fremde bei verschiedenem Inhalt in den Papierkorb
       else if (sigOf(local) !== sigOf(r)) await keepLoser(r);
       seen.push([path, sha]);
@@ -376,7 +376,7 @@ const Sync = {
     for (const path of lost) {
       const local = this.find(path.slice(8, -5));
       if (local && wiped) local._dirty = true;
-      else if (local && !local._dirty) removed.push(local.id);
+      else if (local && !ownChange(local)) removed.push(local.id);
     }
     if (wiped) {
       await DB.putMany(
@@ -485,6 +485,9 @@ const Sync = {
    Es gewinnt weiter die zuletzt geänderte Fassung; die unterlegene bleibt als eigene Kopie 30 Tage im Papierkorb.
    Fotos bleiben verknüpft (gleiche IDs, keine Kopie der Bilddaten; der Papierkorb löscht nie Fotos).
    Jede unterlegene Fassung (id + modified) wird nur einmal abgelegt, auch bei wiederholtem Abgleich. */
+// `_dirty: 'frage'` heißt: nur die Frage wurde nachgetragen oder gerettet. Das muss hochgeladen werden, ist aber keine eigene Änderung – eine fremde
+// Fassung gewinnt dann ohne Kopie im Papierkorb
+const ownChange = (e) => !!e._dirty && e._dirty !== 'frage';
 async function keepLoser(e) {
   const key = e.id + '|' + (e.modified || ''),
     kept = Sync.meta.kept || (Sync.meta.kept = []);
@@ -568,10 +571,10 @@ async function applyRemote(updated, removed) {
       continue;
     }
     // Fall A: fremde Fassung ist neuer, die lokale ungeladene bleibt im Papierkorb (keepLoser kopiert sofort)
-    if (old && old._dirty && sigOf(old) !== sigOf(r)) jobs.push(keepLoser(old));
+    if (old && ownChange(old) && sigOf(old) !== sigOf(r)) jobs.push(keepLoser(old));
     // eine ältere App-Fassung kennt das Feld `prompt` nicht und lässt es weg: die Frage bleibt und geht wieder mit hoch
     const lacks = !!(old && promptField(old) && !promptField(r)),
-      { t, changed } = takeIn(r, lacks);
+      { t, changed } = takeIn(r, lacks ? 'frage' : false);
     put.push(t);
     if (t === S.cur) {
       gone = !!t.deleted;

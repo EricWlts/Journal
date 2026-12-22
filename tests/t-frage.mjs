@@ -316,6 +316,105 @@ export default (test, h) => {
     { sync: true }
   );
 
+  test(
+    'Frage zurückholen: ist nur die Frage nachgetragen, entsteht bei fremder Änderung keine „ältere Fassung“; eigener Text bleibt geschützt',
+    async ({ page, mock }) => {
+      const E = (id, title, modified) =>
+          JSON.stringify({
+            id,
+            date: '2026-12-05',
+            created: '2026-12-05T20:00:00.000Z',
+            modified,
+            title,
+            text: 'Text',
+            photos: [],
+            source: 'app'
+          }),
+        ids = ['fa', 'fb', 'fc'],
+        idle = () => page.waitForFunction(() => IMP && !Sync.busy, null, { timeout: 9000 }),
+        run = async () => {
+          await idle();
+          await page.evaluate(() => Sync.run());
+          await idle();
+        };
+      for (const id of ids) mock.put('entries/' + id + '.json', E(id, 'Alt', '2026-12-05T20:05:00.000Z'));
+      await run();
+      await run();
+      // fa: fremde Änderung neuer · fb: fremde Änderung mit nachgehender Uhr · fc: hier wurde auch am Text geschrieben
+      await page.evaluate(() => {
+        for (const id of ['fa', 'fb', 'fc']) {
+          const e = Sync.find(id);
+          delete e.prompt;
+          e._dirty = false;
+        }
+        openEntry(draftFor(keyOf(today())));
+        const c = Sync.find('fc');
+        c.title = 'Hier geschrieben';
+        c._dirty = true;
+        c.modified = '2026-12-06T08:00:00.000Z';
+        c._savedSig = sigOf(c); // gespeichert, aber noch nicht hochgeladen
+        return promptBackfill();
+      });
+      ok(
+        (await page.evaluate(() => ['fa', 'fb', 'fc'].map((i) => Sync.find(i)._dirty).join())) === 'frage,frage,true',
+        'Merker falsch'
+      );
+      mock.put('entries/fa.json', E('fa', 'Fremd', '2026-12-07T08:00:00.000Z'));
+      mock.put('entries/fb.json', E('fb', 'Fremd', '2026-12-05T20:00:00.000Z'));
+      mock.put('entries/fc.json', E('fc', 'Fremd', '2026-12-07T08:00:00.000Z'));
+      await run();
+      await run();
+      const r = await page.evaluate(() => ({
+        t: ['fa', 'fb', 'fc'].map((i) => Sync.find(i).title),
+        p: ['fa', 'fb', 'fc'].map((i) => !!Sync.find(i).prompt),
+        k: S.trash.map((x) => x.title)
+      }));
+      ok(
+        r.t.join() === 'Fremd,Fremd,Fremd' && r.p.every(Boolean),
+        'fremde Fassung oder Frage fehlt: ' + JSON.stringify(r)
+      );
+      ok(r.k.join() === 'Hier geschrieben', 'Papierkorb: ' + JSON.stringify(r.k));
+    },
+    ['iPhone', 'Mac'],
+    null,
+    { sync: true }
+  );
+
+  test('Frage zurückholen: das offene Blatt bleibt stehen, die Frage kommt erst, wenn es zu ist', async ({
+    page,
+    device
+  }) => {
+    const o = { title: 'Offen', text: 'Text' };
+    await seed(page, [
+      { id: 'offen1', date: '2026-12-05', created: '2026-12-05T20:00:00.000Z', source: 'app', ...o },
+      { id: 'offen2', date: '2026-10-05', created: '2026-10-05T20:00:00.000Z', source: 'app', ...o }
+    ]);
+    await page.waitForFunction(() => IMP);
+    // so tun, als wäre noch nichts nachgetragen
+    await page.evaluate(() => {
+      const e = S.entries.find((x) => x.id === 'offen1');
+      delete e.prompt;
+      go('entry');
+      openEntry(e);
+    });
+    await page.waitForTimeout(1200);
+    const look = () =>
+        page.evaluate(() => ({
+          y: document.getElementById('eBody').getBoundingClientRect().top,
+          f: !!S.entries.find((x) => x.id === 'offen1').prompt
+        })),
+      a = await look();
+    await page.evaluate(() => promptBackfill());
+    await page.waitForTimeout(200);
+    const b = await look();
+    ok(!a.f && !b.f && a.y === b.y, 'offenes Blatt verändert: ' + JSON.stringify([a, b]));
+    if (device === 'Mac') await page.evaluate(() => openEntry(S.entries.find((x) => x.id === 'offen2')));
+    else await page.evaluate(() => back());
+    await page.waitForTimeout(900);
+    await page.evaluate(() => promptBackfill());
+    ok((await look()).f, 'Frage kommt auch danach nicht');
+  });
+
   test('Knopf „Andere Frage laden“: zehnmal klicken, ohne die Maus zu bewegen – Knopf, Quellenzeile und Text stehen fest, bei ein bis drei Zeilen', async ({
     page,
     device
