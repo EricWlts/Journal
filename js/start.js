@@ -129,16 +129,45 @@
           .catch(() => {});
     });
   }
+  /* Ein neuer Tag (Wechsel um 4 Uhr), während die App offen blieb: Was auf „heute“ stand, geht mit. Das noch leere Blatt gehört dann zum
+     neuen Tag (sonst landete der Eintrag von heute Abend unter gestern), und seine Uhrzeit ist die des Schreibens, nicht die des Öffnens.
+     Geprüft jede Minute und sofort beim Zurückkommen – im Hintergrund ruht der Zeitgeber. */
   let lastDay = keyOf(today());
-  setInterval(() => {
-    const k = keyOf(today());
-    if (k !== lastDay) {
-      lastDay = k;
-      S.homeDirty = true;
-      renderHome();
-      updateYearLine();
+  const newDay = () => {
+    const k = keyOf(today()),
+      was = lastDay,
+      e = S.cur,
+      blank = !!e && !e.id && !hasContent(e);
+    if (k === was) {
+      if (blank && e.date === k) {
+        e.created = new Date().toISOString();
+        paintTime(e);
+      }
+      return;
     }
-  }, 60000); // today() wechselt um 4 Uhr
+    lastDay = k;
+    const t = today(),
+      w = parseKey(was);
+    // Auswahl und Monat nur, wenn sie noch auf dem alten „heute“ stehen (nicht, wenn jemand gerade zurückblättert)
+    if (S.hm.sel === was && !S.yr) S.hm = { y: t.getFullYear(), m: t.getMonth(), sel: k };
+    if (S.side.mode === 'month' && S.side.y === w.getFullYear() && S.side.m === w.getMonth()) {
+      S.side.y = t.getFullYear();
+      S.side.m = t.getMonth();
+    }
+    if (blank && e.date === was && S.stack.includes('entry')) {
+      const b = $('eBody'),
+        had = document.activeElement === b;
+      openEntry(draftFor(k));
+      if (had) focusEnd(b);
+    }
+    S.homeDirty = true;
+    renderHome();
+    updateYearLine();
+  };
+  setInterval(newDay, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) newDay();
+  });
   updateYearLine();
   setInterval(updateYearLine, 5 * 60 * 1000);
 })();

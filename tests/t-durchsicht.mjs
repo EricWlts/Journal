@@ -285,5 +285,44 @@ export default (test, h) => {
     ok(r.b, 'Gelöschtes kam zurück');
     ok(r.c === 'Original' && /1 Eintrag .*2 Einträge von dir/.test(r.n), 'Meldung: ' + JSON.stringify(r));
   });
+  test('Durchsicht: App über Nacht offen – leeres Blatt, Auswahl und Uhrzeit gehen auf den neuen Tag', async ({
+    page,
+    device
+  }) => {
+    // Sonntagabend → Montagabend, zugleich Monatswechsel (31.1. → 1.2.2027)
+    const at = async (iso) => {
+      await page.clock.setFixedTime(new Date(iso));
+      await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+      await page.waitForTimeout(250);
+    };
+    await at('2027-01-31T09:00:00+01:00');
+    const pick = () =>
+      page.evaluate(() => {
+        const p = document.querySelectorAll(isDesktop() ? '#sctrack > *' : '#weektrack > *')[1],
+          n = p.querySelector('.is-now[data-key]'),
+          s = p.querySelector('.is-sel[data-key]');
+        return [n && n.dataset.key, s && s.dataset.key];
+      });
+    ok(String(await pick()) === '2027-01-31,2027-01-31', 'Vorbereitung: ' + (await pick()));
+    if (device === 'iPhone') {
+      await at('2027-02-01T21:40:00+01:00');
+      ok(String(await pick()) === '2027-02-01,2027-02-01', 'Startseite steht noch auf gestern: ' + (await pick()));
+      return;
+    }
+    // Mac: leeres Blatt steht offen, die Uhr läuft mit
+    await at('2027-01-31T18:05:00+01:00');
+    const sheet = () => page.evaluate(() => S.cur.date + ' ' + document.querySelector('#eDtm .ti').textContent);
+    ok((await sheet()) === '2027-01-31 18:05', 'Uhrzeit des leeren Blatts steht: ' + (await sheet()));
+    await at('2027-02-01T21:40:00+01:00');
+    ok((await sheet()) === '2027-02-01 21:40', 'Blatt gehört noch zu gestern: ' + (await sheet()));
+    ok(String(await pick()) === '2027-02-01,2027-02-01', 'Kalender steht noch auf gestern: ' + (await pick()));
+    await page.keyboard.type('Montagabend');
+    await page.waitForTimeout(700);
+    const [e] = await dbAll(page);
+    ok(e.date === '2027-02-01' && e.created.startsWith('2027-02-01T20:40'), 'Eintrag: ' + e.date + ' ' + e.created);
+    // Geschriebenes bleibt bei seinem Tag und seiner Zeit
+    await at('2027-02-02T20:00:00+01:00');
+    ok((await sheet()) === '2027-02-01 21:40', 'fertiger Eintrag wanderte: ' + (await sheet()));
+  });
   //#next
 };

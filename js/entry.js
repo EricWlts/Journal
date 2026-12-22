@@ -2,6 +2,14 @@
 'use strict';
 /* ---------- rendering: entry ---------- */
 const photoURLs = new Map();
+// Uhrzeit im Kopf des Blatts (Mac: eigener Teil der Randspalte)
+function paintTime(e) {
+  const c = new Date(e.created),
+    d = parseKey(e.date),
+    ti = pad(c.getHours()) + ':' + pad(c.getMinutes());
+  if (isDesktop()) dtmSet(MONTHS[d.getMonth()], String(d.getFullYear()), ti);
+  else $('eDtm').textContent = MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ' · ' + ti;
+}
 async function renderEntry(dir, stay) {
   // stay: derselbe Eintrag, nur neuer Inhalt vom Abgleich – nichts scrollt, nichts blendet
   const e = S.cur;
@@ -16,14 +24,12 @@ async function renderEntry(dir, stay) {
   // Mac: Randspalte – Tageszahl in Fächern (Zählwerk), Monat/Jahr/Uhrzeit einzeln (bewusst zwei Zeilen)
   if (isDesktop()) {
     dnSet(String(d.getDate()));
-    dtmSet(MONTHS[d.getMonth()], String(d.getFullYear()), pad(c.getHours()) + ':' + pad(c.getMinutes()));
   } else {
     const n = $('eDn');
     n.textContent = d.getDate();
     delete n.dataset.n;
-    $('eDtm').textContent =
-      MONTHS[d.getMonth()] + ' ' + d.getFullYear() + ' · ' + pad(c.getHours()) + ':' + pad(c.getMinutes());
   }
+  paintTime(e);
   syncTrash();
   saveMark(null);
   setBody(fullOf(e));
