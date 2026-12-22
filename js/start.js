@@ -39,6 +39,7 @@
   syncHint();
   purgeTrash().catch(() => {});
   Sync.soon(400);
+  if (!Sync.on()) setTimeout(() => promptBackfill().catch(logErr), 2500);
   setInterval(() => {
     if (!document.hidden) Sync.run();
   }, 30000);

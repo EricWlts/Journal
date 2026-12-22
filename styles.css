@@ -1005,40 +1005,54 @@ html.night .ebody{color:#ddd4c6}
 @media (min-width:1500px){ .ebody{font-size:21.5px} }
 @media (min-width:1800px){ .ebody{font-size:22.5px} }
 
-/* Tagesimpuls (premium-6): Motto über dem Blatt wie in einem Buch – natürliche Höhe, keine Kopfzeile, keine Linie.
-   Beim Losschreiben bleibt alles an seinem Platz; der Impuls tritt nur farblich zurück (kein Schrumpfen, kein Springen). */
-.eimp{position:relative;margin:46px 0 0;max-width:30em}
+/* Frage über dem Text – „Im Gespräch“ (gespraech-17, Erics Wahl 22.12.2026): kleiner und nah am Text, Quelle klein und kursiv.
+   Feste Regel: Die Quellenzeile steht immer an derselben Stelle. Darüber sind drei Zeilen für die Frage frei, sie wächst nach oben. So bewegen sich
+   beim Neuladen weder Knopf noch Quelle noch Text, egal wie lang die Frage ist – und zwischen Frage und Text entsteht nie eine Lücke. */
+.eimp{--ql:28px;position:relative;margin:18px 0 0}
 .eimp[hidden]{display:none}
-.itx.hgt{overflow:hidden;transition:height var(--t3) var(--sheet)}
-.iq{margin:0;max-width:14em;font-family:var(--serif);font-style:italic;font-weight:400;font-size:28px;line-height:1.1;letter-spacing:-.005em;color:var(--ink);text-wrap:balance;
-  font-variant-numeric:oldstyle-nums proportional-nums} /* schreiben-6: der Impuls ist die Überschrift des Blatts (Instrument Serif kursiv, Mac 36px) */
+.ibox{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:calc(3 * var(--ql))}
+.iq{margin:0;max-width:17em;font-family:var(--serif);font-style:italic;font-weight:400;font-size:24px;line-height:var(--ql);letter-spacing:-.005em;color:var(--ink);text-wrap:balance;
+  font-variant-numeric:oldstyle-nums proportional-nums}
 .wq{display:inline-block;transition:opacity var(--t3) var(--ease) calc(var(--k,0) * 32ms), transform var(--t3) var(--sheet) calc(var(--k,0) * 32ms)}
 .eimp.pre .wq{opacity:0;transform:translateY(5px);transition:none}
-.eimp.out .wq{opacity:0;transform:translateY(-3px);transition:opacity var(--t1) var(--ease), transform var(--t1) var(--ease)}
-.isrc{margin:10px 0 0;font-size:11px;line-height:1.5;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--dimtext);
-  transition:opacity var(--t3) var(--ease) calc(var(--n,6) * 32ms + 120ms)}
-.isrc:empty{display:none}
-.eimp:is(.pre,.out) .isrc{opacity:0;transition:opacity var(--t1) var(--ease)}
-/* frage-15: „Andere Frage laden“ hängt an der Oberkante der Frage, linksbündig mit dem Text – dort ändert sich nie etwas, egal wie lang Frage
-   und Quelle sind. Tippfläche 44 × 44, das Zeichen selbst bleibt klein (15 px, linke Kante = Textkante). */
-.inext{position:absolute;left:-14.5px;top:-46px;z-index:1;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;color:var(--dimtext);opacity:.8;
-  transition:opacity var(--t3) var(--ease), transform var(--t3) var(--sheet)}
+/* Quellenzeile: „Andere Frage laden“ steht dort, wo beim fertigen Eintrag der Strich steht (15 px breit, Tippfläche 44 × 44) */
+.isrc{position:relative;display:flex;gap:14px;height:20px;margin-top:5px;padding-left:22px;font-size:14px;line-height:20px;font-style:italic;white-space:nowrap;color:var(--dimtext)}
+#eImpS{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;transition:opacity var(--t3) var(--ease) calc(var(--n,6) * 32ms + 120ms)}
+.eimp.pre #eImpS{opacity:0;transition:none}
+.eimp.quiet #eImpS{transition:none} /* nach dem Zählwerk steht der Name sofort */
+.idash{position:absolute;left:0;top:11px;width:14px;height:1px;background:currentColor;opacity:0;transition:opacity var(--t2) var(--ease)}
+.inext{position:absolute;left:-14.5px;top:-12px;z-index:1;display:flex;align-items:center;justify-content:center;width:44px;height:44px;border-radius:50%;color:var(--dimtext);opacity:.9;
+  transition:opacity var(--t2) var(--ease)}
 .inext svg{transition:transform var(--t3) var(--sheet)}
 .inext:active svg{transform:rotate(-180deg)}
 @media (hover:hover){ .inext:hover{opacity:1;color:var(--ink)} .inext:hover svg{transform:rotate(-90deg)} }
-/* Sobald etwas geschrieben ist, gehört die Frage zum Eintrag: sie wird eine Spur leiser, bleibt aber gut lesbar (≥ 4,5:1, t-frage), der
-   Knopf blendet aus – Lage und Größe bleiben exakt gleich, auch beim Wiederöffnen */
-.iq{transition:opacity var(--t4) var(--ease)}
-.eimp.wr .iq{opacity:.74}
+/* Sobald etwas geschrieben ist, gehört die Frage zum Eintrag: eine Spur leiser, gut lesbar (≥ 4,5:1, t-frage); aus dem Knopf wird der Strich */
+.eimp.wr .iq{opacity:.74;transition:opacity var(--t4) var(--ease)}
+.eimp.wr .idash{opacity:1}
 .eimp.wr .inext{opacity:0;visibility:hidden;pointer-events:none;transition:opacity var(--t2) var(--ease), visibility 0s linear var(--t2)}
-.eimp.still :is(.iq,.inext){transition:none}
-.eimp:not([hidden]) + .ebody{margin-top:36px}
+.impx{position:relative;flex:none;font:inherit;color:inherit;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px;opacity:.85} /* nur bei nachgetragenen Fragen */
+.impx[hidden]{display:none}
+.impx::after{content:'';position:absolute;inset:-12px -10px}
+@media (hover:hover) and (min-width:960px){ .impx{opacity:0;transition:opacity var(--t2) var(--ease)} .eimp:hover .impx,.impx:focus-visible{opacity:.85} }
+.eimp.still :is(.iq,.inext,.idash,#eImpS){transition:none}
+/* Andere Frage laden als Zählwerk (entry.js impRoll): je Zeile ein Fach. Die weiche Kante liegt im Rand des Fachs, die Schrift selbst ist nie angeschnitten */
+.eimp.roll :is(.iq,#eImpS){opacity:0;transition:none}
+.ig{position:absolute;left:0;bottom:0;display:flex;flex-direction:column;align-items:flex-start;pointer-events:none;font-family:var(--serif);font-style:italic;font-size:24px;line-height:var(--ql);letter-spacing:-.005em;color:var(--ink)}
+.ig > span{display:block;width:max-content;height:calc(var(--ql) + .4em);margin:-.2em -.3em;padding:.2em .3em;overflow:hidden;white-space:pre;
+  -webkit-mask-image:linear-gradient(transparent,#000 .2em,#000 calc(100% - .2em),transparent);mask-image:linear-gradient(transparent,#000 .2em,#000 calc(100% - .2em),transparent)}
+.ig > span > span{display:block}
+.ig.igs{--ql:20px;left:22px;font:inherit;letter-spacing:0;color:inherit}
+.eimp:not([hidden]) + .ebody{margin-top:20px}
 @media (min-width:960px){
-  .eimp{grid-column:2;margin:0}
-  .iq{font-size:36px}
-  .isrc{margin-top:14px}
-  .eimp:not([hidden]) + .ebody{margin-top:46px}
+  .eimp{--ql:34px;grid-column:2;margin:0}
+  .iq,.ig{font-size:29px}
+  .isrc{height:22px;margin-top:7px;margin-left:-24px;padding-left:24px;font-size:15px;line-height:22px} /* Strich bzw. Knopf hängt links vor der Textkante */
+  .inext{top:-11px}
+  .ig.igs{--ql:22px;left:24px}
+  .eimp:not([hidden]) + .ebody{margin-top:27px}
 }
+/* schmales Mac-Fenster: kleinere Schrift und mehr freie Zeilen, damit die Quellenzeile auch dort stehen bleibt */
+@media (min-width:960px) and (max-width:1239px){ .eimp{--ql:28px} .iq,.ig{font-size:24px} .ibox{min-height:calc(4 * var(--ql))} }
 /* Einstellungen › Beim Schreiben: Federschalter */
 .wsets{border-bottom:1px solid var(--line)}
 .wrow{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:14px 0;border-top:1px solid var(--line);text-align:left;color:var(--ink)}

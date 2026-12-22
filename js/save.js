@@ -15,14 +15,15 @@ function writeAids() {
     live = promptOpen(e),
     p = live ? promptNow() : promptOf(e);
   if (p && box.dataset.for !== promptKey(p)) {
-    clearTimeout(impNext.t);
-    impNext.t = 0;
     impRest();
+    box.classList.remove('quiet');
     box.classList.toggle('still', !live);
     box.hidden = false;
     box.classList.toggle('wr', !live);
     paintImp(p, !live);
   }
+  // losgeschrieben, während die Frage noch rollt: sie steht sofort
+  if (!live && IG) impRest();
   box.hidden = !p;
   box.classList.toggle('wr', !live);
   $('eBody').dataset.ph = 'Was möchtest du festhalten?';
@@ -60,7 +61,7 @@ function keepDraft(e) {
         text: e.text,
         photos: e.photos || [],
         source: e.source || 'app',
-        prompt: promptOf(e) || undefined
+        prompt: promptField(e) || undefined
       })
     );
   } catch (x) {}
@@ -88,7 +89,7 @@ async function restoreDraft() {
     old.title = d.title;
     old.text = d.text;
     old.photos = d.photos;
-    if (promptOf(d)) old.prompt = promptOf(d);
+    if (promptField(d)) old.prompt = promptField(d);
   }
   e._dirty = true;
   e.modified = d.modified;

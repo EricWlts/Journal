@@ -224,3 +224,6 @@ Hinweis Prototyp: Den „kurzen Verlauf über der Zählzeile (::before)“ gibt 
 - Liste scrollen (Titel + Jahreslinie gekoppelt): `.ymL` an der Jahreslinie und Deckkraft der Leiste „laufen noch“ – Absicht: die Liste steht nach dem Ablauf gescrollt (gekoppelt), die Leiste blendet erst nach 2,6 s aus.
 - Heute-Karte öffnen und schließen: `.sfx` blieb – Fehler im Ablauf, nicht in der App (erstes Zurück schließt nur die Tastatur). Ablauf in glitch.mjs korrigiert, jetzt ohne Fund.
 - Einmalige Funde im ersten Gesamtlauf (Mac Einstellungen, iPhone „Einstellungen auf und gleich zu“, „Zurück bei 1,0 s“, „Suche auf, Wort, zu“, „Monat aus, mitten wieder ein“) traten bei Wiederholung nicht auf (der erste Lauf teilte sich den Rechner mit anderen Tests – Takt-Ausreißer).
+
+## gespraech-17 · Neue Frage als Zählwerk (22.12.2026, v146)
+- Erics Wahl im Prototyp bei Tempo 1: je Zeile ein Fach; alte Zeile 0,34 s `cubic-bezier(.4,0,.6,1)` nach oben hinaus (Versatz 24 ms), neue 0,6 s `--sheet` von unten (ab 150 ms, Versatz 42 ms), Quelle als letztes Fach. WAAPI, nur `transform`/`opacity`, Kopien `.ig` mit fester Maske. Unterbrechbar: jede Zeile geht von ihrer Stelle weiter. Knopf, Quellenzeile und Text stehen. Losschreiben beendet den Lauf sofort. Der frühere Übergang auf `height` ist weg.

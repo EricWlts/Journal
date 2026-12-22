@@ -76,7 +76,7 @@ export default (test, h) => {
       Math.abs(z.b - a.b) < 0.6 && Math.abs(z.i - a.i) < 0.6,
       'Text/Impuls rückt beim Losschreiben: ' + JSON.stringify({ a, z })
     );
-    ok(a.gap > 20 && a.gap < 48, 'Abstand Impuls → Text ungewöhnlich: ' + a.gap);
+    ok(a.gap > 14 && a.gap < 48, 'Abstand Impuls → Text ungewöhnlich: ' + a.gap);
   });
 
   test('Feinschliff: Umschalt+Enter = neue Zeile im selben Absatz (bleibt nach Neuaufbau erhalten)', async ({

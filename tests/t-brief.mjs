@@ -121,7 +121,7 @@ export default (test, h) => {
       'Platzhalter: ' + JSON.stringify(g)
     );
     ok(
-      g.imp && g.qfs === (device === 'Mac' ? '36px' : '28px') && /Instrument Serif/.test(g.qfam) && g.qst === 'italic',
+      g.imp && g.qfs === (device === 'Mac' ? '29px' : '24px') && /Instrument Serif/.test(g.qfam) && g.qst === 'italic',
       'Impuls: ' + JSON.stringify(g)
     );
     if (device === 'Mac') await page.keyboard.press('Tab');

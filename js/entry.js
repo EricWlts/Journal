@@ -311,67 +311,191 @@ const promptNow = () => {
 };
 // noch wählbar: neues Blatt, noch leer, Tagesimpuls an und geladen
 const promptOpen = (e) => AID.e === e && !hasContent(e) && WS.imp && !!IMP;
-// nur saubere Felder weitergeben (Abgleich, Entwurf)
+// nur saubere Felder weitergeben (Abgleich, Entwurf). `day` = nachgetragen (siehe promptBackfill)
 const promptOf = (e) => {
   const p = e.prompt;
   if (!p || typeof p.text !== 'string' || !p.text) return null;
-  return Object.assign({ text: p.text }, typeof p.source === 'string' && p.source ? { source: p.source } : {});
+  return Object.assign(
+    { text: p.text },
+    typeof p.source === 'string' && p.source ? { source: p.source } : {},
+    p.day ? { day: true } : {}
+  );
 };
-/* Frage als Motto über dem Blatt (wie in einem Buch): natürliche Höhe, keine feste Zeilenzahl.
-   Beim Losschreiben bleibt sie genau an ihrem Platz und wird nur eine Spur leiser – nichts rückt, nichts schrumpft.
+// zum Weitergeben: die Frage oder die Notiz „hier war es nicht diese“ ({ off: true })
+const promptField = (e) => promptOf(e) || (e.prompt && e.prompt.off ? { off: true } : null);
+/* gespraech-17 · Fragen zurückholen (Erics Wunsch 22.12.2026): Zwischen dem ersten Tagesimpuls (27.11.2026) und v145 stand über jedem neuen Blatt eine
+   Frage, gespeichert wurde sie nicht. Die Frage des Tages ist aus dem Datum eindeutig bestimmt (Rechnung und impulse.json seitdem
+   unverändert) und wird einmal nachgetragen. War damals eine andere geladen, weiß das niemand mehr – darum tragen diese Fragen `day` und
+   lassen sich mit „nicht meine Frage“ entfernen. Nur in der App geschriebene Einträge; Day One und ältere bleiben ohne.
+   Läuft erst nach einem gelungenen Abgleich (oder ohne Abgleich), damit nichts Neueres vom anderen Gerät in Konflikt gerät. */
+const ASK_FROM = '2026-11-27T20:50:00.000Z',
+  ASK_TO = '2026-12-23T03:00:00.000Z';
+async function promptBackfill() {
+  if (!IMP || !WS.imp) return 0;
+  const L = S.entries.filter(
+    (e) =>
+      e.id &&
+      !e.prompt &&
+      e.source === 'app' &&
+      e.created >= ASK_FROM &&
+      e.created < ASK_TO &&
+      hasContent(e) &&
+      !isWriting(e)
+  );
+  if (!L.length) return 0;
+  for (const e of L) {
+    const c = IMP[(doyOf(e.date) - 1) % IMP.length];
+    e.prompt = Object.assign({ text: typo(c.t) }, c.q ? { source: typo(c.q) } : {}, { day: true });
+    e._dirty = true; // `modified` bleibt: am Text hat sich nichts geändert
+  }
+  await DB.putMany('entries', L);
+  if (L.includes(S.cur)) writeAids();
+  return L.length;
+}
+async function promptDrop() {
+  // „nicht meine Frage“: weg, auf allen Geräten; 5 s zurückholbar
+  const e = S.cur,
+    was = e && e.prompt;
+  if (!was || !was.day) return;
+  const set = async (p) => {
+    e.prompt = p;
+    e._dirty = true;
+    e.modified = new Date().toISOString();
+    if (S.cur === e) writeAids();
+    await DB.put('entries', e);
+    Sync.soon(800);
+  };
+  await set({ off: true });
+  toast('Frage entfernt · ', { act: 'Rückgängig', ms: 5000, fn: () => set(was).catch(logErr) });
+}
+/* Frage „Im Gespräch“ über dem Text: Die Quellenzeile steht fest, die Frage wächst nach oben (styles.css .ibox) – nichts rückt, nichts schrumpft.
    still: gespeicherte Frage steht einfach da; sonst bauen sich die Wörter gestaffelt auf (nur opacity/transform) */
 const promptKey = (p) => p.text + '|' + (p.source || '');
 function paintImp(p, still) {
   const box = $('eImp'),
     ws = p.text.split(' ');
   if (!still) box.classList.add('pre');
-  box.classList.remove('out');
   $('eImpT').innerHTML = ws.map((w, k) => '<span class="wq" style="--k:' + k + '">' + esc(w) + '</span>').join(' ');
-  $('eImpS').textContent = p.source ? '– ' + p.source : '';
+  // auf dem Blatt nur der Name; das Werk („· Vom Spazierengehen“) bleibt im Eintrag und im Export
+  $('eImpS').textContent = (p.source || '').split(' · ')[0];
+  $('eImpX').hidden = !p.day;
   box.style.setProperty('--n', ws.length);
   box.dataset.for = promptKey(p);
   void box.offsetWidth;
   box.classList.remove('pre');
 }
-function impNext() {
-  // andere Frage: Wörter treten zurück, die neuen bauen sich auf; die Höhe darunter gleitet. Der Knopf selbst steht fest.
-  if (!S.cur || !promptOpen(S.cur)) return;
+/* Andere Frage laden: Zählwerk wie bei der Tageszahl (Erics Wahl, Tempo 1). Je Zeile ein Fach: die alte rollt nach oben hinaus, die neue kommt von
+   unten nach. Der echte Text ist sofort der neue (unsichtbar, für VoiceOver und Maße), gerollt wird mit Kopien (.ig). Mitten im Lauf erneut
+   geklickt: jede Zeile geht von ihrer sichtbaren Stelle weiter, es zählt sofort die letzte Wahl. */
+let IG = null; // Kopien, die gerade zu sehen sind: { els, rows, src, name }
+function impGhost() {
+  // deckungsgleiche Kopien des echten Texts, Zeile für Zeile
+  const rows = [];
+  let y = null;
+  for (const w of $('eImpT').children) {
+    if (y === null || w.offsetTop > y + 4) rows.push([]);
+    y = w.offsetTop;
+    rows[rows.length - 1].push(w.textContent);
+  }
+  const make = (cls, lines, host) => {
+    const g = document.createElement('div');
+    g.className = cls;
+    g.setAttribute('aria-hidden', 'true');
+    g.innerHTML = lines.map((l) => '<span><span>' + esc(l) + '</span></span>').join('');
+    host.appendChild(g);
+    return g;
+  };
   const box = $('eImp'),
-    itx = box.querySelector('.itx'),
-    cur = impIdx();
+    name = $('eImpS').textContent,
+    a = make(
+      'ig',
+      rows.map((r) => r.join(' ')),
+      box.querySelector('.ibox')
+    ),
+    b = make('ig igs', [name], box.querySelector('.isrc'));
+  return { els: [a, b], rows: [...a.children].map((x) => x.firstChild), src: b.firstChild.firstChild, name };
+}
+function impRest() {
+  // Ruhe: Kopien weg, der echte Text steht deckungsgleich da
+  $('eImp')
+    .querySelectorAll('.ig')
+    .forEach((g) => g.remove());
+  $('eImp').classList.remove('roll');
+  IG = null;
+}
+function impRoll(p) {
+  const box = $('eImp');
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    paintImp(p, true);
+    for (const el of [$('eImpT'), $('eImpS')]) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 160 });
+    return;
+  }
+  box.classList.add('quiet');
+  const old = IG || impGhost();
+  paintImp(p, true);
+  const now = (IG = impGhost());
+  box.classList.add('roll');
+  // erst messen …
+  const at = (x) => ({ y: ty(x)[1], o: +getComputedStyle(x).opacity, h: x.parentNode.offsetHeight }),
+    pos = old.rows.map(at),
+    ps = at(old.src),
+    H = now.rows[0].parentNode.offsetHeight,
+    sameName = old.name === now.name;
+  // … dann bewegen; k = Fach von oben (drei Fächer, die Frage steht unten)
+  const out = (x, m, k) => {
+      x.getAnimations().forEach((a) => a.cancel());
+      return x.animate(
+        [
+          { transform: 'translateY(' + m.y + 'px)', opacity: m.o },
+          { transform: 'translateY(' + -m.h + 'px)', opacity: 0 }
+        ],
+        { duration: 340, delay: k * 24, easing: 'cubic-bezier(0.4, 0, 0.6, 1)', fill: 'both' }
+      );
+    },
+    into = (x, y0, h, k) =>
+      x.animate(
+        [
+          { transform: 'translateY(' + (h + Math.max(0, y0)) + 'px)', opacity: 0 },
+          { opacity: 1, offset: 0.45 },
+          { transform: 'none', opacity: 1 }
+        ],
+        { duration: 600, delay: 150 + k * 42, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'both' }
+      );
+  const slot = (n, i) => Math.max(0, 3 - n + i),
+    gone = old.rows.map((x, i) => out(x, pos[i], slot(old.rows.length, i)));
+  now.rows.forEach((x, i) => {
+    const m = pos[old.rows.length - now.rows.length + i]; // dasselbe Fach, von unten gezählt
+    into(x, m ? m.y : 0, H, slot(now.rows.length, i));
+  });
+  let last;
+  if (sameName) {
+    // gleiche Quelle („Impuls“ → „Impuls“): bleibt stehen bzw. rollt zu Ende
+    old.els[1].remove();
+    if (Math.abs(ps.y) > 0.5 || ps.o < 0.99)
+      now.src.animate(
+        [
+          { transform: 'translateY(' + ps.y + 'px)', opacity: ps.o },
+          { transform: 'none', opacity: 1 }
+        ],
+        { duration: 340, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'both' }
+      );
+    last = now.rows[now.rows.length - 1].getAnimations()[0];
+  } else {
+    gone.push(out(old.src, ps, 3));
+    last = into(now.src, ps.y, ps.h, 3);
+  }
+  gone[gone.length - 1].onfinish = () => old.els.forEach((g) => g.remove());
+  last.onfinish = () => {
+    if (IG === now) impRest();
+  };
+}
+function impNext() {
+  if (!S.cur || !promptOpen(S.cur)) return;
+  const cur = impIdx();
   let ni = cur;
   while (ni === cur) ni = Math.floor(Math.random() * IMP.length);
   AID.i = ni;
-  // schnell hintereinander: die alte Frage geht gerade – es kommt gleich die zuletzt gewählte, nichts staut sich
-  if (impNext.t) return;
-  clearTimeout(impNext.h);
-  box.classList.remove('pre');
-  box.classList.add('out');
-  const e = S.cur;
-  impNext.t = setTimeout(() => {
-    impNext.t = 0;
-    // inzwischen losgeschrieben oder das Blatt gewechselt
-    if (S.cur !== e || !promptOpen(e)) return;
-    const h0 = itx.getBoundingClientRect().height;
-    itx.classList.remove('hgt');
-    itx.style.height = 'auto';
-    paintImp(promptNow());
-    const h1 = itx.getBoundingClientRect().height;
-    itx.style.height = '';
-    if (Math.abs(h1 - h0) < 1) return;
-    itx.style.height = h0 + 'px';
-    void itx.offsetWidth;
-    itx.classList.add('hgt');
-    itx.style.height = h1 + 'px';
-    impNext.h = setTimeout(impRest, 600);
-  }, 200);
-}
-function impRest() {
-  // Höhe wieder frei
-  const itx = $('eImp').querySelector('.itx');
-  clearTimeout(impNext.h);
-  itx.classList.remove('hgt');
-  itx.style.height = '';
+  impRoll(promptNow());
 }
 /* Haptik iPhone (iOS 18+, Regel 4): ein versteckter Schalter <input switch> gibt beim Umschalten ein leises Tippen. Scheitert leise. */
 // Fokus nie behalten

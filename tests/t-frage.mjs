@@ -30,7 +30,7 @@ export default (test, h) => {
     page,
     device
   }) => {
-    await seed(page, [{ id: 'ealt', date: day(4), title: 'Alt', text: 'Ohne Frage geschrieben' }]);
+    await seed(page, [{ id: 'ealt', date: '2026-10-05', title: 'Alt', text: 'Ohne Frage geschrieben' }]);
     await newEntryViaUI(page, device);
     await imp(page);
     await page.waitForTimeout(400);
@@ -47,7 +47,7 @@ export default (test, h) => {
     await page.keyboard.type('ch habe viel gelacht.');
     const [e] = (await waitSaved(page, 2)).filter((x) => x.id !== 'ealt');
     ok(
-      e.prompt && e.prompt.text === a.text && '– ' + e.prompt.source === a.src,
+      e.prompt && e.prompt.text === a.text && e.prompt.source.split(' · ')[0] === a.src,
       'nicht als Text gespeichert: ' + JSON.stringify(e.prompt)
     );
     await page.waitForTimeout(500);
@@ -223,7 +223,7 @@ export default (test, h) => {
   test(
     'Frage: bestehende Einträge gelten nicht als geändert und werden nicht neu hochgeladen',
     async ({ page, mock }) => {
-      await seed(page, [{ id: 'eruhe', date: day(3), title: 'Ruhe', text: 'Alter Eintrag' }]);
+      await seed(page, [{ id: 'eruhe', date: '2026-10-06', title: 'Ruhe', text: 'Alter Eintrag' }]);
       await page.waitForFunction(() => Sync.meta.last && !Sync.busy, null, { timeout: 9000 });
       await page.evaluate(() => Sync.run());
       await page.waitForFunction(() => !Sync.busy && !S.entries.some((e) => e._dirty), null, { timeout: 9000 });
@@ -247,7 +247,76 @@ export default (test, h) => {
     { sync: true }
   );
 
-  test('Knopf „Andere Frage laden“: zehnmal klicken, ohne die Maus zu bewegen – ein bis vier Zeilen, mit und ohne Quelle', async ({
+  test(
+    'Frage zurückholen: Einträge vom 27.11. bis v145 bekommen die Frage ihres Tages, „nicht meine Frage“ entfernt sie überall',
+    async ({ page, device, mock }) => {
+      const E = (id, date, x = {}) => ({
+        id,
+        date,
+        created: date + 'T20:00:00.000Z',
+        modified: date + 'T20:05:00.000Z',
+        title: 'Guten Abend',
+        text: 'Text ' + id,
+        photos: [],
+        source: 'app',
+        ...x
+      });
+      const put = (e) => mock.put('entries/' + e.id + '.json', JSON.stringify(e)),
+        file = (id) => JSON.parse(mock.files().get('entries/' + id + '.json')),
+        run = async () => {
+          await page.waitForFunction(() => IMP && !Sync.busy, null, { timeout: 9000 });
+          await page.evaluate(() => Sync.run());
+          await page.waitForFunction(() => !Sync.busy, null, { timeout: 9000 });
+        };
+      put(E('neu1', '2026-12-05'));
+      put(E('neu2', '2026-12-10'));
+      put(E('vorher', '2026-11-20'));
+      put(E('danach', '2026-12-28'));
+      put(E('dayone1', '2026-12-06', { source: 'dayone' }));
+      put(E('eigene', '2026-12-07', { prompt: P }));
+      await run();
+      await run();
+      const r = await page.evaluate(() =>
+        Object.fromEntries(S.entries.map((e) => [e.id, e.prompt ? [e.prompt.text, !!e.prompt.day, e.modified] : null]))
+      );
+      // dieselbe Rechnung, mit der die App damals die Frage des Tages zeigte
+      const want = await page.evaluate(() =>
+        ['2026-12-05', '2026-12-10'].map((k) => typo(IMP[(doyOf(k) - 1) % IMP.length].t))
+      );
+      ok(r.neu1[0] === want[0] && r.neu1[1] && r.neu2[0] === want[1], 'falsche Frage: ' + JSON.stringify([r, want]));
+      ok(r.neu1[2] === '2026-12-05T20:05:00.000Z', '„zuletzt geändert“ verstellt');
+      ok(!r.vorher && !r.danach && !r.dayone1, 'Frage, wo keine hingehört: ' + JSON.stringify(r));
+      ok(r.eigene[0] === P.text && !r.eigene[1], 'echte Frage überschrieben');
+      ok(file('neu1').prompt.text === want[0] && file('neu1').prompt.day, 'nicht hochgeladen');
+      ok((await page.evaluate(() => S.trash.length)) === 0, 'Konfliktkopien entstanden');
+      // entfernen
+      await page.evaluate(() => {
+        go('entry');
+        openEntry(S.entries.find((e) => e.id === 'neu1'));
+      });
+      await page.waitForTimeout(400);
+      const x = page.locator('#eImpX');
+      if (device === 'Mac') await page.locator('#eImp').hover();
+      await (device === 'iPhone' ? x.tap() : x.click());
+      await page.waitForTimeout(300);
+      ok(await page.evaluate(() => document.getElementById('eImp').hidden), 'Frage noch da');
+      await run();
+      await run();
+      ok(
+        file('neu1').prompt.off && !file('neu1').prompt.text,
+        'Entfernen reist nicht mit: ' + JSON.stringify(file('neu1'))
+      );
+      ok(await page.evaluate(() => !promptOf(Sync.find('neu1'))), 'Frage kam wieder');
+      // Einträge mit echter Frage haben den Knopf nicht
+      await page.evaluate(() => openEntry(S.entries.find((e) => e.id === 'eigene')));
+      ok(await page.evaluate(() => document.getElementById('eImpX').hidden), '„nicht meine Frage“ bei echter Frage');
+    },
+    ['iPhone', 'Mac'],
+    null,
+    { sync: true }
+  );
+
+  test('Knopf „Andere Frage laden“: zehnmal klicken, ohne die Maus zu bewegen – Knopf, Quellenzeile und Text stehen fest, bei ein bis drei Zeilen', async ({
     page,
     device
   }) => {
@@ -256,10 +325,7 @@ export default (test, h) => {
     await page.waitForTimeout(700);
     const L = [
       ['Wie war es?', ''],
-      [
-        'Welche Entscheidung schiebst du vor dir her? Was wäre der ehrliche erste Gedanke dazu, wenn niemand zuhört?',
-        'Impuls'
-      ],
+      ['Was ist in deinem Alltag so selbstverständlich geworden, dass du es nicht mehr siehst?', 'Impuls'],
       ['Was bleibt von heute?', 'nach Rilke · Briefe an einen jungen Dichter und noch etwas mehr, damit es umbricht']
     ];
     const at = () =>
@@ -267,16 +333,20 @@ export default (test, h) => {
         const r = document.querySelector('.inext').getBoundingClientRect(),
           i = document.querySelector('.inext svg').getBoundingClientRect(),
           t = document.getElementById('eBody').getBoundingClientRect();
-        return { x: r.left, y: r.top, w: r.width, h: r.height, ix: i.left, tx: t.left };
+        const s = document.querySelector('.isrc').getBoundingClientRect(),
+          mid = i.top + i.height / 2 - (s.top + s.height / 2);
+        return { x: r.left, y: r.top, w: r.width, h: r.height, ix: i.left, tx: t.left, ty: t.top, mid };
       });
     const p0 = await at();
     ok(p0.w >= 44 && p0.h >= 44, 'Tippfläche zu klein: ' + p0.w + ' × ' + p0.h);
-    ok(Math.abs(p0.ix - p0.tx) <= 3, 'Zeichen steht nicht ganz links: ' + p0.ix + ' statt ' + p0.tx);
+    // gespraech-17: auf Höhe der Quelle; iPhone an der Textkante, Mac davor
+    ok(Math.abs(p0.mid) <= 2, 'Zeichen nicht auf Höhe der Quelle: ' + p0.mid);
+    ok(p0.ix <= p0.tx + 1 && p0.ix >= p0.tx - 26, 'Zeichen steht nicht ganz links: ' + p0.ix + ' statt ' + p0.tx);
     const cx = p0.x + p0.w / 2,
       cy = p0.y + p0.h / 2,
       lines = new Set();
     for (let i = 0; i < 10; i++) {
-      // die nächste Frage bestimmt der Test (ein bis vier Zeilen)
+      // die nächste Frage bestimmt der Test (ein bis drei Zeilen)
       await page.evaluate(
         ([L, i]) => {
           const c = L[(i + 1) % L.length];
@@ -294,7 +364,10 @@ export default (test, h) => {
       for (const ms of [60, 200, 300, 400]) {
         await page.waitForTimeout(ms);
         const p = await at();
-        ok(p.x === p0.x && p.y === p0.y, 'Knopf bewegt sich beim ' + (i + 1) + '. Klick: ' + JSON.stringify([p0, p]));
+        ok(
+          p.x === p0.x && p.y === p0.y && p.ty === p0.ty,
+          'Knopf oder Text bewegt sich beim ' + (i + 1) + '. Klick: ' + JSON.stringify([p0, p])
+        );
       }
       ok(
         (await page.evaluate(() => document.getElementById('eImpT').textContent)) !== t0,
@@ -307,12 +380,106 @@ export default (test, h) => {
         })
       );
     }
-    ok(lines.size >= 2 && Math.max(...lines) >= 3, 'Zeilenzahl variierte nicht: ' + [...lines]);
+    ok(
+      lines.size >= 2 && Math.max(...lines) >= (device === 'iPhone' ? 3 : 2),
+      'Zeilenzahl variierte nicht: ' + [...lines]
+    );
     ok(
       await page.evaluate(() => document.activeElement === document.getElementById('eBody')),
       'Schreibmarke beim Neuladen verloren'
     );
   });
+
+  test('Frage: alle Fragen passen in die freien Zeilen (iPhone ab 375 px, Mac ab 1180 px) – die Quellenzeile steht immer gleich', async ({
+    page,
+    device
+  }) => {
+    await newEntryViaUI(page, device);
+    await imp(page);
+    for (const w of device === 'iPhone' ? [375, 390, 430] : [1180, 1280, 1470]) {
+      await page.setViewportSize({ width: w, height: 844 });
+      await page.waitForTimeout(150);
+      const ys = await page.evaluate(() => {
+        const o = new Set();
+        for (const c of IMP) {
+          paintImp({ text: typo(c.t), source: typo(c.q) }, true);
+          o.add(Math.round(document.querySelector('.isrc').getBoundingClientRect().top * 10) / 10);
+        }
+        return [...o];
+      });
+      ok(ys.length === 1, w + ' px: Quellenzeile steht verschieden hoch: ' + ys);
+    }
+  });
+
+  test(
+    'Neue Frage: Zählwerk – rollt je Zeile, endet deckungsgleich ohne Reste; schnelle Klicks und Losschreiben mitten im Lauf',
+    async ({ page, device }) => {
+      await newEntryViaUI(page, device);
+      await imp(page);
+      await page.waitForTimeout(1200);
+      const st = () =>
+        page.evaluate(() => {
+          const r = (e) => e.getBoundingClientRect(),
+            g = [...document.querySelectorAll('.ig > span > span')],
+            q = document.getElementById('eImpT');
+          return {
+            n: document.querySelectorAll('.ig').length,
+            roll: document.getElementById('eImp').classList.contains('roll'),
+            o: +getComputedStyle(q).opacity,
+            so: +getComputedStyle(document.getElementById('eImpS')).opacity,
+            q: q.textContent,
+            want: promptNow().text,
+            props: [
+              ...new Set(
+                g
+                  .flatMap((x) => x.getAnimations())
+                  .flatMap((a) => a.effect.getKeyframes().flatMap((k) => Object.keys(k)))
+              )
+            ].filter((k) => !/^(offset|easing|composite|computedOffset)$/.test(k)),
+            top: Math.round(r(q).top)
+          };
+        });
+      await page.evaluate(() => impNext());
+      await page.waitForTimeout(60);
+      const a = await st();
+      ok(a.roll && a.n >= 3 && a.o === 0 && a.q === a.want, 'rollt nicht: ' + JSON.stringify(a));
+      ok(a.props.sort().join() === 'opacity,transform', 'bewegt anderes als transform/opacity: ' + a.props);
+      // Kopie am Ziel = echter Text (Pixel genau)
+      const d = await page.evaluate(() => {
+        const q = document.getElementById('eImpT');
+        IG.rows.forEach((x) => x.getAnimations().forEach((a) => a.finish()));
+        const box = (n) => {
+            const rg = document.createRange();
+            rg.setStart(n.firstChild, 0);
+            rg.setEnd(n.firstChild, 1);
+            return rg.getBoundingClientRect();
+          },
+          w = box(q.firstElementChild),
+          g = box(IG.rows[0]);
+        return [g.left - w.left, g.top - w.top];
+      });
+      ok(Math.abs(d[0]) < 0.6 && Math.abs(d[1]) < 0.6, 'Kopie nicht deckungsgleich: ' + d);
+      await page.waitForTimeout(1100);
+      for (let i = 0; i < 10; i++) {
+        await page.evaluate(() => impNext());
+        await page.waitForTimeout(70);
+      }
+      await page.waitForTimeout(1100);
+      const z = await st();
+      ok(!z.n && !z.roll && z.o === 1 && z.so === 1 && z.q === z.want, 'nach zehn Klicks: ' + JSON.stringify(z));
+      // mitten im Lauf losschreiben: Frage steht sofort, die gezeigte wird gespeichert
+      await page.evaluate(() => impNext());
+      await page.waitForTimeout(120);
+      await page.keyboard.type('Los');
+      await page.waitForTimeout(60);
+      const e = await st();
+      ok(!e.n && !e.roll, 'rollt beim Schreiben weiter: ' + JSON.stringify(e));
+      ok(await page.evaluate((q) => S.cur.prompt.text === q, e.q), 'andere Frage gespeichert als gezeigt');
+    },
+    ['iPhone', 'Mac'],
+    null,
+    { motion: true }
+  );
 
   test(
     'Tageszahl: zwei Tage 0,75 s, große Sprünge höchstens 1,0 s; Ring im selben Takt; schnelles Weiterklicken staut nicht',

@@ -899,6 +899,7 @@ document.addEventListener('click', (ev) => {
     applyLight('hand');
   } else if (a === 'setloc') toggleLocation();
   else if (a === 'impnext') impNext();
+  else if (a === 'impdrop') promptDrop().catch(logErr);
   else if (a === 'wset') toggleW(b.dataset.k);
   // auch leere gespeicherte Einträge lassen sich löschen
   else if (a === 'trashcur') {

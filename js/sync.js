@@ -31,7 +31,7 @@ const cleanEntry = (e) =>
     },
     e.wx ? { wx: e.wx } : {},
     e.sun ? { sun: e.sun } : {},
-    promptOf(e) ? { prompt: promptOf(e) } : {},
+    promptField(e) ? { prompt: promptField(e) } : {},
     e.deleted ? { deleted: e.deleted } : {}
   );
 const deviceName = () =>
@@ -296,6 +296,7 @@ const Sync = {
     this.busy = true;
     try {
       await this.cycle(verbose);
+      if (await promptBackfill()) this.again = true; // nachgetragene Fragen gehen gleich mit hoch
       this.meta.last = new Date().toISOString();
       this.meta.err = null;
       this.saveMeta();
@@ -569,7 +570,7 @@ async function applyRemote(updated, removed) {
     // Fall A: fremde Fassung ist neuer, die lokale ungeladene bleibt im Papierkorb (keepLoser kopiert sofort)
     if (old && old._dirty && sigOf(old) !== sigOf(r)) jobs.push(keepLoser(old));
     // eine ältere App-Fassung kennt das Feld `prompt` nicht und lässt es weg: die Frage bleibt und geht wieder mit hoch
-    const lacks = !!(old && promptOf(old) && !promptOf(r)),
+    const lacks = !!(old && promptField(old) && !promptField(r)),
       { t, changed } = takeIn(r, lacks);
     put.push(t);
     if (t === S.cur) {

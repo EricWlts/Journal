@@ -1,6 +1,6 @@
 # CODEMAP
 
-Stand: 2026-12-22 (v145). Seit lesbar-14 ist JavaScript mit Prettier gesetzt (eine Anweisung je Zeile) – Funktionsnamen wie bisher per `grep -n`. Bewusst ohne Zeilennummern – sie waren nach jeder Änderung falsch. Stellen mit `grep -n "name" js/*.js styles.css index.html` suchen. Skript-Reihenfolge: `<script src>` in index.html: core, home, calendar, side, entry, save, nav, ui, gestures, io, sync, start, intro.
+Stand: 2026-12-22 (v146). Seit lesbar-14 ist JavaScript mit Prettier gesetzt (eine Anweisung je Zeile) – Funktionsnamen wie bisher per `grep -n`. Bewusst ohne Zeilennummern – sie waren nach jeder Änderung falsch. Stellen mit `grep -n "name" js/*.js styles.css index.html` suchen. Skript-Reihenfolge: `<script src>` in index.html: core, home, calendar, side, entry, save, nav, ui, gestures, io, sync, start, intro.
 
 ## Dateien
 - `index.html`: HTML-Gerüst, Ansichten (Start, Eintrag, Einstellungen), Kopf-Skript `lightStage`, Skript-Einbindung
@@ -288,3 +288,8 @@ Stand: 2026-12-22 (v145). Seit lesbar-14 ist JavaScript mit Prettier gesetzt (ei
 - sync.js `takeIn(r, dirty)` (eine Fassung von außen übernehmen, Identität bleibt) – genutzt von `applyRemote` und `takeAll(list)` (Sicherung, Day One in io.js); `Sync.pull`: `wiped`, `seen`; `Sync.api` = Zeitlimit (`waitMs`) um `Sync.ask`.
 - entry.js `renderEntry` (Fotos zuletzt, `renderEntry.n`), `renderAround(dir)` (oben, Kalender, Liste), `paintTime(e)`; start.js `newDay` (Tageswechsel bei offener App, jede Minute und beim Zurückkommen).
 - Tests: `tests/t-durchsicht.mjs`; `mock-github.mjs` kann `remove(path)`.
+
+## gespraech-17 (22.12.2026, v146) – ersetzt Knopf und Höhe aus frage-15
+- index.html `#eImp` = `.ibox` (`#eImpT`) + `.isrc` (`.inext`, `.idash`, `#eImpS`, `#eImpX`). styles.css Abschnitt „Frage über dem Text – Im Gespräch“: `--ql` Zeilenhöhe, `.ibox` drei freie Zeilen, Text unten bündig; `.ig`/`.igs` Kopien fürs Zählwerk.
+- entry.js: `impGhost`, `impRoll(p)`, `impRest`, `IG` (Kopien im Lauf); `impNext`. `.itx`, `.hgt`, `.out` entfernt.
+- Fragen zurückholen: entry.js `ASK_FROM`/`ASK_TO`, `promptBackfill` (nach `Sync.cycle` bzw. 2,5 s nach dem Start ohne Abgleich), `promptDrop` (Aktion `impdrop`), `promptField` (für Abgleich/Entwurf). `prompt.day` = nachgetragen, `prompt.off` = entfernt.
