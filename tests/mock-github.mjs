@@ -82,5 +82,11 @@ export function createMock() {
     mp.set(path, blob(Buffer.from(text, 'utf8')));
     head = mkCommit(mkTree(mp), [head], 'fremdes Gerät');
   }
-  return { handle, files, put };
+  function remove(path) {
+    // fremdes Gerät: Datei endgültig gelöscht
+    const mp = treeMap(commits.get(head).tree);
+    mp.delete(path);
+    head = mkCommit(mkTree(mp), [head], 'fremdes Gerät');
+  }
+  return { handle, files, put, remove };
 }

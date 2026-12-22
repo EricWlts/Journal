@@ -353,14 +353,25 @@ const Sync = {
       this.meta.shas[path] = sha;
       if (++done % 25 === 0) this.status('Lade Einträge … ' + done + ' von ' + changed.length);
     });
-    const removed = [];
-    for (const path of Object.keys(this.meta.shas)) {
-      if (this.remote.has(path)) continue;
-      const id = path.slice(8, -5);
-      const local = this.find(id);
-      if (local && !local._dirty) removed.push(id);
-      delete this.meta.shas[path];
+    const removed = [],
+      known = Object.keys(this.meta.shas),
+      lost = known.filter((path) => !this.remote.has(path));
+    /* Fehlt auf einmal mehr als die Hälfte, hat niemand einzeln gelöscht: das Daten-Repository wurde geleert oder neu angelegt. Dann nichts
+       vom Gerät nehmen, sondern alles wieder hochladen. (Gelöschtes reist sonst als `deleted` mit; Dateien verschwinden erst nach 30 Tagen.) */
+    const wiped = lost.length >= 5 && lost.length > known.length / 2;
+    for (const path of lost) {
+      const local = this.find(path.slice(8, -5));
+      if (local && wiped) local._dirty = true;
+      else if (local && !local._dirty) removed.push(local.id);
     }
+    if (wiped) {
+      await DB.putMany(
+        'entries',
+        this.all().filter((e) => e._dirty)
+      );
+      toast('Im Daten-Repository fehlten Einträge – sie werden wieder hochgeladen', { ms: 5200 });
+    }
+    for (const path of lost) delete this.meta.shas[path];
     this.meta.head = h.commit;
     this.saveMeta();
     if (updated.length || removed.length) await applyRemote(updated, removed);
